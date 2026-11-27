@@ -59,9 +59,9 @@ try {
 
     $response = Invoke-WebRequest -Uri $pageUrl -UseBasicParsing
 
-    # 解析 .rar 檔案連結（只下載 Zip33U 相關檔案）
+    # 解析 .rar 檔案連結（只下載 Zip33 相關檔案；2026-09 起檔名由 Zip33U* 改為 Zip33Setup_V*）
     $rarLinks = $response.Links | Where-Object {
-        $_.href -match '\.rar$' -and $_.href -match 'Zip33U'
+        $_.href -match '\.rar$' -and $_.href -match 'Zip33'
     } | Select-Object -ExpandProperty href -Unique
 
     if ($rarLinks.Count -eq 0) {
