@@ -10,6 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: write # 觸發 ci.yml 發佈
     steps:
       - uses: actions/checkout@v4
 
@@ -188,3 +189,10 @@ jobs:
             --title "$RELEASE_TITLE" \
             --notes "$RELEASE_BODY" \
             --latest=false
+
+      # GITHUB_TOKEN 推送的 commit 不會觸發 push 事件，改用 workflow_dispatch 明確啟動測試與發佈
+      - name: Trigger CI/CD to test and publish
+        if: steps.changes.outputs.changed == 'true' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run ci.yml --ref main
