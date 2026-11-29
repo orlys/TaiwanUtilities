@@ -21,12 +21,12 @@ public static partial class ElectronicInvoiceDonateCode
 
 #if NET7_0_OR_GREATER
 
-    [GeneratedRegex(@"^[0-9]{3,7}$", RegexOptions.Singleline)]
+    [GeneratedRegex(@"^[0-9]{3,7}\z", RegexOptions.Singleline)]
     private static partial Regex GetEidCodePattern();
 
 #else
 
-    private static readonly Lazy<Regex> s_eidCodePatternCache = new (() => new (@"^[0-9]{3,7}$", RegexOptions.Compiled | RegexOptions.Singleline));
+    private static readonly Lazy<Regex> s_eidCodePatternCache = new (() => new (@"^[0-9]{3,7}\z", RegexOptions.Compiled | RegexOptions.Singleline));
     private static Regex GetEidCodePattern() => s_eidCodePatternCache.Value;
 
 #endif

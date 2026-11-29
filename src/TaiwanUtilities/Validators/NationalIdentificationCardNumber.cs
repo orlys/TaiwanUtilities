@@ -48,12 +48,12 @@ public static partial class NationalIdentificationCardNumber
 #if NET7_0_OR_GREATER
 
     // 國民身分證字號
-    [GeneratedRegex(@"^[A-Z][12]\d{8}$", RegexOptions.Singleline, 1000)]
+    [GeneratedRegex(@"^[A-Z][12][0-9]{8}\z", RegexOptions.Singleline, 1000)]
     private static partial Regex GetNationalIdPattern();
 
 
     // 統一證號舊式格式
-    [GeneratedRegex(@"^[A-Z][A-D]\d{8}$", RegexOptions.Singleline, 1000)]
+    [GeneratedRegex(@"^[A-Z][A-D][0-9]{8}\z", RegexOptions.Singleline, 1000)]
     private static partial Regex GetUiNumberOldFormatPattern();
 
     // 統一證號新式格式
@@ -61,27 +61,27 @@ public static partial class NationalIdentificationCardNumber
     // 7: 無國籍居民
     // 8: 港澳居民
     // 9: 中國大陸居民
-    [GeneratedRegex(@"^[A-Z][89](?<REGION>[0-9])\d{7}$", RegexOptions.Singleline, 1000)]
+    [GeneratedRegex(@"^[A-Z][89](?<REGION>[0-9])[0-9]{7}\z", RegexOptions.Singleline, 1000)]
     private static partial Regex GetUiNumberNewFormatPattern();
 
 
 #else
 
     // 國民身分證字號
-    private static readonly Lazy<Regex> s_nationalIdPatternCache = new (() => new (@"^[A-Z][12]\d{8}$", RegexOptions.Compiled | RegexOptions.Singleline, TimeSpan.FromSeconds(1)));
+    private static readonly Lazy<Regex> s_nationalIdPatternCache = new (() => new (@"^[A-Z][12][0-9]{8}\z", RegexOptions.Compiled | RegexOptions.Singleline, TimeSpan.FromSeconds(1)));
     private static Regex GetNationalIdPattern() => s_nationalIdPatternCache.Value;
-    
+
     // 統一證號舊式格式
     private static Regex GetUiNumberOldFormatPattern() => s_uiNumberOldFormatPattern.Value;
-    private static readonly Lazy<Regex> s_uiNumberOldFormatPattern = new(() => new( 
-        pattern: @"^[A-Z][A-D]\d{8}$",
+    private static readonly Lazy<Regex> s_uiNumberOldFormatPattern = new(() => new(
+        pattern: @"^[A-Z][A-D][0-9]{8}\z",
         options: RegexOptions.Compiled | RegexOptions.Singleline,
         matchTimeout: TimeSpan.FromSeconds(1)));
 
     // 統一證號新式格式
     private static Regex GetUiNumberNewFormatPattern() => s_uiNumberNewFormatPattern.Value;
     private static readonly Lazy<Regex> s_uiNumberNewFormatPattern = new(() => new(
-        pattern: @"^[A-Z][89](?<REGION>[0-9])\d{7}$",
+        pattern: @"^[A-Z][89](?<REGION>[0-9])[0-9]{7}\z",
         options: RegexOptions.Compiled | RegexOptions.Singleline,
         matchTimeout: TimeSpan.FromSeconds(1)));
 

@@ -304,10 +304,17 @@ public readonly partial struct RocDateTime
     {
     }
 
+    // RocDateTime 一律是臺北時間（UTC+8）：
+    // Utc 與 Local 先換算成絕對時間；Unspecified 沒有時區資訊，直接當成臺北的牆上時間，
+    // 不讀執行機器的時區，否則同一段程式在 UTC 的伺服器上會得到不同的日期
     private static DateTimeOffset Normalize(DateTime dt)
     {
-        return new DateTimeOffset(dt.Kind is DateTimeKind.Local ? dt.ToUniversalTime() : dt)
-            .ToOffset(TimeZoneOffset);
+        return dt.Kind switch
+        {
+            DateTimeKind.Utc => new DateTimeOffset(dt).ToOffset(TimeZoneOffset),
+            DateTimeKind.Local => new DateTimeOffset(dt.ToUniversalTime()).ToOffset(TimeZoneOffset),
+            _ => new DateTimeOffset(dt.Ticks, TimeZoneOffset),
+        };
     }
     /// <summary>
     /// 建立新的民國年物件實體。

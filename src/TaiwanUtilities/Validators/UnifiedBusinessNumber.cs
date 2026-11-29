@@ -66,12 +66,12 @@ public static partial class UnifiedBusinessNumber
 
 #if NET7_0_OR_GREATER
 
-    [GeneratedRegex(@"^[0-9]{8}$", RegexOptions.Singleline)]
+    [GeneratedRegex(@"^[0-9]{8}\z", RegexOptions.Singleline)]
     private static partial Regex GetBaNumberPattern();
 
 #else
 
-    private static readonly Lazy<Regex> s_baNumberPatternCache = new (() => new (@"^[0-9]{8}$", RegexOptions.Compiled | RegexOptions.Singleline));
+    private static readonly Lazy<Regex> s_baNumberPatternCache = new (() => new (@"^[0-9]{8}\z", RegexOptions.Compiled | RegexOptions.Singleline));
     private static Regex GetBaNumberPattern() => s_baNumberPatternCache.Value;
 
 #endif

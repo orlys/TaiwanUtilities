@@ -15,10 +15,21 @@ partial struct RocDateTime
 {
     static RocDateTime()
     {
+        // 屬性初始化式會比這個建構式的本體先執行，所以相依於這些欄位的屬性一律在這裡指派
         TimeZoneOffset = TimeSpan.FromHours(+8);
-        s_rawEra = new DateTimeOffset(ticks: 603052128000000000L, TimeZoneOffset);
-        s_rawMaxValue = new DateTimeOffset(ticks: 918306719999999999L, TimeZoneOffset);
-        s_rawMinValue = new DateTimeOffset(ticks: 287797536000000001L, TimeZoneOffset);
+
+        // 民國元年 1 月 1 日
+        s_rawEra = new DateTimeOffset(1912, 1, 1, 0, 0, 0, TimeZoneOffset);
+
+        // 民國 999 年的最後一刻
+        s_rawMaxValue = new DateTimeOffset(2911, 1, 1, 0, 0, 0, TimeZoneOffset).AddTicks(-1);
+
+        // 民國前 999 年 1 月 1 日
+        s_rawMinValue = new DateTimeOffset(913, 1, 1, 0, 0, 0, TimeZoneOffset);
+
+        Era = new RocDateTime(s_rawEra);
+        MaxValue = new RocDateTime(s_rawMaxValue);
+        MinValue = new RocDateTime(s_rawMinValue);
     }
 
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
@@ -82,23 +93,23 @@ partial struct RocDateTime
     /// <remarks>
     /// 這個值是西元 2910/12/31 23:59:59.9999999
     /// </remarks>
-    /// 
-    public static RocDateTime MaxValue { get; } = new(s_rawMaxValue);
+    ///
+    public static RocDateTime MaxValue { get; }
 
     /// <summary>
     /// 民國年物件支援的最小值
     /// </summary>
     /// <remarks>
-    /// 這個值是西元 0912/12/30 12:00:00 0000001
-    /// </remarks> 
-    public static RocDateTime MinValue { get; } = new(s_rawMinValue);
+    /// 這個值是西元 0913/01/01 00:00:00（民國前 999 年 1 月 1 日）
+    /// </remarks>
+    public static RocDateTime MinValue { get; }
 
     /// <summary>
     /// 取得時區偏移量
     /// </summary>
     /// <remarks>
     /// 這個值是 8 小時
-    /// </remarks> 
+    /// </remarks>
     public static TimeSpan TimeZoneOffset { get; }
 
     /// <summary>
@@ -106,8 +117,8 @@ partial struct RocDateTime
     /// </summary>
     /// <remarks>
     /// 這個值是西元 1912/01/01 00:00:00 0000000
-    /// </remarks> 
-    public static RocDateTime Era { get; } = new(s_rawEra);
+    /// </remarks>
+    public static RocDateTime Era { get; }
 
     /// <summary>
     /// 表示現在時間

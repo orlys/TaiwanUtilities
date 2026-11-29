@@ -29,7 +29,7 @@ partial struct RocDateTime
         return new (
         pattern: @"^(?<DATE>(民[國国]?)?(?<BEFORE_ERA>[前\-\^])?(?<YEAR>[1-9１２３４５６７８９壹一貳贰二參参三肆四伍五陸陆六柒七捌八玖九][百佰]?[0-9０１２３４５６７８９零〇壹一貳贰二參参三肆四伍五陸陆六柒七捌八玖九][十拾]?[0-9０１２３４５６７８９零〇壹一貳贰二參参三肆四伍五陸陆六柒七捌八玖九]|[0-9０１２３４５６７８９零〇壹一貳贰二參参三肆四伍五陸陆六柒七捌八玖九]?[百佰]?[1-9１２３４５６７８９壹一貳贰二參参三肆四伍五陸陆六柒七捌八玖九][十拾]?[0-9０１２３４５６７８９零〇壹一貳贰二參参三肆四伍五陸陆六柒七捌八玖九]|[0０零〇]?[百佰]?[0０零〇]?[十拾]?[1-9１２３４５６７８９壹一貳贰二參参三肆四伍五陸陆六柒七捌八玖九])[年\/\-]?(?<MONTH>[1１壹一][十拾]?[0-2０１２零〇壹一貳贰二]|[0０零〇]?[十拾]?[1-9１２３４５６７８９壹一貳贰二參参三肆四伍五陸陆六柒七捌八玖九])[月\-\/]?(?<DAY>[3３參参三][十拾]?[0-1]|[1-2１２壹一貳贰二][十拾]?[0-9０１２３４５６７８９零〇壹一貳贰二參参三肆四伍五陸陆六柒七捌八玖九]|[0０零〇]?[十拾]?[1-9１２３４５６７８９壹一貳贰二參参三肆四伍五陸陆六柒七捌八玖九])([號号日])?)(?<TIME>(?<HOUR>[2２貳贰二][十拾]?[0-3０１２３零〇壹一貳贰二參参三]|[1１壹一][十拾]?[0-9０１２３４５６７８９零〇壹一貳贰二參参三肆四伍五陸陆六柒七捌八玖九]|[0０零〇]?[十拾]?[0-9０１２３４５６７８９零〇壹一貳贰二參参三肆四伍五陸陆六柒七捌八玖九])[時點点时\-\:]?((?<MINUTE>[1-5１２３４５壹一貳贰二參参三肆四伍五][十拾]?[0-9０１２３４５６７８９零〇壹一貳贰二參参三肆四伍五陸陆六柒七捌八玖九]|[0０零〇]?[十拾]?[0-9０１２３４５６７８９零〇壹一貳贰二參参三肆四伍五陸陆六柒七捌八玖九])[分\-\:]?)??((?<SECOND>[1-5１２３４５壹一貳贰二參参三肆四伍五][十拾]?[0-9０１２３４５６７８９零〇壹一貳贰二參参三肆四伍五陸陆六柒七捌八玖九]|[0０零〇]?[十拾]?[0-9０１２３４５６７８９零〇壹一貳贰二參参三肆四伍五陸陆六柒七捌八玖九])秒?)??)??$",
         options: RegexOptions.ExplicitCapture | RegexOptions.Compiled | RegexOptions.RightToLeft | RegexOptions.IgnoreCase | RegexOptions.Singleline,
-            matchTimeout: TimeSpan.FromMinutes(1000));
+            matchTimeout: TimeSpan.FromMilliseconds(1000));
     }
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     private static readonly Lazy<Regex> s_patternCache = new (BuildPattern);
@@ -102,13 +102,57 @@ partial struct RocDateTime
     private readonly static ISet<char> s_validCharacters = FrozenSet.ToFrozenSet([
         ' ', '\t',
         '/','-',':','^',
-        '年','月','日','時','分','秒','民','國','前','国','点','时','号',
+        '年','月','日','時','分','秒','民','國','前','国','点','时','号','點','號',
         '0','1','2','3','4','5','6','7','8','9',
         '０','１','２','３','４','５','６','７','８','９',
         '〇','一','二','三','四','五','六','七','八','九','十','百',
         '零','壹','貳','參','肆','伍','陸','柒','捌','玖','拾','佰',
                  '贰','参',         '陆'
     ]);
+
+    // 把全形數字轉成半形，並把連續的中文數字整段換成阿拉伯數字（一百一十 → 110）
+    private static string NormalizeNumerals(string text)
+    {
+        const string CHINESE_NUMERALS = "〇零一二三四五六七八九十百壹貳參肆伍陸柒捌玖拾佰贰参陆";
+        var builder = new System.Text.StringBuilder(text.Length);
+        var index = 0;
+        while (index < text.Length)
+        {
+            var character = text[index];
+            if (character is >= '０' and <= '９')
+            {
+                builder.Append((char)('0' + (character - '０')));
+                index++;
+                continue;
+            }
+
+            if (CHINESE_NUMERALS.IndexOf(character) < 0)
+            {
+                builder.Append(character);
+                index++;
+                continue;
+            }
+
+            var start = index;
+            while ((index < text.Length) && (CHINESE_NUMERALS.IndexOf(text[index]) >= 0))
+            {
+                index++;
+            }
+
+            var run = text.Substring(start, index - start);
+            if (ChineseNumeric.TryParse(run, out var number))
+            {
+                builder.Append(((decimal)number).ToString("0", System.Globalization.CultureInfo.InvariantCulture));
+            }
+            else
+            {
+                // 不是合法的中文數字就保留原樣，交給後面的比對回報格式錯誤
+                builder.Append(run);
+            }
+        }
+
+        return builder.ToString();
+    }
 
     private static bool EnsureNoInvalidCharacter(ReadOnlySpan<char> s, out int index)
     {
@@ -168,7 +212,15 @@ partial struct RocDateTime
         // 移除空白
         var emptyRemoved = Regex.Replace(str.ToString(), @"\s", string.Empty);
 
-        if (GetPattern().Match(emptyRemoved) is not { Success: true } m)
+        var m = GetPattern().Match(emptyRemoved);
+        if (!m.Success)
+        {
+            // 原樣比對不到時，把全形數字與中文數字（一百一十、十二）換成阿拉伯數字再試一次；
+            // ToString("日期")、ToString("民國日期") 的輸出就屬於這種寫法
+            m = GetPattern().Match(NormalizeNumerals(emptyRemoved));
+        }
+
+        if (!m.Success)
         {
             if (throwError)
             {

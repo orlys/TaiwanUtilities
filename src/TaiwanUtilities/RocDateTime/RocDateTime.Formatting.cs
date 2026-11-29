@@ -160,7 +160,8 @@ partial struct RocDateTime : IFormattable
                 //    .Matches(formats) is { Count: > 0 } m
                 //=> string.Join(null, m.Cast<Match>().Select(m => FormatCore(m.Groups["FORMAT"].Value, rdt, fp))),
 
-                var formats when !string.IsNullOrWhiteSpace(formats)
+                // 自訂組合格式（如 yyy/MM/dd）；完全沒有可辨識的片段（如 Q）就不是格式
+                var formats when !string.IsNullOrWhiteSpace(formats) && GetFormatPattern().IsMatch(formats)
                     => GetFormatPattern().Replace(formats, x => FormatCore(x.Groups["FORMAT"].Value, rdt, fp)),
 
 

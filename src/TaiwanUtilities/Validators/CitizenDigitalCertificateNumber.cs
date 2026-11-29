@@ -20,12 +20,12 @@ public static partial class CitizenDigitalCertificateNumber
 
 #if NET7_0_OR_GREATER
 
-    [GeneratedRegex(@"^[A-Z]{2}[0-9]{14}$", RegexOptions.Singleline)]
+    [GeneratedRegex(@"^[A-Z]{2}[0-9]{14}\z", RegexOptions.Singleline)]
     private static partial Regex GetCdcNumberPattern();
 
 #else
 
-    private static readonly Lazy<Regex> s_cdcNumberPatternCache = new (() => new (@"^[A-Z]{2}[0-9]{14}$", RegexOptions.Compiled | RegexOptions.Singleline));
+    private static readonly Lazy<Regex> s_cdcNumberPatternCache = new (() => new (@"^[A-Z]{2}[0-9]{14}\z", RegexOptions.Compiled | RegexOptions.Singleline));
     private static Regex GetCdcNumberPattern() => s_cdcNumberPatternCache.Value;
 
 #endif
