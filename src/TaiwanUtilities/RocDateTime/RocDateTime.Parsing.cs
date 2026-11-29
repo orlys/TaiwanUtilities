@@ -148,7 +148,8 @@ partial struct RocDateTime
         {
             if (throwError)
             {
-                throw new ArgumentException("String is null or empty", nameof(str));
+                // 空白屬於格式錯誤；string 與 span 兩種多載一致
+                throw new FormatException("Input string is empty or whitespace.");
             }
             return false;
         }

@@ -105,46 +105,39 @@ partial struct ChineseNumeric
 
         /// <summary>
         /// 判斷是否為未知。
-        /// </summary> 
-        /// <returns></returns>
+        /// </summary>
         public bool IsUnknown => Character.IsKindOf(CharacterKind.Unknown);
 
         /// <summary>
         /// 判斷是否為零。
-        /// </summary> 
-        /// <returns></returns>
+        /// </summary>
         public bool IsZero => Character.IsKindOf(CharacterKind.Zero);
 
         /// <summary>
         /// 判斷是否為零到九(不包含零)。
-        /// </summary> 
-        /// <returns></returns>
+        /// </summary>
         public bool IsDigit => Character.IsKindOf(CharacterKind.Digit);
 
         /// <summary>
         /// 判斷是否為一到九。
-        /// </summary> 
-        /// <returns></returns>
+        /// </summary>
         public bool IsUnit => Character.IsKindOf(CharacterKind.Unit);
 
 
         /// <summary>
         /// 判斷是否為複合字。
-        /// </summary> 
-        /// <returns></returns>
+        /// </summary>
         public bool IsDuplex => Character.IsKindOf(CharacterKind.Duplex);
 
 
         /// <summary>
         /// 判斷是否為十百千。
-        /// </summary> 
-        /// <returns></returns>
+        /// </summary>
         public bool IsTinyMultipler => Character.IsKindOf(CharacterKind.GroupTinyMultipler);
 
         /// <summary>
         /// 判斷是否為萬億兆京垓秭穰。
         /// </summary>
-        /// <returns></returns>
         public bool IsLargeMultiplier => Character.IsKindOf(CharacterKind.GroupMultipler);
 
         /// <summary>

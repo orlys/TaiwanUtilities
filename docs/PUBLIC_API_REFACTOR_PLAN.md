@@ -63,6 +63,27 @@
   `PostalRulesEngine`、`PostalRule`、`PostalDeliveryRule`、`PostalRuleType`、`PostalNumberParity`、`ZipCodeDeliveryRule`、`PostalGenerationSource` 改 internal；`ZipCode.GetDeliveryRules` 與各結果型別上的 `MatchedRule`／`Rule`／`Source` 屬性改 internal；資料版本改由 `ZipCode.DataVersion` 取得。
   `PublicApiSurfaceTests` 固定住 public 型別清單，新增或外洩型別時測試會失敗。
 
+## C. Codex 複審後補修（2026-11-29）
+
+Codex 以唯讀方式審查 `main...refactor` 的全部變更，確認 A1、A4、A6–A8、B2–B6、B8–B10 已修好，並指出下列修得不夠徹底的地方。
+
+- [x] **C1 不認得的格式仍可能原樣輸出**（A2）
+  原本只擋大小寫打錯；改為凡是純英文字母的多字元格式（如 `twdx`、`TWN`）一律丟 `FormatException`。`N2`、`#,##0.00` 這類 `decimal` 格式照常可用。`RocDateTime` 不認得的格式由 `NotSupportedException` 改為 `FormatException`。
+- [x] **C2 空白 span 的日期解析例外不一致**（A5）
+  `RocDateTime.Parse(" ".AsSpan())` 原本丟 `ArgumentException`，改為與 string 多載相同的 `FormatException`。
+- [x] **C3 日期 JSON 受全域預設格式影響**（A3）
+  寫入固定用 `RocDateTimeFormats.LongGeneral`，不再跟著 `SetDefaultFormat` 變動。
+- [x] **C4 轉換器字串往返失真**（B7）
+  `ChineseCurrency` 與 `ChineseNumeric` 的 `TypeConverter` 轉字串改用 `InvariantCulture` 的十進位字串。
+- [x] **C5 超出 `decimal` 範圍的 JSON 數字**（B7）
+  改用 `TryGetDecimal`，失敗時丟 `JsonException`。
+- [x] **C6 空地址的轉換器行為不一致**
+  空的 `PostalAddress` 寫成 JSON `null`；`TypeConverter` 遇到空字串回傳 `null`，與 JSON 讀取一致。
+- [x] **C7 殘留的空白 XML 文件與測試盲點**（B1、B10）
+  補上 `ChineseNumeric` 建構式、`Parse`、`ToString(format)` 與 `ChineseProfanity.Replace` 的文件；`PublicApiSurfaceTests` 改比對完整型別名稱並補上 `PostalNumberParity`。
+
+已知但未處理：日期 JSON 的精度只到秒（毫秒會遺失），這是既有行為；要保留毫秒就得改變 JSON 的字串格式，需要另外決定。
+
 ## 收尾
 
 - [x] `VersionPrefix` 升為 `3.0`

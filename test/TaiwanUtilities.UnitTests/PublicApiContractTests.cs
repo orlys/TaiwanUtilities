@@ -513,6 +513,161 @@ public sealed class PublicApiContractTests
         }
     }
 
+    // ---- 以下為 Codex 複審後補上的邊界情境 ----
+
+    [Theory]
+    [InlineData("twdx")]
+    [InlineData("TWN")]
+    [InlineData("dollar")]
+    public void Review_ChineseCurrencyToString_UnknownLetterFormat_ThrowsFormatException(string format)
+    {
+        // Arrange
+        var amount = new ChineseCurrency(123m);
+
+        // Act & Assert
+        Assert.Throws<FormatException>(delegate
+        {
+            amount.ToString(format);
+        });
+    }
+
+    [Theory]
+    [InlineData("twx")]
+    [InlineData("chinese")]
+    public void Review_ChineseNumericToString_UnknownLetterFormat_ThrowsFormatException(string format)
+    {
+        // Arrange
+        var number = new ChineseNumeric(123m);
+
+        // Act & Assert
+        Assert.Throws<FormatException>(delegate
+        {
+            number.ToString(format);
+        });
+    }
+
+    [Theory]
+    [InlineData("N2", "1,234.50")]
+    [InlineData("#,##0.000", "1,234.500")]
+    [InlineData("F0", "1235")]
+    public void Review_ChineseNumericToString_DecimalFormat_StillWorks(string format, string expected)
+    {
+        // Arrange
+        var number = new ChineseNumeric(1234.5m);
+
+        // Act
+        var text = number.ToString(format, CultureInfo.InvariantCulture);
+
+        // Assert
+        Assert.Equal(expected, text);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Review_RocDateTimeParse_BlankSpan_ThrowsFormatException(string input)
+    {
+        // Act & Assert
+        Assert.Throws<FormatException>(delegate
+        {
+            RocDateTime.Parse(input.AsSpan());
+        });
+        Assert.Throws<FormatException>(delegate
+        {
+            RocDateTime.Parse(input.AsSpan(), CultureInfo.InvariantCulture);
+        });
+    }
+
+    [Fact]
+    public void Review_RocDateTimeJson_WithTimeOfDay_UsesFixedFormatAndRoundTrips()
+    {
+        // Arrange
+        var date = new RocDateTime(115, 11, 29, 13, 45, 30);
+
+        // Act
+        var json = JsonSerializer.Serialize(date);
+        var restored = JsonSerializer.Deserialize<RocDateTime>(json);
+
+        // Assert
+        Assert.Equal(date.ToString(RocDateTimeFormats.LongGeneral), JsonSerializer.Deserialize<string>(json));
+        Assert.Equal(date, restored);
+    }
+
+    [Theory]
+    [InlineData("0.00000000001")]
+    [InlineData("-1234567890.123456789")]
+    public void Review_ChineseCurrencyTypeConverter_HighPrecision_RoundTripsThroughString(string value)
+    {
+        // Arrange
+        var converter = TypeDescriptor.GetConverter(typeof(ChineseCurrency));
+        var amount = new ChineseCurrency(decimal.Parse(value, CultureInfo.InvariantCulture));
+
+        // Act
+        var text = converter.ConvertToString(amount);
+        var restored = converter.ConvertFromString(text!);
+
+        // Assert
+        Assert.Equal(value, text);
+        Assert.Equal(amount, restored);
+    }
+
+    [Fact]
+    public void Review_ChineseNumericTypeConverter_UnderCommaDecimalCulture_RoundTripsThroughString()
+    {
+        // Arrange
+        var original = CultureInfo.CurrentCulture;
+        var converter = TypeDescriptor.GetConverter(typeof(ChineseNumeric));
+        var number = new ChineseNumeric(1234.5m);
+
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("de-DE");
+
+            // Act
+            var text = converter.ConvertTo(number, typeof(string));
+            var restored = converter.ConvertFrom(text!);
+
+            // Assert
+            Assert.Equal("1234.5", text);
+            Assert.Equal(number, restored);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = original;
+        }
+    }
+
+    [Fact]
+    public void Review_DecimalJson_NumberOutOfRange_ThrowsJsonException()
+    {
+        // Act & Assert
+        Assert.Throws<JsonException>(delegate
+        {
+            JsonSerializer.Deserialize<ChineseNumeric>("1e100");
+        });
+        Assert.Throws<JsonException>(delegate
+        {
+            JsonSerializer.Deserialize<ChineseCurrency>("1e100");
+        });
+    }
+
+    [Fact]
+    public void Review_PostalAddressConverters_EmptyAddress_MapToNullBothWays()
+    {
+        // Arrange
+        var converter = TypeDescriptor.GetConverter(typeof(PostalAddress));
+
+        // Act
+        var json = JsonSerializer.Serialize(new PostalAddress());
+        var fromJson = JsonSerializer.Deserialize<PostalAddress>("\"\"");
+        var fromText = converter.ConvertFrom(string.Empty);
+
+        // Assert
+        Assert.Equal("null", json);
+        Assert.Null(fromJson);
+        Assert.Null(fromText);
+    }
+
     private static T ParseGeneric<T>(string text)
         where T : IParsable<T>
     {

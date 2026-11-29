@@ -24,9 +24,9 @@ partial struct ChineseNumeric : ISerializable
 
         public override ChineseNumeric Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
         {
-            if (reader.TokenType is JsonTokenType.Number)
+            if ((reader.TokenType is JsonTokenType.Number) && reader.TryGetDecimal(out var jsonNumber))
             {
-                return reader.GetDecimal();
+                return jsonNumber;
             }
 
             if (reader.TokenType is JsonTokenType.String)
@@ -84,6 +84,8 @@ partial struct ChineseNumeric : ISerializable
             {
                 ChineseNumeric cn => cn,
                 decimal dec => new ChineseNumeric(dec),
+                string str when decimal.TryParse(str, NumberStyles.Number, CultureInfo.InvariantCulture, out var invariant)
+                    => new ChineseNumeric(invariant),
                 string str => Parse(str),
                 _ => base.ConvertFrom(context, culture, value)
             };
@@ -100,7 +102,8 @@ partial struct ChineseNumeric : ISerializable
 
                 if (destinationType == s_stringType)
                 {
-                    return sd.ToString();
+                    // 固定用 InvariantCulture 的十進位字串，才能不失真地轉回來
+                    return sd.GetRawValue().ToString(CultureInfo.InvariantCulture);
                 }
 
                 if (destinationType == s_decimalType)

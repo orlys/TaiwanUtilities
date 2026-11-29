@@ -32,8 +32,8 @@ public static class ChineseProfanity
     /// <summary>
     /// 將文字中的髒話以 <see cref="ProfanityReplacementCharacters.WhiteCircle"/> 替換
     /// </summary>
-    /// <param name="text"></param>
-    /// <returns></returns>
+    /// <param name="text">要處理的文字</param>
+    /// <returns>遮蔽後的文字，長度與原文相同；輸入為 <see langword="null"/> 時回傳 <see langword="null"/></returns>
     public static string? Replace(string? text)
     {
         return Replace(text, ProfanityReplacementCharacters.WhiteCircle);
@@ -42,9 +42,9 @@ public static class ChineseProfanity
     /// <summary>
     /// 將文字中的髒話以指定字元替換
     /// </summary>
-    /// <param name="text"></param>
-    /// <param name="replaceWith">要替換髒話的字元</param>
-    /// <returns></returns>
+    /// <param name="text">要處理的文字</param>
+    /// <param name="replaceWith">用來遮蔽髒話的字元，可用 <see cref="ProfanityReplacementCharacters"/></param>
+    /// <returns>遮蔽後的文字，長度與原文相同；輸入為 <see langword="null"/> 時回傳 <see langword="null"/></returns>
     public static string? Replace(string? text, char replaceWith)
     {
         if (string.IsNullOrWhiteSpace(text))

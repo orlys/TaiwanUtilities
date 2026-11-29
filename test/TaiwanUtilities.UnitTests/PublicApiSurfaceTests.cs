@@ -15,48 +15,48 @@ public sealed class PublicApiSurfaceTests
         string[] approved =
         [
             // 中文數字
-            "ChineseCurrency",
-            "ChineseCurrencyFormats",
-            "ChineseNumeric",
-            "ChineseNumericFormats",
+            "TaiwanUtilities.ChineseCurrency",
+            "TaiwanUtilities.ChineseCurrencyFormats",
+            "TaiwanUtilities.ChineseNumeric",
+            "TaiwanUtilities.ChineseNumericFormats",
 
             // 髒話偵測
-            "ChineseProfanity",
-            "ProfanityReplacementCharacters",
+            "TaiwanUtilities.ChineseProfanity",
+            "TaiwanUtilities.ProfanityReplacementCharacters",
 
             // 驗證器
-            "CitizenDigitalCertificateNumber",
-            "ElectronicInvoiceDonateCode",
-            "ElectronicInvoiceMobileBarCode",
-            "NationalIdentificationCardNumber",
-            "UnifiedBusinessNumber",
+            "TaiwanUtilities.CitizenDigitalCertificateNumber",
+            "TaiwanUtilities.ElectronicInvoiceDonateCode",
+            "TaiwanUtilities.ElectronicInvoiceMobileBarCode",
+            "TaiwanUtilities.NationalIdentificationCardNumber",
+            "TaiwanUtilities.UnifiedBusinessNumber",
 
             // 郵遞區號與地址：入口只有 ZipCode 與 PostalAddress，其餘是它們的結果型別
-            "GeneratedPostalAddress",
-            "PostalAddress",
-            "PostalAddressGenerator",
-            "PostalAddressSuggestion",
-            "PostalAddressValidation",
-            "PostalDatabaseVersionInfo",
-            "PostalValidationFailureReason",
-            "PostalValidationResult",
-            "ZipCode",
-            "ZipCodeResult",
-            "ZipCodeResultType",
+            "TaiwanUtilities.GeneratedPostalAddress",
+            "TaiwanUtilities.PostalAddress",
+            "TaiwanUtilities.PostalAddressGenerator",
+            "TaiwanUtilities.PostalAddressSuggestion",
+            "TaiwanUtilities.PostalAddressValidation",
+            "TaiwanUtilities.PostalDatabaseVersionInfo",
+            "TaiwanUtilities.PostalValidationFailureReason",
+            "TaiwanUtilities.PostalValidationResult",
+            "TaiwanUtilities.ZipCode",
+            "TaiwanUtilities.ZipCodeResult",
+            "TaiwanUtilities.ZipCodeResultType",
 
             // 民國日期
-            "RocDateTime",
-            "RocDateTimeFormats",
-            "RocHoliday",
-            "RocHolidayDataSet",
-            "RocHolidayRole",
+            "TaiwanUtilities.RocDateTime",
+            "TaiwanUtilities.RocDateTimeFormats",
+            "TaiwanUtilities.RocHoliday",
+            "TaiwanUtilities.RocHolidayDataSet",
+            "TaiwanUtilities.RocHolidayRole",
         ];
 
         // Act
         var exported = typeof(ZipCode)
             .Assembly
             .GetExportedTypes()
-            .Select(type => type.Name)
+            .Select(type => type.FullName)
             .OrderBy(name => name, StringComparer.Ordinal);
 
         // Assert
@@ -67,7 +67,7 @@ public sealed class PublicApiSurfaceTests
     public void PublicMembers_AnySignature_DoNotMentionDeliveryRuleTypes()
     {
         // Arrange
-        string[] hidden = ["PostalRule", "PostalDeliveryRule", "ZipCodeDeliveryRule", "PostalRuleType", "PostalGenerationSource"];
+        string[] hidden = ["PostalRule", "PostalDeliveryRule", "ZipCodeDeliveryRule", "PostalRuleType", "PostalNumberParity", "PostalGenerationSource"];
 
         // Act
         var leaks = typeof(ZipCode)

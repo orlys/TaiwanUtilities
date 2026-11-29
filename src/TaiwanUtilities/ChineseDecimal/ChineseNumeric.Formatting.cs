@@ -23,11 +23,14 @@ partial struct ChineseNumeric : IFormattable
     }
 
     /// <summary>
-    /// 
+    /// 以指定格式輸出
     /// </summary>
-    /// <param name="format"> 字串格式，參見 <see cref="ChineseNumericFormats"/>。
-    /// </param>
-    /// <returns></returns>
+    /// <remarks>
+    /// <see cref="ChineseNumericFormats"/> 以外的格式會交給 <see cref="decimal"/> 處理（如 <c>N2</c>、<c>#,##0.00</c>）
+    /// </remarks>
+    /// <param name="format">格式字串，見 <see cref="ChineseNumericFormats"/>；區分大小寫</param>
+    /// <returns>格式化後的字串</returns>
+    /// <exception cref="FormatException"><paramref name="format"/> 是不認得的純英文字母格式（如 <c>Tw</c>）</exception>
     public string ToString(string? format)
     {
         return ToString(format, s_formatProvider);
@@ -87,8 +90,8 @@ partial struct ChineseNumeric : IFormattable
                     ChineseNumericFormats.SimplifiedLowercase or "zh-cn" => Format(cn, FormatterProfile.SimplifiedLowercase),
                     ChineseNumericFormats.FullWidth or "fw" => Format(cn, FormatterProfile.FullwidthWestern),
                     ChineseNumericFormats.HalfWidth or "hw" => Format(cn, FormatterProfile.HalfwidthWestern),
-                    // 格式只差大小寫（如 Tw、Hw）幾乎一定是筆誤，明確擋下而不是原樣輸出
-                    { Length: 2 } when format.ToUpperInvariant() is "TW" or "CN" or "FW" or "HW"
+                    // 純英文字母的多字元格式（如 Tw、twx）不是合法的數值格式，decimal 會當成字面文字原樣輸出，明確擋下
+                    { Length: > 1 } when IsLettersOnly(format)
                         => throw new FormatException($"Unknown format '{format}'. See {nameof(ChineseNumericFormats)} (case-sensitive)."),
                     // 其餘視為 decimal 的標準／自訂數值格式
                     _ => cn.GetRawValue().ToString(format, formatProvider is FormatProvider ? CultureInfo.CurrentCulture : formatProvider),
@@ -258,7 +261,7 @@ partial struct ChineseNumeric : IFormattable
             // 大單位群組位置
             var groupPosition = -1;
 
-            // 用來記錄上個處理過的段落是否為 0 
+            // 用來記錄上個處理過的段落是否為 0
             var lastIsZero = false;
             var compensated = false;
             while (sections.TryDequeue(out var section))
@@ -362,10 +365,6 @@ partial struct ChineseNumeric : IFormattable
         /// <summary>
         /// 處理小於萬的數字段落，
         /// </summary>
-        /// <param name="isLead"></param>
-        /// <param name="v"></param>
-        /// <param name="profile"></param>
-        /// <returns></returns>
         static TinySection ProcessTinySection(bool isLead, decimal v, FormatterProfile profile)
         {
             var digits = profile.Digits;
@@ -383,7 +382,7 @@ partial struct ChineseNumeric : IFormattable
             var floor = (int)Math.Floor(input / 10m);
             if (floor > 0)
             {
-                // currentSectionValue: 0 ~ 9 
+                // currentSectionValue: 0 ~ 9
                 var value = (input % 10);
                 if (value > 0)
                 {
@@ -434,7 +433,7 @@ partial struct ChineseNumeric : IFormattable
 
                     if (tiny < 3)
                     {
-                        // 最前面補 0 
+                        // 最前面補 0
                         segments.Push(digits[0]);
                     }
                 }

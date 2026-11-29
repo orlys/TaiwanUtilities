@@ -285,8 +285,8 @@ public readonly partial struct ChineseCurrency :
         {
             ChineseCurrencyFormats.Check => FormatCurrency(_value, checkMode: true),
             ChineseCurrencyFormats.Dollar or null or "" => FormatCurrency(_value, checkMode: false),
-            // twd/TWD 只差大小寫，寫成 Twd 會被 decimal 當成字面格式原樣輸出，明確擋下
-            _ when string.Equals(format, ChineseCurrencyFormats.Dollar, StringComparison.OrdinalIgnoreCase)
+            // 純英文字母的多字元格式（如 Twd、twdx）會被 decimal 當成字面文字原樣輸出，明確擋下
+            { Length: > 1 } when ChineseNumeric.IsLettersOnly(format)
                 => throw new FormatException($"Unknown format '{format}'. Use '{ChineseCurrencyFormats.Dollar}' or '{ChineseCurrencyFormats.Check}' (case-sensitive)."),
             _ => _value.ToString(format, formatProvider),
         };

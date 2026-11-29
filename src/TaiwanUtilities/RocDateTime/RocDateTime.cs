@@ -118,7 +118,7 @@ public readonly partial struct RocDateTime
     /// <returns>對應的民國日期時間；輸入為 <see langword="null"/> 時回傳 <see langword="null"/></returns>
     public static RocDateTime? From(DateTimeOffset? dto) => dto.HasValue ? new RocDateTime(dto.Value) : null;
 
-    #region Properties 
+    #region Properties
 
 
 
@@ -220,7 +220,7 @@ public readonly partial struct RocDateTime
     /// <param name="year">民國年。此值介於 -999 至 999。此值基於 1，故不支援 0。</param>
     /// <param name="month">月份。此值介於 1 至 12。</param>
     /// <param name="day">日期。此值介於 1 至 31。</param>
-    /// <exception cref="ArgumentOutOfRangeException" /> 
+    /// <exception cref="ArgumentOutOfRangeException" />
     public RocDateTime(int year, int month, int day)
         : this(year, month, day, 0, 0, 0, 0)
     {
@@ -234,7 +234,7 @@ public readonly partial struct RocDateTime
     /// <param name="day">日期。此值介於 1 至 31。</param>
     /// <param name="hour">時刻。此值介於 0 至 23。</param>
     /// <param name="minute">分鐘。此值介於 0 至 59。</param>
-    /// <param name="second">秒數。此值介於 0 至 59。</param> 
+    /// <param name="second">秒數。此值介於 0 至 59。</param>
     /// <exception cref="ArgumentOutOfRangeException" />
     public RocDateTime(int year, int month, int day, int hour, int minute, int second)
         : this(year, month, day, hour, minute, second, 0)
@@ -312,7 +312,6 @@ public readonly partial struct RocDateTime
     /// <summary>
     /// 建立新的民國年物件實體。
     /// </summary>
-    /// <param name="dateTimeOffset"></param>
     /// <exception cref="ArgumentOutOfRangeException" />
     private RocDateTime(DateTimeOffset dateTimeOffset)
     {

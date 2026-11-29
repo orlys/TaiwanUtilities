@@ -19,7 +19,8 @@ partial struct RocDateTime : ISerializable, IConvertible
     {
         public override void Write(Utf8JsonWriter writer, RocDateTime value, JsonSerializerOptions options)
         {
-            writer.WriteStringValue(value.ToString());
+            // 固定格式，不跟著 SetDefaultFormat 變動，否則可能寫出自己讀不回來的字串
+            writer.WriteStringValue(value.ToString(RocDateTimeFormats.LongGeneral));
         }
 
         public override RocDateTime Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)

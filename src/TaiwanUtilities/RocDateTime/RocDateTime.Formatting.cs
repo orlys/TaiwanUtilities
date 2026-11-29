@@ -164,7 +164,7 @@ partial struct RocDateTime : IFormattable
                     => GetFormatPattern().Replace(formats, x => FormatCore(x.Groups["FORMAT"].Value, rdt, fp)),
 
 
-                _ => throw new NotSupportedException($"Format '{format}' is not supported.")
+                _ => throw new FormatException($"Unknown format '{format}'. See {nameof(RocDateTimeFormats)}."),
             };
         }
 

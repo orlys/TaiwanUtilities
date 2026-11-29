@@ -89,9 +89,9 @@ partial struct ChineseCurrency
             Type typeToConvert,
             JsonSerializerOptions options)
         {
-            if (reader.TokenType is JsonTokenType.Number)
+            if ((reader.TokenType is JsonTokenType.Number) && reader.TryGetDecimal(out var jsonNumber))
             {
-                return new ChineseCurrency(reader.GetDecimal());
+                return new ChineseCurrency(jsonNumber);
             }
 
             if ((reader.TokenType is JsonTokenType.String) && TryConvertFromString(reader.GetString(), out var value))
@@ -171,7 +171,8 @@ partial struct ChineseCurrency
             {
                 if (destinationType == typeof(string))
                 {
-                    return currency.ToString();
+                    // 中文貨幣格式最多十位小數，改用十進位字串才能不失真地轉回來
+                    return currency._value.ToString(CultureInfo.InvariantCulture);
                 }
 
                 if (destinationType == typeof(decimal))

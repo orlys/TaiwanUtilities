@@ -47,6 +47,12 @@
 | `Parse("")`、`Parse("   ")` | `ArgumentNullException`（數字、貨幣）或 `ArgumentException`（日期） | 一律 `FormatException`；只有 `Parse(null)` 丟 `ArgumentNullException` |
 | JSON 反序列化到 `RocDateTime`、`ChineseNumeric` 失敗 | 悄悄得到民國 1 年 1 月 1 日或 0 | 丟 `JsonException` |
 | `ChineseNumeric` 的 JSON 字串 | 隨執行環境的文化設定（小數點可能是逗號） | 固定用 `InvariantCulture` |
+| `ChineseNumeric`、`ChineseCurrency` 遇到純英文字母的多字元格式（如 `twdx`） | 原樣輸出格式字串 | 丟 `FormatException` |
+| `RocDateTime.ToString` 遇到不認得的格式 | `NotSupportedException` | `FormatException` |
+| `RocDateTime` 的 JSON 字串 | 跟著 `SetDefaultFormat` 變動 | 固定為 `RocDateTimeFormats.LongGeneral` |
+| JSON 數字超出 `decimal` 範圍（如 `1e100`） | `FormatException` | `JsonException` |
+| `ChineseNumeric` 的 `TypeConverter` 轉成字串 | 隨執行環境的文化設定 | 固定用 `InvariantCulture` 的十進位字串 |
+| 空的 `PostalAddress` 序列化為 JSON | 空字串 `""` | `null` |
 | `PostalAddress.Parse("hello world")` | 回傳 `City = "helloworld"` 的物件 | 丟 `FormatException`；`TryParse` 回傳 `false` |
 | `PostalAddress.Parse("")` | 回傳空物件 | 丟 `FormatException` |
 | `address.ToString()`、`$"{address}"` | 除錯傾印 `PostalAddress(City=…)` | 地址字串，與 `ToAddressString()` 相同 |

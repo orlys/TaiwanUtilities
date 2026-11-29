@@ -513,27 +513,25 @@ partial struct ChineseNumeric
     }
 
     /// <summary>
-    /// 
+    /// 解析中文數字字串
     /// </summary>
-    /// <param name="str"></param>
-    /// <returns></returns>
-    /// <exception cref="ArgumentNullException" />
-    /// <exception cref="ArgumentOutOfRangeException" />
-    /// <exception cref="FormatException" />
+    /// <param name="str">中文數字字串，如 <c>壹佰貳拾參</c>、<c>一百二十三</c></param>
+    /// <returns>解析出的數值</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="str"/> 為 <see langword="null"/></exception>
+    /// <exception cref="FormatException"><paramref name="str"/> 為空白或不是合法的中文數字</exception>
     public static ChineseNumeric Parse(string str)
     {
         return Parse(str, null);
     }
 
     /// <summary>
-    /// 
+    /// 解析中文數字字串
     /// </summary>
-    /// <param name="str"></param>
-    /// <param name="formatProvider"></param>
-    /// <returns></returns>
-    /// <exception cref="ArgumentNullException" />
-    /// <exception cref="ArgumentOutOfRangeException" />
-    /// <exception cref="FormatException" />
+    /// <param name="str">中文數字字串，如 <c>壹佰貳拾參</c>、<c>一百二十三</c></param>
+    /// <param name="formatProvider">未使用，不影響解析結果</param>
+    /// <returns>解析出的數值</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="str"/> 為 <see langword="null"/></exception>
+    /// <exception cref="FormatException"><paramref name="str"/> 為空白或不是合法的中文數字</exception>
     public static ChineseNumeric Parse(string str, IFormatProvider? formatProvider)
     {
         Guard.ThrowIfNull(str);
