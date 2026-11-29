@@ -352,10 +352,12 @@ internal sealed class IsolatedExpletivePattern : ConstructionPattern
             return null;
         }
 
-        // Must be surrounded by boundaries (punctuation/whitespace/start/end)
-        // to avoid matching characters embedded in normal compound words (e.g. "熱身操")
-        if (!IsBoundary(originalText, token.Index - 1) ||
-            !IsBoundary(originalText, token.Index + token.Length))
+        // 「幹」在留言語料中九成是髒話，一般用法（幹部、幹嘛…）都已列為安全詞，所以不要求前後是標點；
+        // 其他單字（操、靠、滾…）仍須前後都是標點，避免命中「熱身操」這類一般詞
+        var isGan = (token.Length == 1) && (originalText[token.Index] == '幹');
+        if (!isGan &&
+            (!IsBoundary(originalText, token.Index - 1) ||
+            !IsBoundary(originalText, token.Index + token.Length)))
         {
             return null;
         }
