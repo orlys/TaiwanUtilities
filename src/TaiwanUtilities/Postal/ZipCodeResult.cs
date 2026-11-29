@@ -94,7 +94,7 @@ public record ZipCodeResult
     /// <summary>
     /// 匹配的投遞規則
     /// </summary>
-    public PostalDeliveryRule? MatchedRule { get; internal set; }
+    internal PostalDeliveryRule? MatchedRule { get; set; }
 
     /// <summary>
     /// 匹配的地址範圍

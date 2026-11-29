@@ -58,6 +58,11 @@
 - [x] **B9 net472 的 Lib.Harmony 相依**
   README 說明它的用途與影響範圍（不改程式）：組件載入時會修補整個行程內的 `JavaScriptSerializer`。
 
+- [x] **B10 投遞規則不再公開**（2026-11-29 使用者決定）
+  投遞規則由 CI 自動處理，使用者不該需要思考它，只用 `PostalAddress` 與 `ZipCode` 即可。
+  `PostalRulesEngine`、`PostalRule`、`PostalDeliveryRule`、`PostalRuleType`、`PostalNumberParity`、`ZipCodeDeliveryRule`、`PostalGenerationSource` 改 internal；`ZipCode.GetDeliveryRules` 與各結果型別上的 `MatchedRule`／`Rule`／`Source` 屬性改 internal；資料版本改由 `ZipCode.DataVersion` 取得。
+  `PublicApiSurfaceTests` 固定住 public 型別清單，新增或外洩型別時測試會失敗。
+
 ## 收尾
 
 - [x] `VersionPrefix` 升為 `3.0`

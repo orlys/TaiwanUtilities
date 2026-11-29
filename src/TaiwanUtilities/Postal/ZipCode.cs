@@ -17,6 +17,18 @@ using TaiwanUtilities.Internals;
 public static class ZipCode
 {
     /// <summary>
+    /// 套件內嵌的中華郵政資料版本
+    /// </summary>
+    /// <remarks>
+    /// 資料每季由 CI 依中華郵政公布的檔案自動更新並隨套件發佈，執行期不會變動
+    /// </remarks>
+    public static PostalDatabaseVersionInfo DataVersion { get; } = new()
+    {
+        Version = PostalData.GeneratedDate,
+        RecordCount = PostalData.RecordCount,
+    };
+
+    /// <summary>
     /// 將中文地址轉換為官方格式英文地址；無法解析或查無官方英文路名時回傳 null。
     /// </summary>
     public static string? ToEnglishAddress(string address)
@@ -141,7 +153,7 @@ public static class ZipCode
     /// </summary>
     /// <param name="address">地址字串</param>
     /// <returns>郵遞區號和投遞規則的清單</returns>
-    public static IReadOnlyList<ZipCodeDeliveryRule> GetDeliveryRules(string address)
+    internal static IReadOnlyList<ZipCodeDeliveryRule> GetDeliveryRules(string address)
     {
         var addr = PostalAddress.ParseLenient(address);
         if (addr == null || (string.IsNullOrEmpty(addr.Road) && string.IsNullOrEmpty(addr.RoadKey)))

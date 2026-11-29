@@ -33,7 +33,7 @@ public class DatabaseTests
     [Fact]
     public void TestCurrentVersion_ShouldReturnVersionInfo()
     {
-        var version = PostalRulesEngine.CurrentVersion;
+        var version = ZipCode.DataVersion;
 
         Assert.NotNull(version);
         Assert.NotEmpty(version.Version);

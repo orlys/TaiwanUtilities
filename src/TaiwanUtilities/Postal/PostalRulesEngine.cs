@@ -20,7 +20,7 @@ using TaiwanUtilities.Internals;
 /// 規則以 Struct-of-Arrays (SoA) 格式儲存，支援 SIMD 比對。
 /// </para>
 /// </remarks>
-public static class PostalRulesEngine
+internal static class PostalRulesEngine
 {
     /// <summary>
     /// 查詢郵遞區號
@@ -238,15 +238,6 @@ public static class PostalRulesEngine
 
         return string.Concat(parts);
     }
-
-    /// <summary>
-    /// 取得當前資料版本資訊
-    /// </summary>
-    public static PostalDatabaseVersionInfo CurrentVersion { get; } = new()
-    {
-        Version = PostalData.GeneratedDate,
-        RecordCount = PostalData.RecordCount,
-    };
 
     /// <summary>
     /// 取得引擎統計資訊（除錯用）

@@ -34,7 +34,7 @@ dotnet add package TaiwanUtilities
 
 ## 🏠 郵遞區號 `ZipCode`
 
-內嵌中華郵政全台投遞規則，資料隨套件更新（每季配合中華郵政更新），版本資訊可由 `PostalRulesEngine.CurrentVersion` 取得。
+內嵌中華郵政全台投遞規則，資料隨套件更新（每季配合中華郵政更新），版本資訊可由 `ZipCode.DataVersion` 取得。
 
 ```csharp
 using TaiwanUtilities;
@@ -63,9 +63,6 @@ IReadOnlyList<PostalAddressSuggestion> suggestions = ZipCode.GetSuggestions("台
 // 地址驗證
 PostalValidationResult validation = ZipCode.ValidateAddress("台北市信義區市府路1號");
 // validation.IsValid: true
-
-// 取得投遞規則（含結構化巷弄資訊）
-IReadOnlyList<ZipCodeDeliveryRule> rules = ZipCode.GetDeliveryRules("台北市信義區市府路");
 ```
 
 ## 🔢 中文數字 `ChineseNumeric` / `ChineseCurrency`

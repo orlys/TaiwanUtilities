@@ -514,7 +514,7 @@ public class PostalAddressGenerator
 /// <summary>
 /// 地址生成來源
 /// </summary>
-public enum PostalGenerationSource
+internal enum PostalGenerationSource
 {
     /// <summary>
     /// 從 postal_rules 資料表生成（結構化規則）
@@ -550,12 +550,12 @@ public class GeneratedPostalAddress
     /// <summary>
     /// 匹配的投遞規則（如果有）
     /// </summary>
-    public PostalRule? Rule { get; set; }
+    internal PostalRule? Rule { get; set; }
 
     /// <summary>
     /// 生成來源
     /// </summary>
-    public PostalGenerationSource Source { get; set; }
+    internal PostalGenerationSource Source { get; set; }
 
     /// <summary>
     /// 驗證地址是否正確（使用 ZipCode.Find 查詢並比對）

@@ -60,8 +60,6 @@ public class GeneratedPostalAddress
 | `Address` | `PostalAddress` | 結構化地址物件 |
 | `FullAddress` | `string` | 完整地址字串 |
 | `ZipCode` | `string` | 郵遞區號 |
-| `Rule` | `PostalRule?` | 匹配的投遞規則 |
-| `Source` | `PostalGenerationSource` | 生成來源 |
 
 ### 方法
 
@@ -80,15 +78,6 @@ public PostalAddressValidation GetValidation()
 ```
 
 取得詳細的地址驗證結果。
-
----
-
-## PostalGenerationSource 列舉
-
-| 值 | 說明 |
-|----|------|
-| `PostalRules` | 從投遞規則生成 |
-| `PostalDatabase` | 從漸進式索引生成 |
 
 ---
 
@@ -121,4 +110,3 @@ var addresses = generator.Generate(10000, (current, total) =>
 
 - [PostalAddress](API.md#postaladdress-類別)
 - [ZipCode.Find()](API.md#find)
-- [PostalDeliveryRule](API.md#deliveryrule-類別)

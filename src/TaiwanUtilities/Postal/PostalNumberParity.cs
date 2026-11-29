@@ -9,7 +9,7 @@ namespace TaiwanUtilities;
 /// <summary>
 /// 投遞規則對門牌號碼的單雙號限制
 /// </summary>
-public enum PostalNumberParity
+internal enum PostalNumberParity
 {
     /// <summary>
     /// 只收單號

@@ -10,9 +10,8 @@
 2. [PostalAddress](#postaladdress-類別) — 地址解析
 3. [ZipCodeResult](#zipcoderesult-類別) — 查詢結果
 4. [PostalValidationResult](#addressvalidationresult-類別) — 驗證結果
-5. [PostalDeliveryRule](#deliveryrule-類別) — 投遞規則
 6. [PostalAddressSuggestion](#postaladdresssuggestion-類別) — 地址候選
-7. [PostalRulesEngine](#postalrulesengine-類別) — 引擎與資料版本
+7. [資料版本](#資料版本) — `ZipCode.DataVersion`
 
 ---
 
@@ -52,22 +51,6 @@ var r1 = ZipCode.ValidateAddress("臺北市信義區市府路1號");
 
 var r2 = ZipCode.ValidateAddress("臺北市信義區市府路99999號");
 // r2.IsValid: false, r2.FailureReason: NumberOutOfRange
-```
-
-### GetDeliveryRules
-
-```csharp
-public static IReadOnlyList<ZipCodeDeliveryRule> GetDeliveryRules(string address)
-```
-
-取得地址的所有投遞規則。
-
-```csharp
-var rules = ZipCode.GetDeliveryRules("臺北市中正區三元街");
-foreach (var item in rules)
-{
-    Console.WriteLine($"{item.ZipCode} — {item.Rule.GetDescription()}");
-}
 ```
 
 ### GetSuggestions
@@ -177,7 +160,6 @@ public record PostalAddressValidation
 | `IsValidLane` | `bool` | 巷有效 |
 | `IsValidAlley` | `bool` | 弄有效 |
 | `IsValidNumber` | `bool` | 門牌有效 |
-| `MatchedRule` | `PostalRule?` | 匹配的規則 |
 | `Messages` | `IReadOnlyList<string>` | 訊息 |
 | `IsValid` | `bool` | 整體是否有效 |
 
@@ -200,7 +182,6 @@ public record ZipCodeResult
 | `OriginalAddress` | `string` | 原始地址 |
 | `NormalizedAddress` | `string` | 正規化地址 |
 | `Address` | `PostalAddress?` | 解析的地址組件 |
-| `MatchedRule` | `PostalDeliveryRule?` | 匹配的投遞規則 |
 | `MatchedScope` | `string?` | 匹配的範圍 |
 | `Department` | `string?` | 投遞局 |
 | `Office` | `string?` | 投遞處 |
@@ -239,60 +220,6 @@ public record PostalValidationResult
 
 ---
 
-## PostalDeliveryRule 類別
-
-投遞規則。
-
-```csharp
-public class PostalDeliveryRule
-```
-
-### 屬性
-
-| 屬性 | 型別 | 說明 |
-|------|------|------|
-| `Type` | `PostalRuleType` | 規則類型 |
-| `StartNumber` | `int?` | 起始號碼 |
-| `EndNumber` | `int?` | 結束號碼 |
-| `SpecificNumber` | `int?` | 指定號碼 |
-| `SpecificSubNumber` | `int?` | 指定附號 |
-| `RawRule` | `string` | 原始規則字串 |
-
-### 方法
-
-```csharp
-public static PostalDeliveryRule Parse(string fullRuleString)
-public bool Matches(PostalAddress components)
-public string GetDescription()
-```
-
-```csharp
-var rule = PostalDeliveryRule.Parse("臺北市中正區三元街單147號以下");
-Console.WriteLine(rule.Type);             // LessOrEqual
-Console.WriteLine(rule.GetDescription()); // "單號，147號以下"
-
-var addr = PostalAddress.Parse("臺北市中正區三元街145號");
-Console.WriteLine(rule.Matches(addr));    // true
-```
-
-### PostalRuleType 列舉
-
-| 值 | 說明 |
-|----|------|
-| `All` | 全部 |
-| `Odd` | 單號 |
-| `Even` | 雙號 |
-| `Specific` | 指定號碼 |
-| `Range` | 範圍 |
-| `GreaterOrEqual` | 以上 |
-| `LessOrEqual` | 以下 |
-| `WithSubNumber` | 含附號 |
-| `SubNumberOnly` | 僅附號 |
-| `SubNumberAbove` | 附號以上 |
-| `SubNumberBelow` | 附號以下 |
-
----
-
 ## PostalAddressSuggestion 類別
 
 ```csharp
@@ -301,19 +228,13 @@ public record PostalAddressSuggestion(string AddressText, string ZipCode, Postal
 
 ---
 
-## PostalRulesEngine 類別
-
-規則引擎（資料已編譯進 binary，執行期零讀檔）。
+## 資料版本
 
 ```csharp
-public static class PostalRulesEngine
+PostalDatabaseVersionInfo version = ZipCode.DataVersion;
 ```
 
-### 靜態屬性
-
-| 屬性 | 型別 | 說明 |
-|------|------|------|
-| `CurrentVersion` | `PostalDatabaseVersionInfo` | 目前資料版本 |
+套件內嵌的中華郵政資料版本。資料每季由 CI 自動更新並隨套件發佈，執行期不會變動。
 
 ### PostalDatabaseVersionInfo
 
@@ -330,8 +251,8 @@ public record PostalDatabaseVersionInfo
 
 ## 執行緒安全性
 
-- `ZipCode`、`PostalRulesEngine` — 靜態唯讀資料，所有方法執行緒安全
-- `PostalAddress`、`PostalDeliveryRule` — 不可變物件，可安全共享
+- `ZipCode` — 靜態唯讀資料，所有方法執行緒安全
+- `PostalAddress` — 解析完成後不再變動的物件可安全共享
 - `ZipCodeResult`、`PostalValidationResult` — record 型別，不可變
 
 ---

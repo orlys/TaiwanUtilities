@@ -13,7 +13,7 @@ using System.Linq;
 /// <summary>
 /// 郵遞投遞規則類型
 /// </summary>
-public enum PostalRuleType
+internal enum PostalRuleType
 {
     /// <summary>
     /// 全部門牌
@@ -74,7 +74,7 @@ public enum PostalRuleType
 /// <summary>
 /// 代表郵遞投遞規則
 /// </summary>
-public class PostalDeliveryRule
+internal sealed class PostalDeliveryRule
 {
     /// <summary>
     /// 規則類型

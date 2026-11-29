@@ -197,7 +197,7 @@ public class StructuredValidationIntegrationTests
     public void TestPostalDatabaseVersionInfo_HasPostalRulesMetadata()
     {
         // 測試資料庫版本資訊是否包含新的元數據
-        var versionInfo = PostalRulesEngine.CurrentVersion;
+        var versionInfo = ZipCode.DataVersion;
 
         if (versionInfo != null)
         {

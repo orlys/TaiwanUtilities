@@ -304,7 +304,6 @@ public sealed class PublicApiContractTests
     [InlineData(typeof(ZipCodeResult))]
     [InlineData(typeof(PostalValidationResult))]
     [InlineData(typeof(PostalAddressValidation))]
-    [InlineData(typeof(PostalDeliveryRule))]
     public void B3_ResultTypes_AnyProperty_HasNoPublicSetter(Type type)
     {
         // Act

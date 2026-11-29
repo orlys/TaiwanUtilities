@@ -20,13 +20,21 @@
 | `PostalAddress? a = "臺北市…";`（隱含轉換） | `PostalAddress.Parse("臺北市…")` 或 `TryParse` |
 | `string s = address;`（隱含轉換） | `address.ToString()` 或 `address.ToAddressString()` |
 | `PostalRulesEngine.Find(address)` | `ZipCode.Find(text)` |
+| `PostalRulesEngine.CurrentVersion` | `ZipCode.DataVersion`（`BuilderVersion` 屬性已移除） |
 | `PostalRulesEngine.GetStats()` | 已移除（除錯用途） |
-| `PostalRulesEngine.CurrentVersion.BuilderVersion` | 已移除（原本是寫死的字串） |
-| `PostalRule.Area` | `PostalRule.District` |
-| `PostalRule.EvenOdd`（`int?`，1 單 2 雙） | `PostalRule.NumberParity`（`PostalNumberParity?`） |
-| `PostalRule.Id`、`FloorStart`、`FloorEnd`、`Remark`、`RoadNo`、`Road1`、`Lane11`、`Lane22`、`Alley11`、`Alley22` | 已移除（從未填值） |
+| `ZipCode.GetDeliveryRules(text)` | 已移除，見下方「投遞規則不再公開」 |
 | `PostalValidationFailureReason.StreetNotFound` | `PostalValidationFailureReason.RoadNotFound` |
 | `PostalValidationFailureReason.None` | 已移除；`FailureReason` 改為可為 `null`，通過時為 `null` |
+
+## 投遞規則不再公開
+
+投遞規則是中華郵政的原始資料，由 CI 每季自動更新並編進套件，使用者不需要理解它。
+3.0 起只需要 `PostalAddress` 與 `ZipCode` 兩個入口，下列型別與成員改為內部實作：
+
+- 型別：`PostalRulesEngine`、`PostalRule`、`PostalDeliveryRule`、`PostalRuleType`、`ZipCodeDeliveryRule`、`PostalGenerationSource`
+- 成員：`ZipCode.GetDeliveryRules`、`ZipCodeResult.MatchedRule`、`PostalAddressValidation.MatchedRule`、`GeneratedPostalAddress.Rule`、`GeneratedPostalAddress.Source`
+
+原本靠規則物件判斷的事，改用結果型別上的欄位：郵遞區號看 `ZipCodeResult.ZipCode`，比對範圍看 `ZipCodeResult.MatchedScope`，驗證失敗的原因看 `PostalValidationResult.FailureReason` 與 `Messages`。
 
 ## 行為改變
 
@@ -46,11 +54,11 @@
 
 ## 型別改變
 
-- 回傳集合一律是唯讀介面：`ZipCode.GetDeliveryRules`、`ZipCode.GetSuggestions`、`PostalAddressGenerator.Generate` 回傳 `IReadOnlyList<T>`；各結果型別的 `Messages`、`Suggestions` 與 `PostalAddress.SubNumbers` 也是。原本對回傳值呼叫 `Add` 的程式要先複製成自己的 `List<T>`。
-- `ZipCodeResult`、`PostalValidationResult`、`PostalAddressValidation`、`PostalDeliveryRule` 的屬性不再能從外部設定，也不能再呼叫 `ZipCodeResult.NotFound(...)` 等工廠方法自行建立結果。
+- 回傳集合一律是唯讀介面：`ZipCode.GetSuggestions`、`PostalAddressGenerator.Generate` 回傳 `IReadOnlyList<T>`；各結果型別的 `Messages`、`Suggestions` 與 `PostalAddress.SubNumbers` 也是。原本對回傳值呼叫 `Add` 的程式要先複製成自己的 `List<T>`。
+- `ZipCodeResult`、`PostalValidationResult`、`PostalAddressValidation` 的屬性不再能從外部設定，也不能再呼叫 `ZipCodeResult.NotFound(...)` 等工廠方法自行建立結果。
 - 套件啟用了 nullable reference types。簽章現在會如實標示可為 `null` 的參數與回傳值，啟用 nullable 的專案可能出現新的編譯警告。
 
 ## 新增
 
 - `ChineseCurrency` 實作 `IParsable<T>`／`ISpanParsable<T>`（.NET 7 以上），並支援 `System.Text.Json` 與 `TypeConverter`。
-- `PostalNumberParity` 列舉。
+- `ZipCode.DataVersion`。

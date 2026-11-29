@@ -11,7 +11,7 @@ using System;
 /// <summary>
 /// 結構化投遞規則
 /// </summary>
-public class PostalRule
+internal sealed class PostalRule
 {
     /// <summary>郵遞區號</summary>
     public string ZipCode { get; set; } = string.Empty;

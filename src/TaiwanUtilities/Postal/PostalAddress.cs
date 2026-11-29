@@ -464,7 +464,7 @@ public record PostalAddressValidation
     /// <summary>
     /// 匹配的投遞規則（如果有）
     /// </summary>
-    public PostalRule? MatchedRule { get; internal set; }
+    internal PostalRule? MatchedRule { get; set; }
 
     /// <summary>
     /// 驗證訊息
