@@ -383,6 +383,7 @@ partial class PostalAddress
             }
         }
 
+        components.SealRoadKey();
         return components;
     }
 

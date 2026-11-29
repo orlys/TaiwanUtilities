@@ -392,13 +392,13 @@ partial struct ChineseNumeric
             {
                 if (lastLargeMultiplierCharacter is { } previousLarge)
                 {
-                    var isRepeated = previousLarge.Value == token.Character.Value;
-                    var isLargerAfterGap =
-                        (token.Character.Value > previousLarge.Value) &&
-                        (token.Previous is not { IsLargeMultiplier: true });
-                    if (isRepeated || isLargerAfterGap)
+                    // 後面的大數單位必須比前面的小；相連的複合單位（萬億、萬萬）不支援，
+                    // 與其算出錯誤的值不如明確拒絕
+                    var isAdjacent = token.Previous is { IsLargeMultiplier: true };
+                    var isNotDescending = token.Character.Value >= previousLarge.Value;
+                    if (isAdjacent || isNotDescending)
                     {
-                        // 一萬萬、一萬一萬、一億一萬一億：大數單位重複或順序顛倒
+                        // 一萬萬、萬億、一萬一萬、一億一萬一億
                         if (throwError)
                         {
                             throw InvalidToken.InvalidUnitPosition(token, token.Index);

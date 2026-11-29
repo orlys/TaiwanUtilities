@@ -349,6 +349,13 @@ public readonly partial struct ChineseCurrency :
             // 支票模式：角分不計，元以下直接捨去（不進位）
             value = Math.Truncate(value);
         }
+        else
+        {
+            // 一般模式最小單位是「塵」（小數第十位），更小的部分無法表示，先捨去再決定負號
+            const decimal CHEN_PER_DOLLAR = 10_000_000_000m;
+            var whole = Math.Truncate(value);
+            value = whole + (Math.Truncate((value - whole) * CHEN_PER_DOLLAR) / CHEN_PER_DOLLAR);
+        }
 
         if (isNegative && (value is not 0m))
         {

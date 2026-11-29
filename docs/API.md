@@ -261,7 +261,7 @@ public record PostalDatabaseVersionInfo
 
 - `ZipCode` — 靜態唯讀資料，所有方法執行緒安全
 - `PostalAddress` — 解析完成後不再變動的物件可安全共享
-- `ZipCodeResult` 及其子型別、`PostalValidationResult` — 建立後不可變
+- `ZipCodeResult` 及其子型別、`PostalValidationResult` — 本身的屬性建立後不可變；但 `ZipCodeResult.Address` 是可變的 `PostalAddress`，跨執行緒共用同一個結果時不要修改它
 
 ---
 

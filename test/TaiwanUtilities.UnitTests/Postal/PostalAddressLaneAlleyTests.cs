@@ -96,4 +96,21 @@ public sealed class PostalAddressLaneAlleyTests
         Assert.IsType<ZipCodeFoundResult>(found);
         Assert.Equal(found.ShouldBeFound().ZipCode, validation.MatchedRule!.ZipCode);
     }
+
+    [Fact]
+    public void ValidateComponents_RoadChangedAfterParsing_UsesTheNewRoad()
+    {
+        // Arrange
+        var address = PostalAddress.Parse("臺北市信義區市府路1號");
+        var before = address.ValidateComponents();
+
+        // Act
+        address.Road = "不存在的路";
+        var after = address.ValidateComponents();
+
+        // Assert
+        Assert.True(before.IsValid);
+        Assert.False(after.IsValidRoad);
+        Assert.False(after.IsValid);
+    }
 }

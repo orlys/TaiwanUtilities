@@ -146,20 +146,21 @@ public sealed class RocDateTimeEdgeCaseTests
     }
 
     [Theory]
-    [InlineData("114年1月1號")]
-    [InlineData("114年1月1号")]
-    [InlineData("114年12月３１日")]
-    [InlineData("１１４年１２月３１日")]
-    [InlineData("一百一十四年十二月三十一日")]
-    [InlineData("民國一百一十年十月十日")]
-    public void TryParse_CommonHandwrittenForms_Succeeds(string input)
+    [InlineData("114年1月1號", 114, 1, 1)]
+    [InlineData("114年1月1号", 114, 1, 1)]
+    [InlineData("114年12月３１日", 114, 12, 31)]
+    [InlineData("１１４年１２月３１日", 114, 12, 31)]
+    [InlineData("一百一十四年十二月三十一日", 114, 12, 31)]
+    [InlineData("民國一百一十年十月十日", 110, 10, 10)]
+    [InlineData("民前一年十二月三十一日", -1, 12, 31)]
+    public void TryParse_CommonHandwrittenForms_ReturnsTheWrittenDate(string input, int year, int month, int day)
     {
         // Act
         var parsed = RocDateTime.TryParse(input, out var date);
 
         // Assert
         Assert.True(parsed);
-        Assert.InRange(date.Year, 110, 114);
+        Assert.Equal(new RocDateTime(year, month, day), date);
     }
 
     [Fact]

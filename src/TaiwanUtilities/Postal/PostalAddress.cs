@@ -48,7 +48,29 @@ public partial class PostalAddress
     /// <see cref="Locality"/> 為顯示用的拆解結果，而查詢仍以此完整鍵為準。
     /// 未匹配到資料庫路名時為 null。
     /// </summary>
-    internal string? RoadKey { get; set; }
+    internal string? RoadKey
+    {
+        get
+        {
+            // 解析之後只要縣市、行政區、路名、段或地名任何一欄被改過，這個鍵就不再對應目前的地址
+            var isCurrent = _roadKeySource == (City, District, Road, Section, Locality);
+            return isCurrent ? _roadKey : null;
+        }
+
+        set
+        {
+            _roadKey = value;
+        }
+    }
+
+    private string? _roadKey;
+    private (string? City, string? District, string? Road, string? Section, string? Locality) _roadKeySource;
+
+    // 解析完成時呼叫：記下路名鍵對應的欄位值，供之後判斷它是否仍然有效
+    internal void SealRoadKey()
+    {
+        _roadKeySource = (City, District, Road, Section, Locality);
+    }
 
     /// <summary>
     /// 段

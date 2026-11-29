@@ -36,6 +36,8 @@ public sealed class ChineseCurrencyEdgeCaseTests
     [InlineData("0.1234567891", "零元壹角貳分參厘肆毫伍絲陸忽柒微捌纖玖沙壹塵")]
     [InlineData("-0.05", "負零元伍分")]
     [InlineData("0.00000000001", "零元整")]
+    [InlineData("-0.00000000001", "零元整")]
+    [InlineData("-0.00000000019", "負零元壹塵")]
     public void ToString_DollarFormat_UsesSubUnitsDownToChen(string value, string expected)
     {
         // Arrange

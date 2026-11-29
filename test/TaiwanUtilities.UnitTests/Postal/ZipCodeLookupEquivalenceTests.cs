@@ -71,23 +71,23 @@ public sealed class ZipCodeLookupEquivalenceTests
     }
 
     [Fact]
-    public void FindGroupByFullText_EveryGroup_FindsGroupWithSameText()
+    public void FindGroupByFullText_EveryGroup_ReturnsTheFirstGroupWithThatText()
     {
-        // Arrange
-        var mismatches = new List<string>();
-
-        // Act
-        foreach (var (city, district, road, _) in PostalLookup.EnumerateGroups())
+        // Arrange：以逐筆列舉建立「完整文字 → 第一個群組索引」的對照，這就是重構前的行為
+        var firstGroupByText = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var (city, district, road, group) in PostalLookup.EnumerateGroups())
         {
-            var fullText = city + district + road;
-            var group = PostalLookup.FindGroupByFullText(fullText);
-            if ((group < 0) || !fullText.EndsWith(PostalLookup.GetRoad(group), StringComparison.Ordinal))
-            {
-                mismatches.Add(fullText);
-            }
+            firstGroupByText.TryAdd(city + district + road, group);
         }
 
+        // Act
+        var mismatches = firstGroupByText
+            .Where(pair => PostalLookup.FindGroupByFullText(pair.Key) != pair.Value)
+            .Select(pair => pair.Key)
+            .ToList();
+
         // Assert
+        Assert.NotEmpty(firstGroupByText);
         Assert.Empty(mismatches);
     }
 
