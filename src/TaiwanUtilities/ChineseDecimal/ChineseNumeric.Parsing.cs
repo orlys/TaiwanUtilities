@@ -336,7 +336,14 @@ partial struct ChineseNumeric
                     return false;
                 }
 
-                var log10 = (int)Log10((int)token.Character.Value) - 1;
+                // 十、百、千在一個四位數區段裡的位置（0、1、2）。
+                // 原本用 decimal 的級數展開算 log10，每個單位字都要花數微秒，是解析的主要耗時來源
+                var log10 = token.Character.Value switch
+                {
+                    10m => 0,
+                    100m => 1,
+                    _ => 2,
+                };
                 if (previousUnit < log10)
                 {
                     if (throwError)
@@ -518,55 +525,6 @@ partial struct ChineseNumeric
         // assign
         result = sumRoot;
         return true;
-
-
-
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        static decimal Log10(decimal value)
-        {
-            // LICENSE: MIT
-            // SEE: https://github.com/raminrahimzada/CSharp-Helper-Classes/issues/10
-            // SOURCE: https://github.com/raminrahimzada/CSharp-Helper-Classes/blob/master/Math/DecimalMath/DecimalMath.cs
-
-
-            const decimal E_INV = 0.3678794411714423215955237701614608674458111310317678m;
-            const decimal LOG10_INV = 0.434294481903251827651128918916605082294397005803666566114m;
-            const decimal E = 2.7182818284590452353602874713526624977572470936999595749m;
-
-            Guard.ThrowIfLessThanOrEqual(value, decimal.Zero);
-
-            var count = 0;
-            while (value >= decimal.One)
-            {
-                value *= E_INV;
-                count++;
-            }
-            while (value <= E_INV)
-            {
-                value *= E;
-                count--;
-            }
-
-            if (--value is decimal.Zero)
-            {
-                return count;
-            }
-
-            var result = decimal.Zero;
-            var iteration = 0;
-            var y = decimal.One;
-            var cacheResult = result - decimal.One;
-            while (cacheResult != result &&
-                iteration < 100)
-            {
-                iteration++;
-                cacheResult = result;
-                y *= -value;
-                result += y / iteration;
-            }
-
-            return (count - result) * LOG10_INV;
-        }
     }
 
     /// <summary>
