@@ -111,7 +111,7 @@ await RocHolidayDataSet.UpdateFromAsync("holidays.csv");
 using TaiwanUtilities;
 
 NationalIdentificationCardNumber.Validate("Y190290172");          // 身分證
-BusinessAdministrationNumber.Validate("12345675");                // 統編
+UnifiedBusinessNumber.Validate("12345675");                // 統編
 CitizenDigitalCertificateNumber.Validate("AB12345678901234");     // 自然人憑證
 ElectronicInvoiceMobileBarCode.Validate("/ABC1234");              // 手機條碼
 ElectronicInvoiceDonateCode.Validate("2134567");                  // 捐贈碼
@@ -125,14 +125,14 @@ ElectronicInvoiceDonateCode.Validate("2134567");                  // 捐贈碼
 using TaiwanUtilities;
 
 // 偵測
-ChineseProfanity.Censor("幹你娘都是說說的而已");  // true
+ChineseProfanity.Contains("幹你娘都是說說的而已");  // true
 
 // 取代
 ChineseProfanity.Replace("幹你娘都是說說的而已", '*');
 // "***都是說說的而已"
 
 // 不誤判
-ChineseProfanity.Censor("程式寫這樣乾脆別寫了");  // false
+ChineseProfanity.Contains("程式寫這樣乾脆別寫了");  // false
 ```
 
 ---

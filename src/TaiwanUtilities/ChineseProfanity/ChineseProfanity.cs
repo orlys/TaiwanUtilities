@@ -11,11 +11,14 @@ using TaiwanUtilities.Internals;
 public static class ChineseProfanity
 {
     /// <summary>
-    /// 審查是否包含髒話
+    /// 判斷文字是否包含髒話
     /// </summary>
-    /// <param name="text"></param>
-    /// <returns></returns>
-    public static bool Censor(string? text)
+    /// <remarks>
+    /// 只偵測、不修改文字；要遮蔽請用 <see cref="Replace(string?)"/>
+    /// </remarks>
+    /// <param name="text">要檢查的文字</param>
+    /// <returns>包含髒話時為 <see langword="true"/>；<see langword="null"/> 或空白一律為 <see langword="false"/></returns>
+    public static bool Contains(string? text)
     {
         if (string.IsNullOrWhiteSpace(text))
         {
@@ -27,13 +30,13 @@ public static class ChineseProfanity
     }
 
     /// <summary>
-    /// 將文字中的髒話以 <see cref="ReplacementCharacters.WhiteCircle"/> 替換
+    /// 將文字中的髒話以 <see cref="ProfanityReplacementCharacters.WhiteCircle"/> 替換
     /// </summary>
     /// <param name="text"></param>
     /// <returns></returns>
     public static string? Replace(string? text)
     {
-        return Replace(text, ReplacementCharacters.WhiteCircle);
+        return Replace(text, ProfanityReplacementCharacters.WhiteCircle);
     }
 
     /// <summary>

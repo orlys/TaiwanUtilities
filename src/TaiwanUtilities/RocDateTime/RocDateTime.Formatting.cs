@@ -79,11 +79,11 @@ partial struct RocDateTime : IFormattable
 
             return format switch
             {
-                RocDateTimeFormats.EraYear => rdt.BeforeEra
+                RocDateTimeFormats.EraYear => rdt.IsBeforeEra
                     ? $"民國前{ChineseNumeric.ToString(rdt.YearMagnitude, ChineseNumericFormats.TraditionalLowercase)}年"
                     : $"民國{ChineseNumeric.ToString(rdt.YearMagnitude, ChineseNumericFormats.TraditionalLowercase)}年",
 
-                RocDateTimeFormats.Year => rdt.BeforeEra
+                RocDateTimeFormats.Year => rdt.IsBeforeEra
                     ? $"民前{ChineseNumeric.ToString(rdt.YearMagnitude, ChineseNumericFormats.TraditionalLowercase)}年"
                     : $"{ChineseNumeric.ToString(rdt.YearMagnitude, ChineseNumericFormats.TraditionalLowercase)}年",
 
@@ -93,7 +93,7 @@ partial struct RocDateTime : IFormattable
                 RocDateTimeFormats.Minute => $"{ChineseNumeric.ToString(rdt.Minute, ChineseNumericFormats.TraditionalLowercase)}分",
                 RocDateTimeFormats.Second => $"{ChineseNumeric.ToString(rdt.Second, ChineseNumericFormats.TraditionalLowercase)}秒",
 
-                "yyy" or "year" => rdt.BeforeEra
+                "yyy" or "year" => rdt.IsBeforeEra
                     ? $"{BEFORE_ERA_SYMBOL}{rdt.YearMagnitude:D3}"
                     : $"{rdt.YearMagnitude:D3}",
 
@@ -104,15 +104,15 @@ partial struct RocDateTime : IFormattable
                 "ss" or "sec" or "second" => rdt.Second.ToString("D2"),
 
                 // 年月模式
-                RocDateTimeFormats.ShortYearMonth => $"{(rdt.BeforeEra ? BEFORE_ERA_SYMBOL : null)}{rdt.YearMagnitude:D}/{rdt.Month:D2}",
+                RocDateTimeFormats.ShortYearMonth => $"{(rdt.IsBeforeEra ? BEFORE_ERA_SYMBOL : null)}{rdt.YearMagnitude:D}/{rdt.Month:D2}",
                 // 年月模式
-                RocDateTimeFormats.LongYearMonth => $"{(rdt.BeforeEra ? BEFORE_ERA_SYMBOL : null)}{rdt.YearMagnitude:D}年{rdt.Month:D2}月",
+                RocDateTimeFormats.LongYearMonth => $"{(rdt.IsBeforeEra ? BEFORE_ERA_SYMBOL : null)}{rdt.YearMagnitude:D}年{rdt.Month:D2}月",
 
                 // 簡短日期模式
-                RocDateTimeFormats.ShortDate or "date" => $"{(rdt.BeforeEra ? BEFORE_ERA_SYMBOL : null)}{rdt.YearMagnitude:D}/{rdt.Month:D2}/{rdt.Day:D2}",
+                RocDateTimeFormats.ShortDate or "date" => $"{(rdt.IsBeforeEra ? BEFORE_ERA_SYMBOL : null)}{rdt.YearMagnitude:D}/{rdt.Month:D2}/{rdt.Day:D2}",
 
                 // 完整日期模式
-                RocDateTimeFormats.LongDate or "DATE" => $"{(rdt.BeforeEra ? "民前" : null)}{rdt.YearMagnitude:D}年{rdt.Month:D}月{rdt.Day:D}日",
+                RocDateTimeFormats.LongDate or "DATE" => $"{(rdt.IsBeforeEra ? "民前" : null)}{rdt.YearMagnitude:D}年{rdt.Month:D}月{rdt.Day:D}日",
 
                 // 簡短時間模式
                 RocDateTimeFormats.ShortTime or "time" => $"{rdt.Hour:D2}:{rdt.Minute:D2}:{rdt.Second:D2}",

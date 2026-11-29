@@ -11,34 +11,34 @@ public partial class TaiwanIdValidatorTest
     [Fact]
     public static void 營利事業統一編號()
     {
-        Assert.False(BusinessAdministrationNumber.Validate(null, applyOldRules: false));
-        Assert.False(BusinessAdministrationNumber.Validate("", applyOldRules: false));
+        Assert.False(UnifiedBusinessNumber.Validate(null, applyOldRules: false));
+        Assert.False(UnifiedBusinessNumber.Validate("", applyOldRules: false));
 
-        Assert.True(BusinessAdministrationNumber.Validate("12345670", applyOldRules: false));
-        Assert.True(BusinessAdministrationNumber.Validate("12345671", applyOldRules: false));
-        Assert.True(BusinessAdministrationNumber.Validate("12345675", applyOldRules: false));
-        Assert.True(BusinessAdministrationNumber.Validate("12345676", applyOldRules: false));
-        Assert.True(BusinessAdministrationNumber.Validate("04595257", applyOldRules: false));
+        Assert.True(UnifiedBusinessNumber.Validate("12345670", applyOldRules: false));
+        Assert.True(UnifiedBusinessNumber.Validate("12345671", applyOldRules: false));
+        Assert.True(UnifiedBusinessNumber.Validate("12345675", applyOldRules: false));
+        Assert.True(UnifiedBusinessNumber.Validate("12345676", applyOldRules: false));
+        Assert.True(UnifiedBusinessNumber.Validate("04595257", applyOldRules: false));
 
-        Assert.False(BusinessAdministrationNumber.Validate("1234567", applyOldRules: false));
-        Assert.False(BusinessAdministrationNumber.Validate("123456769", applyOldRules: false));
-        Assert.False(BusinessAdministrationNumber.Validate("12345678", applyOldRules: false));
-        Assert.False(BusinessAdministrationNumber.Validate("12345672", applyOldRules: false));
-        Assert.False(BusinessAdministrationNumber.Validate("04595253", applyOldRules: false));
+        Assert.False(UnifiedBusinessNumber.Validate("1234567", applyOldRules: false));
+        Assert.False(UnifiedBusinessNumber.Validate("123456769", applyOldRules: false));
+        Assert.False(UnifiedBusinessNumber.Validate("12345678", applyOldRules: false));
+        Assert.False(UnifiedBusinessNumber.Validate("12345672", applyOldRules: false));
+        Assert.False(UnifiedBusinessNumber.Validate("04595253", applyOldRules: false));
 
-        Assert.False(BusinessAdministrationNumber.Validate(null, applyOldRules: true));
-        Assert.False(BusinessAdministrationNumber.Validate("", applyOldRules: true));
+        Assert.False(UnifiedBusinessNumber.Validate(null, applyOldRules: true));
+        Assert.False(UnifiedBusinessNumber.Validate("", applyOldRules: true));
 
-        Assert.True(BusinessAdministrationNumber.Validate("12345675", applyOldRules: true));
-        Assert.True(BusinessAdministrationNumber.Validate("12345676", applyOldRules: true));
-        Assert.True(BusinessAdministrationNumber.Validate("04595257", applyOldRules: true));
+        Assert.True(UnifiedBusinessNumber.Validate("12345675", applyOldRules: true));
+        Assert.True(UnifiedBusinessNumber.Validate("12345676", applyOldRules: true));
+        Assert.True(UnifiedBusinessNumber.Validate("04595257", applyOldRules: true));
 
-        Assert.False(BusinessAdministrationNumber.Validate("1234567", applyOldRules: true));
-        Assert.False(BusinessAdministrationNumber.Validate("123456769", applyOldRules: true));
-        Assert.False(BusinessAdministrationNumber.Validate("12345678", applyOldRules: true));
-        Assert.False(BusinessAdministrationNumber.Validate("12345670", applyOldRules: true));
-        Assert.False(BusinessAdministrationNumber.Validate("12345671", applyOldRules: true));
-        Assert.False(BusinessAdministrationNumber.Validate("04595252", applyOldRules: true));
+        Assert.False(UnifiedBusinessNumber.Validate("1234567", applyOldRules: true));
+        Assert.False(UnifiedBusinessNumber.Validate("123456769", applyOldRules: true));
+        Assert.False(UnifiedBusinessNumber.Validate("12345678", applyOldRules: true));
+        Assert.False(UnifiedBusinessNumber.Validate("12345670", applyOldRules: true));
+        Assert.False(UnifiedBusinessNumber.Validate("12345671", applyOldRules: true));
+        Assert.False(UnifiedBusinessNumber.Validate("04595252", applyOldRules: true));
     }
 
     [Fact]

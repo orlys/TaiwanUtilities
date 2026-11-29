@@ -30,21 +30,21 @@
 
             // 2025 年《紀念日及節日實施條例》修法後，勞動節與教師節改為全國放假
             if (isLaborDay)
-                roleEnum = y >= 2025 ? "HolidayRole.All" : "HolidayRole.Labor";
+                roleEnum = y >= 2025 ? "RocHolidayRole.All" : "RocHolidayRole.Labor";
             else if (isSoldierDay)
-                roleEnum = "HolidayRole.Soldier";
+                roleEnum = "RocHolidayRole.Soldier";
             else if (isTeacherDay)
-                roleEnum = "HolidayRole.All";
+                roleEnum = "RocHolidayRole.All";
             else if (isHol != "true")
-                roleEnum = "HolidayRole.None";
+                roleEnum = "RocHolidayRole.None";
             else if (role == "labor")
-                roleEnum = "HolidayRole.Labor";
+                roleEnum = "RocHolidayRole.Labor";
             else if (role == "soldier")
-                roleEnum = "HolidayRole.Soldier";
+                roleEnum = "RocHolidayRole.Soldier";
             else if (role == "teacher")
-                roleEnum = "HolidayRole.Teacher";
+                roleEnum = "RocHolidayRole.Teacher";
             else
-                roleEnum = "HolidayRole.All";
+                roleEnum = "RocHolidayRole.All";
 
             return (isHol, roleEnum, description);
         };
@@ -54,10 +54,10 @@
         {
             DateTime date = new DateTime(y, m, d);
             if (date.DayOfWeek == DayOfWeek.Saturday)
-                return ("true", "HolidayRole.All", "週六");
+                return ("true", "RocHolidayRole.All", "週六");
             if (date.DayOfWeek == DayOfWeek.Sunday)
-                return ("true", "HolidayRole.All", "週日");
-            return ("false", "HolidayRole.None", "工作日");
+                return ("true", "RocHolidayRole.All", "週日");
+            return ("false", "RocHolidayRole.None", "工作日");
         };
 
     if (Directory.Exists(dataDir))

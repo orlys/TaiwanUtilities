@@ -1,16 +1,25 @@
 namespace TaiwanUtilities;
 
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Text;
 
 using TaiwanUtilities.Internals;
 
+[DebuggerDisplay("{GetDebuggerDisplay(),nq}")]
 partial class PostalAddress
 {
     /// <summary>
-    /// 取得結構化的地址字串表示（偵錯用）
+    /// 取得正規化的完整地址字串，與 <see cref="ToAddressString"/> 相同
     /// </summary>
+    /// <returns>完整地址字串（如：臺北市信義區市府路1號3樓）</returns>
     public override string ToString()
+    {
+        return ToAddressString();
+    }
+
+    // 偵錯工具顯示用的逐欄位傾印
+    private string GetDebuggerDisplay()
     {
         var parts = new List<string>
         {

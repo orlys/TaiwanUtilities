@@ -106,7 +106,7 @@ string s2 = a.ToString("g");  // 114/10/24 00:00:00
 // 手動新增假日
 RocHolidayDataSet.Add(
     new RocDateTime(114, 12, 25),
-    new RocHoliday(true, HolidayRole.All, "聖誕節"));
+    new RocHoliday(true, RocHolidayRole.All, "聖誕節"));
 ```
 
 #### 假日資料更新
@@ -166,7 +166,7 @@ using TaiwanUtilities;
 bool isNationalId = NationalIdentificationCardNumber.Validate("Y190290172"); // true
 
 // 營利事業統一編號
-bool isBan = BusinessAdministrationNumber.Validate("12345675"); // true
+bool isBan = UnifiedBusinessNumber.Validate("12345675"); // true
 
 // 自然人憑證號碼
 bool isCdc = CitizenDigitalCertificateNumber.Validate("AB12345678901234"); // true
@@ -188,19 +188,19 @@ bool isDonateCode = ElectronicInvoiceDonateCode.Validate("2134567"); // true
 using TaiwanUtilities;
 
 // 偵測
-bool hit = ChineseProfanity.Censor("幹你娘都是說說的而已"); // true
+bool hit = ChineseProfanity.Contains("幹你娘都是說說的而已"); // true
 
 // 規避變體同樣攔截（簡體、穿插分隔符）
-bool hit2 = ChineseProfanity.Censor("干你娘");    // true（干→幹 正規化）
-bool hit3 = ChineseProfanity.Censor("幹.你.娘"); // true（跳過分隔符）
+bool hit2 = ChineseProfanity.Contains("干你娘");    // true（干→幹 正規化）
+bool hit3 = ChineseProfanity.Contains("幹.你.娘"); // true（跳過分隔符）
 
 // 取代（遮罩涵蓋分隔符，其餘文字保留）
 string? masked = ChineseProfanity.Replace("幹你娘都是說說的而已", '*');
 // "***都是說說的而已"
 
 // 語境理解（不誤判）
-bool safe1 = ChineseProfanity.Censor("今天在操場跑步三圈"); // false
-bool safe2 = ChineseProfanity.Censor("程式寫這樣乾脆別寫了"); // false
+bool safe1 = ChineseProfanity.Contains("今天在操場跑步三圈"); // false
+bool safe2 = ChineseProfanity.Contains("程式寫這樣乾脆別寫了"); // false
 ```
 
 ---

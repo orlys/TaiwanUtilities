@@ -31,7 +31,10 @@ partial struct RocDateTime
     /// <summary>
     /// 設定時間提供者
     /// </summary>
-    /// <param name="timeProvider"></param>
+    /// <remarks>
+    /// 影響整個行程內所有 <see cref="Now"/> 與 <see cref="Today"/> 的結果，主要供測試替換時間
+    /// </remarks>
+    /// <param name="timeProvider">新的時間提供者</param>
     /// <exception cref="ArgumentNullException" />
     public static void SetTimeProvider(TimeProvider timeProvider)
     {
@@ -49,8 +52,11 @@ partial struct RocDateTime
     /// <summary>
     /// 設定預設的格式字串
     /// </summary>
-    /// <param name="format"></param>
-    /// <exception cref="ArgumentNullException"></exception>
+    /// <remarks>
+    /// 影響整個行程內所有未指定格式的 <see cref="ToString()"/> 呼叫
+    /// </remarks>
+    /// <param name="format">格式字串，見 <see cref="RocDateTimeFormats"/></param>
+    /// <exception cref="ArgumentException"><paramref name="format"/> 為 <see langword="null"/> 或空白</exception>
     public static void SetDefaultFormat(string format)
     {
         if (string.IsNullOrWhiteSpace(format))

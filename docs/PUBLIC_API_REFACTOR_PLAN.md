@@ -45,15 +45,15 @@
   - 對外回傳的集合改唯讀介面（規則 035）：`ZipCode.GetDeliveryRules`、`ZipCode.GetSuggestions`、`PostalAddressGenerator.Generate`、各結果型別的 `Messages`／`Suggestions`、`PostalAddress.SubNumbers`。
   - `PostalValidationFailureReason` 移除 `None` 佔位（規則 043），`PostalValidationResult.FailureReason` 改為可為 `null`。
   - `PostalAddressGenerator` 維持 public：它有專屬文件 `docs/POSTAL_ADDRESS_GENERATOR_API.md`，是刻意提供的功能。
-- [ ] **B4 移除有副作用的隱含轉換**
-  `string` ↔ `PostalAddress`、`RocHoliday` → `bool`；一併移除已標 `[Obsolete]` 的 `RocDateTime.IsHoliday`。
-- [ ] **B5 全域狀態**
+- [x] **B4 移除有副作用的隱含轉換**
+  `string` ↔ `PostalAddress`、`RocHoliday` → `bool`；一併移除已標 `[Obsolete]` 的 `RocDateTime.IsHoliday`（改用 `date.Holiday.IsHoliday`）。
+- [x] **B5 全域狀態**
   `RocHolidayDataSet` 改 `static class`；文件標明 `Add`／`Remove`／`Reload`、`SetTimeProvider`、`SetDefaultFormat` 影響整個行程，以及 `EmbeddedMinYear`／`ContainsYear` 用的是西元年。
-- [ ] **B6 命名**
-  `ChineseProfanity.Censor` → `Contains`；`BusinessAdministrationNumber` → `UnifiedBusinessNumber`；`RocDateTime.BeforeEra` → `IsBeforeEra`；`HolidayRole` → `RocHolidayRole`；`ReplacementCharacters` → `ProfanityReplacementCharacters`；`NationalIdentificationCardNumber` 文件註明也接受居留證號，並說明兩個驗證器的 `applyOldRules`。
+- [x] **B6 命名**
+  `ChineseProfanity.Censor` → `Contains`；`BusinessAdministrationNumber` → `UnifiedBusinessNumber`；`RocDateTime.BeforeEra` → `IsBeforeEra`；`HolidayRole` → `RocHolidayRole`；`ReplacementCharacters` → `ProfanityReplacementCharacters`（成員改為 `const`）；`NationalIdentificationCardNumber` 文件註明也接受居留證號，並說明兩個驗證器的 `applyOldRules`。
 - [ ] **B7 `ChineseCurrency` 補齊介面**
   `IParsable`／`ISpanParsable`（net7+）、JSON 轉換器、`TypeConverter`，與 `ChineseNumeric` 對齊；文件註明 `Parse` 的 provider 參數不影響結果。
-- [ ] **B8 `PostalAddress.ToString()` 回傳地址字串**
+- [x] **B8 `PostalAddress.ToString()` 回傳地址字串**
   目前是除錯傾印 `PostalAddress(City=…)`；改為與 `ToAddressString()` 相同，除錯資訊改由 `DebuggerDisplay` 提供。
 - [ ] **B9 net472 的 Lib.Harmony 相依**
   README 說明它的用途與影響範圍（不改程式）。

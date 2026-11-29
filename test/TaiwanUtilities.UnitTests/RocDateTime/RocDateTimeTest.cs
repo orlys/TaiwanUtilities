@@ -21,21 +21,19 @@ public partial class RocDateTimeTest
         Assert.IsType<RocDateTime>(new RocDateTime(115, 1, 1));
     }
 
-    #pragma warning disable CS0618 // IsHoliday is obsolete
     [Fact]
     public static void 國定假日判斷()
     {
         // 使用嵌入資料範圍內的固定年份，避免嵌入資料過期後 flaky
         var embeddedMaxRocYear = RocHolidayDataSet.EmbeddedMaxYear - 1911;
-        Assert.True(RocDateTime.Parse(embeddedMaxRocYear + "/1/1").IsHoliday);
+        Assert.True(RocDateTime.Parse(embeddedMaxRocYear + "/1/1").Holiday.IsHoliday);
     }
 
     [Fact]
     public static void 國定假日超出範圍判斷()
     {
-        Assert.False(RocDateTime.Parse("999/12/31").IsHoliday);
+        Assert.False(RocDateTime.Parse("999/12/31").Holiday.IsHoliday);
     }
-    #pragma warning restore CS0618
 
     [Fact]
     public static void Holiday屬性_國定假日()
@@ -45,8 +43,8 @@ public partial class RocDateTimeTest
         var holiday = date.Holiday;
 
         Assert.True(holiday.IsHoliday);
-        Assert.True(holiday); // implicit bool
-        Assert.Equal(HolidayRole.All, holiday.Role);
+        Assert.True(holiday.IsHoliday);
+        Assert.Equal(RocHolidayRole.All, holiday.Role);
         Assert.Equal("開國紀念日", holiday.Description);
     }
 
@@ -58,7 +56,7 @@ public partial class RocDateTimeTest
         var holiday = date.Holiday;
 
         Assert.False(holiday.IsHoliday);
-        Assert.False(holiday); // implicit bool
+        Assert.False(holiday.IsHoliday);
     }
 
     [Fact]
@@ -66,14 +64,14 @@ public partial class RocDateTimeTest
     {
         // 2024/5/1 勞動節：僅勞工放假
         var holiday2024 = new RocDateTime(113, 5, 1).Holiday;
-        Assert.True(holiday2024);
-        Assert.Equal(HolidayRole.Labor, holiday2024.Role);
+        Assert.True(holiday2024.IsHoliday);
+        Assert.Equal(RocHolidayRole.Labor, holiday2024.Role);
         Assert.Equal("勞動節", holiday2024.Description);
 
         // 2025/5/1 勞動節：修法後全國放假
         var holiday2025 = new RocDateTime(114, 5, 1).Holiday;
-        Assert.True(holiday2025);
-        Assert.Equal(HolidayRole.All, holiday2025.Role);
+        Assert.True(holiday2025.IsHoliday);
+        Assert.Equal(RocHolidayRole.All, holiday2025.Role);
         Assert.Equal("勞動節", holiday2025.Description);
     }
 
@@ -84,7 +82,7 @@ public partial class RocDateTimeTest
         var date = new RocDateTime(87, 1, 1);
         var holiday = date.Holiday;
 
-        Assert.True(holiday);
+        Assert.True(holiday.IsHoliday);
         Assert.Equal("元旦", holiday.Description);
     }
 
@@ -95,60 +93,60 @@ public partial class RocDateTimeTest
         var date = RocDateTime.Parse("999/12/31");
         var holiday = date.Holiday;
 
-        Assert.False(holiday);
+        Assert.False(holiday.IsHoliday);
         Assert.Equal(RocHoliday.None, holiday);
     }
 
     [Fact]
     public static void RocHoliday隱含布林轉換()
     {
-        var holiday = new RocHoliday(true, HolidayRole.All, "測試");
-        var nonHoliday = new RocHoliday(false, HolidayRole.None, "工作日");
+        var holiday = new RocHoliday(true, RocHolidayRole.All, "測試");
+        var nonHoliday = new RocHoliday(false, RocHolidayRole.None, "工作日");
 
-        Assert.True(holiday);
-        Assert.False(nonHoliday);
-        Assert.False(RocHoliday.None);
+        Assert.True(holiday.IsHoliday);
+        Assert.False(nonHoliday.IsHoliday);
+        Assert.False(RocHoliday.None.IsHoliday);
     }
 
     [Fact]
     public static void HolidayRole_Flags語意()
     {
         // All 包含 Labor、Soldier 和 Teacher
-        Assert.True(HolidayRole.All.HasFlag(HolidayRole.Labor));
-        Assert.True(HolidayRole.All.HasFlag(HolidayRole.Soldier));
-        Assert.True(HolidayRole.All.HasFlag(HolidayRole.Teacher));
+        Assert.True(RocHolidayRole.All.HasFlag(RocHolidayRole.Labor));
+        Assert.True(RocHolidayRole.All.HasFlag(RocHolidayRole.Soldier));
+        Assert.True(RocHolidayRole.All.HasFlag(RocHolidayRole.Teacher));
 
         // Labor 不包含 Soldier
-        Assert.False(HolidayRole.Labor.HasFlag(HolidayRole.Soldier));
+        Assert.False(RocHolidayRole.Labor.HasFlag(RocHolidayRole.Soldier));
 
         // None 是 default
-        Assert.Equal(HolidayRole.None, default(HolidayRole));
-        Assert.Equal(HolidayRole.None, RocHoliday.None.Role);
+        Assert.Equal(RocHolidayRole.None, default(RocHolidayRole));
+        Assert.Equal(RocHolidayRole.None, RocHoliday.None.Role);
 
         // 國定假日（全民）的 Role 可用 HasFlag 判斷
         var newYear = new RocDateTime(114, 1, 1).Holiday;
-        Assert.True(newYear.Role.HasFlag(HolidayRole.Labor));
-        Assert.True(newYear.Role.HasFlag(HolidayRole.Teacher));
+        Assert.True(newYear.Role.HasFlag(RocHolidayRole.Labor));
+        Assert.True(newYear.Role.HasFlag(RocHolidayRole.Teacher));
 
         // 勞動節：2024 以前只適用勞工
         var laborDay2024 = new RocDateTime(113, 5, 1).Holiday;
-        Assert.True(laborDay2024.Role.HasFlag(HolidayRole.Labor));
-        Assert.False(laborDay2024.Role.HasFlag(HolidayRole.Soldier));
-        Assert.False(laborDay2024.Role.HasFlag(HolidayRole.Teacher));
+        Assert.True(laborDay2024.Role.HasFlag(RocHolidayRole.Labor));
+        Assert.False(laborDay2024.Role.HasFlag(RocHolidayRole.Soldier));
+        Assert.False(laborDay2024.Role.HasFlag(RocHolidayRole.Teacher));
 
         // 2025 年《紀念日及節日實施條例》修法後，勞動節與教師節改為全國放假
         var laborDay2025 = new RocDateTime(114, 5, 1).Holiday;
         Assert.True(laborDay2025.IsHoliday);
-        Assert.Equal(HolidayRole.All, laborDay2025.Role);
+        Assert.Equal(RocHolidayRole.All, laborDay2025.Role);
 
         var teacherDay2026 = new RocDateTime(115, 9, 28).Holiday;
         Assert.True(teacherDay2026.IsHoliday);
-        Assert.Equal(HolidayRole.All, teacherDay2026.Role);
-        Assert.True(teacherDay2026.Role.HasFlag(HolidayRole.Labor));
+        Assert.Equal(RocHolidayRole.All, teacherDay2026.Role);
+        Assert.True(teacherDay2026.Role.HasFlag(RocHolidayRole.Labor));
 
         // 軍人節維持僅適用軍人
         var soldierDay = new RocDateTime(115, 9, 3).Holiday;
-        Assert.Equal(HolidayRole.Soldier, soldierDay.Role);
+        Assert.Equal(RocHolidayRole.Soldier, soldierDay.Role);
     }
 
     [Fact]
@@ -156,14 +154,14 @@ public partial class RocDateTimeTest
     {
         // 新增自訂假日
         var testDate = new RocDateTime(114, 6, 15);
-        var customHoliday = new RocHoliday(true, HolidayRole.All, "自訂假日");
+        var customHoliday = new RocHoliday(true, RocHolidayRole.All, "自訂假日");
         RocHolidayDataSet.Add(testDate, customHoliday);
 
         Assert.Equal(customHoliday, testDate.Holiday);
 
         // 移除
         Assert.True(RocHolidayDataSet.Remove(testDate));
-        Assert.False(testDate.Holiday);
+        Assert.False(testDate.Holiday.IsHoliday);
 
         // 清除 overrides
         RocHolidayDataSet.Reload();
@@ -206,15 +204,15 @@ public partial class RocDateTimeTest
             Assert.True(RocHolidayDataSet.ContainsYear(2027));
 
             var newYear = new RocDateTime(116, 1, 1).Holiday;
-            Assert.True(newYear);
+            Assert.True(newYear.IsHoliday);
             Assert.Equal("測試元旦", newYear.Description);
 
             var laborDay = new RocDateTime(116, 5, 1).Holiday;
-            Assert.True(laborDay);
-            Assert.True(laborDay.Role.HasFlag(HolidayRole.Labor));
+            Assert.True(laborDay.IsHoliday);
+            Assert.True(laborDay.Role.HasFlag(RocHolidayRole.Labor));
 
             var workDay = new RocDateTime(116, 5, 2).Holiday;
-            Assert.False(workDay);
+            Assert.False(workDay.IsHoliday);
         }
         finally
         {
@@ -239,12 +237,12 @@ public partial class RocDateTimeTest
             Assert.True(RocHolidayDataSet.ContainsYear(2028));
 
             var newYear = new RocDateTime(117, 1, 1).Holiday;
-            Assert.True(newYear);
+            Assert.True(newYear.IsHoliday);
             Assert.Equal("串流元旦", newYear.Description);
 
             var teacherDay = new RocDateTime(117, 9, 28).Holiday;
-            Assert.True(teacherDay);
-            Assert.True(teacherDay.Role.HasFlag(HolidayRole.Teacher));
+            Assert.True(teacherDay.IsHoliday);
+            Assert.True(teacherDay.Role.HasFlag(RocHolidayRole.Teacher));
         }
         finally
         {
@@ -266,8 +264,8 @@ public partial class RocDateTimeTest
         var date = new RocDateTime(114, 9, 3);
         var holiday = date.Holiday;
 
-        Assert.True(holiday);
-        Assert.Equal(HolidayRole.Soldier, holiday.Role);
+        Assert.True(holiday.IsHoliday);
+        Assert.Equal(RocHolidayRole.Soldier, holiday.Role);
         Assert.Equal("軍人節", holiday.Description);
     }
 
@@ -278,8 +276,8 @@ public partial class RocDateTimeTest
         var date = new RocDateTime(114, 9, 28);
         var holiday = date.Holiday;
 
-        Assert.True(holiday);
-        Assert.Equal(HolidayRole.All, holiday.Role);
+        Assert.True(holiday.IsHoliday);
+        Assert.Equal(RocHolidayRole.All, holiday.Role);
 
         // 2024/9/28 修法前不是假日（當天為週六，Role 來自週末）
         Assert.Equal("週六", new RocDateTime(113, 9, 28).Holiday.Description);
@@ -292,8 +290,8 @@ public partial class RocDateTimeTest
         var date = new RocDateTime(114, 1, 2);
         var holiday = date.Holiday;
 
-        Assert.False(holiday);
-        Assert.Equal(HolidayRole.None, holiday.Role);
+        Assert.False(holiday.IsHoliday);
+        Assert.Equal(RocHolidayRole.None, holiday.Role);
     }
 
     [Fact]
@@ -309,10 +307,10 @@ public partial class RocDateTimeTest
         RocHolidayDataSet.ParseGovCsv(csv, target);
 
         // 2024 以前勞動節僅勞工；2025 修法後勞動節、教師節全國放假；軍人節不變
-        Assert.Equal(new RocHoliday(true, HolidayRole.Labor, "勞動節"), target[new DateTime(2024, 5, 1)]);
-        Assert.Equal(new RocHoliday(true, HolidayRole.All, "勞動節"), target[new DateTime(2025, 5, 1)]);
-        Assert.Equal(new RocHoliday(true, HolidayRole.Soldier, "軍人節"), target[new DateTime(2025, 9, 3)]);
-        Assert.Equal(new RocHoliday(true, HolidayRole.All, "教師節"), target[new DateTime(2025, 9, 28)]);
+        Assert.Equal(new RocHoliday(true, RocHolidayRole.Labor, "勞動節"), target[new DateTime(2024, 5, 1)]);
+        Assert.Equal(new RocHoliday(true, RocHolidayRole.All, "勞動節"), target[new DateTime(2025, 5, 1)]);
+        Assert.Equal(new RocHoliday(true, RocHolidayRole.Soldier, "軍人節"), target[new DateTime(2025, 9, 3)]);
+        Assert.Equal(new RocHoliday(true, RocHolidayRole.All, "教師節"), target[new DateTime(2025, 9, 28)]);
     }
 
     [Fact]
@@ -326,10 +324,10 @@ public partial class RocDateTimeTest
         RocHolidayDataSet.ParseGovCsv(csv, target);
 
         Assert.Equal(
-            new RocHoliday(true, HolidayRole.All, "臺灣光復暨金門古寧頭大捷紀念日"),
+            new RocHoliday(true, RocHolidayRole.All, "臺灣光復暨金門古寧頭大捷紀念日"),
             target[new DateTime(2025, 10, 25)]);
         Assert.Equal(
-            new RocHoliday(true, HolidayRole.All, "行憲紀念日"),
+            new RocHoliday(true, RocHolidayRole.All, "行憲紀念日"),
             target[new DateTime(2025, 12, 25)]);
     }
 
@@ -364,31 +362,31 @@ public partial class RocDateTimeTest
         Assert.Equal(
             expected: 2,
             actual: _1913.Year);
-        Assert.False(_1913.BeforeEra);
+        Assert.False(_1913.IsBeforeEra);
 
         var _1912 = RocDateTime.Era.AddYears(+0);
         Assert.Equal(
             expected: 1,
             actual: _1912.Year);
-        Assert.False(_1912.BeforeEra);
+        Assert.False(_1912.IsBeforeEra);
 
         var _1911 = RocDateTime.Era.AddYears(-1);
         Assert.Equal(
             expected: -1,
             actual: _1911.Year);
-        Assert.True(_1911.BeforeEra);
+        Assert.True(_1911.IsBeforeEra);
 
         var _1910 = RocDateTime.Era.AddYears(-2);
         Assert.Equal(
             expected: -2,
             actual: _1910.Year);
-        Assert.True(_1910.BeforeEra);
+        Assert.True(_1910.IsBeforeEra);
 
         var _1909 = RocDateTime.Era.AddYears(-3);
         Assert.Equal(
             expected: -3,
             actual: _1909.Year);
-        Assert.True(_1909.BeforeEra);
+        Assert.True(_1909.IsBeforeEra);
     }
 
     [Fact]

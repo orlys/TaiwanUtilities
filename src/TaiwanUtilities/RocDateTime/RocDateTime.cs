@@ -52,7 +52,7 @@ public readonly partial struct RocDateTime
     /// <summary>
     /// 日期時間是否為民國元年前。
     /// </summary>
-    public bool BeforeEra => GetRawValue() < Era.GetRawValue();
+    public bool IsBeforeEra => GetRawValue() < Era.GetRawValue();
 
 
     /// <summary>
@@ -65,7 +65,7 @@ public readonly partial struct RocDateTime
     {
         get
         {
-            return BeforeEra ? -YearMagnitude : YearMagnitude;
+            return IsBeforeEra ? -YearMagnitude : YearMagnitude;
         }
     }
 
@@ -106,11 +106,6 @@ public readonly partial struct RocDateTime
     /// </summary>
     public RocHoliday Holiday => RocHolidayDataSet.GetHoliday(this);
 
-    /// <summary>
-    /// 判斷是否為法定假日
-    /// </summary>
-    [Obsolete("Use Holiday property instead.")]
-    public bool IsHoliday => Holiday;
 
     #endregion
 

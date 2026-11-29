@@ -44,13 +44,13 @@ public class ChineseProfanityCorpusTest
     public static void ProfanityCorpusSentencesShouldAllBeDetected()
     {
         var misses = ReadProfanityCorpus()
-            .Where(sentence => !ChineseProfanity.Censor(sentence))
+            .Where(sentence => !ChineseProfanity.Contains(sentence))
             .Take(MaxFailuresToPrint)
             .ToArray();
 
         Assert.True(
             misses.Length == 0,
-            "ChineseProfanity.Censor missed generated profanity corpus sentences:" +
+            "ChineseProfanity.Contains missed generated profanity corpus sentences:" +
             Environment.NewLine +
             string.Join(Environment.NewLine, misses));
     }
@@ -143,13 +143,13 @@ public class ChineseProfanityCorpusTest
         };
 
         var falsePositives = normalSentences
-            .Where(ChineseProfanity.Censor)
+            .Where(ChineseProfanity.Contains)
             .Take(MaxFailuresToPrint)
             .ToArray();
 
         Assert.True(
             falsePositives.Length == 0,
-            "ChineseProfanity.Censor flagged benign safe-word control sentences:" +
+            "ChineseProfanity.Contains flagged benign safe-word control sentences:" +
             Environment.NewLine +
             string.Join(Environment.NewLine, falsePositives));
     }

@@ -334,4 +334,81 @@ public sealed class PublicApiContractTests
         // Assert
         Assert.Equal(expected, inRange);
     }
+
+    [Fact]
+    public void B4_PostalAddress_StringConversions_AreNotImplicit()
+    {
+        // Act
+        var implicitOperators = typeof(PostalAddress)
+            .GetMethods()
+            .Where(method => method.Name is "op_Implicit");
+
+        // Assert
+        Assert.Empty(implicitOperators);
+    }
+
+    [Fact]
+    public void B4_RocHoliday_BoolConversion_IsNotImplicit()
+    {
+        // Act
+        var implicitOperators = typeof(RocHoliday)
+            .GetMethods()
+            .Where(method => method.Name is "op_Implicit");
+
+        // Assert
+        Assert.Empty(implicitOperators);
+    }
+
+    [Fact]
+    public void B5_RocHolidayDataSet_Type_IsStatic()
+    {
+        // Arrange
+        var type = typeof(RocHolidayDataSet);
+
+        // Act & Assert
+        Assert.True(type.IsAbstract && type.IsSealed);
+    }
+
+    [Fact]
+    public void B6_ChineseProfanityContains_ProfaneText_ReturnsTrueWithoutChangingText()
+    {
+        // Arrange
+        const string TEXT = "幹你娘都是說說的而已";
+
+        // Act
+        var contains = ChineseProfanity.Contains(TEXT);
+        var replaced = ChineseProfanity.Replace(TEXT, ProfanityReplacementCharacters.HalfWidthAsterisk);
+
+        // Assert
+        Assert.True(contains);
+        Assert.Contains("*", replaced);
+        Assert.Equal(TEXT.Length, replaced!.Length);
+    }
+
+    [Fact]
+    public void B6_RocDateTimeIsBeforeEra_BeforeAndAfterEra_MatchesSignOfYear()
+    {
+        // Arrange
+        var before = new RocDateTime(-1, 12, 31);
+        var after = new RocDateTime(1, 1, 1);
+
+        // Act & Assert
+        Assert.True(before.IsBeforeEra);
+        Assert.False(after.IsBeforeEra);
+    }
+
+    [Fact]
+    public void B8_PostalAddressToString_ParsedAddress_ReturnsAddressText()
+    {
+        // Arrange
+        var address = PostalAddress.Parse("臺北市信義區市府路1號3樓");
+
+        // Act
+        var text = address.ToString();
+        var interpolated = $"{address}";
+
+        // Assert
+        Assert.Equal("臺北市信義區市府路1號3樓", text);
+        Assert.Equal(address.ToAddressString(), interpolated);
+    }
 }
