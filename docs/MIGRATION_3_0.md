@@ -83,6 +83,19 @@ if (ZipCode.Find(text) is ZipCodeFoundResult found)
 | JSON 數字超出 `decimal` 範圍（如 `1e100`） | `FormatException` | `JsonException` |
 | `ChineseNumeric` 的 `TypeConverter` 轉成字串 | 隨執行環境的文化設定 | 固定用 `InvariantCulture` 的十進位字串 |
 | 空的 `PostalAddress` 序列化為 JSON | 空字串 `""` | `null` |
+| `ChineseCurrency` 支票格式（`TWD`）遇到小數 | 四捨五入（`1234.5` → 壹仟貳佰參拾伍元整） | 元以下捨去（壹仟貳佰參拾肆元整）；`-0.4` 是「零元整」 |
+| `ChineseNumeric` 中文格式遇到小數 | 小數直接消失（`1234.5` → 一千二百三十四） | 保留小數（一千二百三十四點五），可由 `Parse` 讀回 |
+| `ChineseNumeric` 全形格式遇到小數 | 丟 `IndexOutOfRangeException` | 正常輸出（１２３４．５）；全形、半形格式不再受文化設定影響 |
+| `ChineseNumeric.Parse("三負五")`、`"一千千"`、`"一萬萬"` | 得到 35、2000、20000 | 丟 `FormatException` |
+| `ChineseNumeric.Parse("八穰")`（超出範圍） | `OverflowException`，`TryParse` 也會丟 | `FormatException`；`TryParse` 回傳 `false` |
+| `ChineseCurrency.Parse("元")`、`"一百點五元"`、`"一百元整五角"` | 得到 0、150、100.5 | 丟 `FormatException` |
+| `DateTime` 的 `Kind` 為 `Unspecified` 轉成 `RocDateTime` | 視為執行機器的本地時間 | 一律視為臺北時間，結果不隨機器時區改變 |
+| `RocDateTime.MinValue`、`MaxValue` | 兩者都等於民國元年 1 月 1 日 | 民國前 999 年 1 月 1 日、民國 999 年的最後一刻 |
+| `RocDateTime.ToString("Q")` 等沒有任何可辨識片段的格式 | 原樣輸出 `"Q"` | 丟 `FormatException` |
+| 識別碼結尾多一個換行（`"12345675\n"`） | 統一編號等回傳 `true`，身分證字號丟 `IndexOutOfRangeException` | 一律回傳 `false` |
+| 身分證字號混入全形數字 | 回傳 `true` | 回傳 `false` |
+| `ZipCode.GetSuggestions("台北市…")`（用「台」） | 回傳空清單 | 「台」「臺」視為同字，與「臺北市…」結果相同 |
+| `address.ValidateComponents()` 遇到含巷弄或含段的地址 | 巷弄從未被檢查，有段的路查不到規則 | 與 `ZipCode.ValidateAddress` 使用相同的判準 |
 | `PostalAddress.Parse("hello world")` | 回傳 `City = "helloworld"` 的物件 | 丟 `FormatException`；`TryParse` 回傳 `false` |
 | `PostalAddress.Parse("")` | 回傳空物件 | 丟 `FormatException` |
 | `address.ToString()`、`$"{address}"` | 除錯傾印 `PostalAddress(City=…)` | 地址字串，與 `ToAddressString()` 相同 |
@@ -97,3 +110,7 @@ if (ZipCode.Find(text) is ZipCodeFoundResult found)
 
 - `ChineseCurrency` 實作 `IParsable<T>`／`ISpanParsable<T>`（.NET 7 以上），並支援 `System.Text.Json` 與 `TypeConverter`。
 - `ZipCode.DataVersion`。
+- `PostalAddress.LaneNumber`、`AlleyNumber`：巷弄的號碼（`int?`），具名巷弄或沒有巷弄時為 `null`。
+- `PostalAddressGenerator(int seed)`：固定種子，產生可重現的地址序列。
+- `RocDateTime.Parse` 可以讀全形數字與中文數字寫成的日期（含自己用「日期」「民國日期」格式輸出的字串），也接受「點」「號」。
+- `ChineseCurrency.Parse` 認得微、纖、沙、塵，`ToString` 輸出的任何金額都能讀回。
