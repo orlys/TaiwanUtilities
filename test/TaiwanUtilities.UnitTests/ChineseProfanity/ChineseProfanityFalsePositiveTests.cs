@@ -96,6 +96,13 @@ public sealed class ChineseProfanityFalsePositiveTests
     // 形容行為而不是罵人，界線模糊時不命中
     [InlineData("手賤按到刪除")]
     [InlineData("我就嘴賤")]
+    // 「賤」的一般用法
+    [InlineData("職業不分貴賤")]
+    [InlineData("銅、鋁等賤金屬製品")]
+    [InlineData("穀賤傷農")]
+    [InlineData("何必作賤自己")]
+    // 「甲賽」不能命中運動賽事
+    [InlineData("英甲賽季開打")]
     // K
     [InlineData("草")]
     [InlineData("花、草、樹")]
@@ -175,6 +182,11 @@ public sealed class ChineseProfanityFalsePositiveTests
     [InlineData("你在幹嘛啦幹", "你在幹嘛啦*")]
     [InlineData("路口交通很亂，靠北", "路口交通很亂，**")]
     [InlineData("垃圾車來了你這垃圾", "垃圾車來了你這**")]
+    [InlineData("這個人又賤又壞", "這個人又*又壞")]
+    [InlineData("賤骨頭沒生腦", "***沒生腦")]
+    [InlineData("貧賤夫妻百事哀，他真的很賤", "貧賤夫妻百事哀，他真的**")]
+    [InlineData("你去甲賽啦", "你去**啦")]
+    [InlineData("大懶較", "大**")]
     public void Replace_MixedSentence_MasksExactlyTheProfaneSpan(string text, string expected)
     {
         // Act

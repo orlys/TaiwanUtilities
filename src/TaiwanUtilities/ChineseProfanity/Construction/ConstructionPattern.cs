@@ -346,16 +346,17 @@ internal sealed class IsolatedExpletivePattern : ConstructionPattern
             return null;
         }
 
-        if (!HasCategory(token, WordCategory.ProfaneVerb) &&
+        // 「幹」「賤」在留言語料中八到九成是髒話，一般用法（幹部、貴賤…）都已列為安全詞，所以不要求前後是標點；
+        // 其他單字（操、靠、滾…）仍須前後都是標點，避免命中「熱身操」這類一般詞
+        var isUnbounded = (token.Length == 1) && (originalText[token.Index] is '幹' or '賤');
+        if (!isUnbounded &&
+            !HasCategory(token, WordCategory.ProfaneVerb) &&
             !HasCategory(token, WordCategory.MildExpletive))
         {
             return null;
         }
 
-        // 「幹」在留言語料中九成是髒話，一般用法（幹部、幹嘛…）都已列為安全詞，所以不要求前後是標點；
-        // 其他單字（操、靠、滾…）仍須前後都是標點，避免命中「熱身操」這類一般詞
-        var isGan = (token.Length == 1) && (originalText[token.Index] == '幹');
-        if (!isGan &&
+        if (!isUnbounded &&
             (!IsBoundary(originalText, token.Index - 1) ||
             !IsBoundary(originalText, token.Index + token.Length)))
         {
