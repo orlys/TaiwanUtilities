@@ -323,11 +323,15 @@ public class EnglishAddressTests
     }
 
     [Fact]
-    public void ToEnglish_ParsedEmptyAddress_ReturnsNull()
+    public void ToEnglish_EmptyAddress_ReturnsNull()
     {
-        // Parse 空字串 → City/District/Road 皆 null → ToEnglish 回 null
-        var addr = PostalAddress.Parse("");
-        var result = addr.ToEnglish();
+        // Arrange
+        var address = new PostalAddress();
+
+        // Act
+        var result = address.ToEnglish();
+
+        // Assert
         Assert.Null(result);
     }
 
@@ -374,8 +378,8 @@ public class EnglishAddressTests
     [InlineData("")]
     public void BothApis_SameInput_ReturnSameResult(string address)
     {
-        // PostalAddress.Parse(s).ToEnglish() 與 ZipCode.ToEnglishAddress(s) 結果一致
-        var viaParseAndToEnglish = PostalAddress.Parse(address).ToEnglish();
+        // 解析後呼叫 ToEnglish() 與 ZipCode.ToEnglishAddress(s) 結果一致；解析不出來時兩者皆為 null
+        var viaParseAndToEnglish = PostalAddress.TryParse(address, out var parsed) ? parsed.ToEnglish() : null;
         var viaStaticHelper      = ZipCode.ToEnglishAddress(address);
 
         Assert.Equal(viaParseAndToEnglish, viaStaticHelper);

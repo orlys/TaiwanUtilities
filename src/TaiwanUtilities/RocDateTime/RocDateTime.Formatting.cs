@@ -80,12 +80,12 @@ partial struct RocDateTime : IFormattable
             return format switch
             {
                 RocDateTimeFormats.EraYear => rdt.BeforeEra
-                    ? $"民國前{ChineseNumeric.ToString(rdt.Year, ChineseNumericFormats.TraditionalLowercase)}年"
-                    : $"民國{ChineseNumeric.ToString(rdt.Year, ChineseNumericFormats.TraditionalLowercase)}年",
+                    ? $"民國前{ChineseNumeric.ToString(rdt.YearMagnitude, ChineseNumericFormats.TraditionalLowercase)}年"
+                    : $"民國{ChineseNumeric.ToString(rdt.YearMagnitude, ChineseNumericFormats.TraditionalLowercase)}年",
 
                 RocDateTimeFormats.Year => rdt.BeforeEra
-                    ? $"民前{ChineseNumeric.ToString(rdt.Year, ChineseNumericFormats.TraditionalLowercase)}年"
-                    : $"{ChineseNumeric.ToString(rdt.Year, ChineseNumericFormats.TraditionalLowercase)}年",
+                    ? $"民前{ChineseNumeric.ToString(rdt.YearMagnitude, ChineseNumericFormats.TraditionalLowercase)}年"
+                    : $"{ChineseNumeric.ToString(rdt.YearMagnitude, ChineseNumericFormats.TraditionalLowercase)}年",
 
                 RocDateTimeFormats.Month => $"{ChineseNumeric.ToString(rdt.Month, ChineseNumericFormats.TraditionalLowercase)}月",
                 RocDateTimeFormats.Hour => $"{ChineseNumeric.ToString(rdt.Hour, ChineseNumericFormats.TraditionalLowercase)}時",
@@ -94,8 +94,8 @@ partial struct RocDateTime : IFormattable
                 RocDateTimeFormats.Second => $"{ChineseNumeric.ToString(rdt.Second, ChineseNumericFormats.TraditionalLowercase)}秒",
 
                 "yyy" or "year" => rdt.BeforeEra
-                    ? $"{BEFORE_ERA_SYMBOL}{rdt.Year:D3}"
-                    : $"{rdt.Year:D3}",
+                    ? $"{BEFORE_ERA_SYMBOL}{rdt.YearMagnitude:D3}"
+                    : $"{rdt.YearMagnitude:D3}",
 
                 "MM" or "month" => rdt.Month.ToString("D2"),
                 "dd" or "day" => rdt.Day.ToString("D2"),
@@ -104,15 +104,15 @@ partial struct RocDateTime : IFormattable
                 "ss" or "sec" or "second" => rdt.Second.ToString("D2"),
 
                 // 年月模式
-                RocDateTimeFormats.ShortYearMonth => $"{(rdt.BeforeEra ? BEFORE_ERA_SYMBOL : null)}{rdt.Year:D}/{rdt.Month:D2}",
+                RocDateTimeFormats.ShortYearMonth => $"{(rdt.BeforeEra ? BEFORE_ERA_SYMBOL : null)}{rdt.YearMagnitude:D}/{rdt.Month:D2}",
                 // 年月模式
-                RocDateTimeFormats.LongYearMonth => $"{(rdt.BeforeEra ? BEFORE_ERA_SYMBOL : null)}{rdt.Year:D}年{rdt.Month:D2}月",
+                RocDateTimeFormats.LongYearMonth => $"{(rdt.BeforeEra ? BEFORE_ERA_SYMBOL : null)}{rdt.YearMagnitude:D}年{rdt.Month:D2}月",
 
                 // 簡短日期模式
-                RocDateTimeFormats.ShortDate or "date" => $"{(rdt.BeforeEra ? BEFORE_ERA_SYMBOL : null)}{rdt.Year:D}/{rdt.Month:D2}/{rdt.Day:D2}",
+                RocDateTimeFormats.ShortDate or "date" => $"{(rdt.BeforeEra ? BEFORE_ERA_SYMBOL : null)}{rdt.YearMagnitude:D}/{rdt.Month:D2}/{rdt.Day:D2}",
 
                 // 完整日期模式
-                RocDateTimeFormats.LongDate or "DATE" => $"{(rdt.BeforeEra ? "民前" : null)}{rdt.Year:D}年{rdt.Month:D}月{rdt.Day:D}日",
+                RocDateTimeFormats.LongDate or "DATE" => $"{(rdt.BeforeEra ? "民前" : null)}{rdt.YearMagnitude:D}年{rdt.Month:D}月{rdt.Day:D}日",
 
                 // 簡短時間模式
                 RocDateTimeFormats.ShortTime or "time" => $"{rdt.Hour:D2}:{rdt.Minute:D2}:{rdt.Second:D2}",
@@ -127,14 +127,14 @@ partial struct RocDateTime : IFormattable
                 RocDateTimeFormats.LongFull or "FULL" => string.Format(fp, "{0:DATE}{0:TIME}", rdt),
 
                 // 簡短通用模式
-                RocDateTimeFormats.ShortGeneral => (rdt.Year, rdt.Month, rdt.Day, rdt.Hour, rdt.Minute, rdt.Second) switch
+                RocDateTimeFormats.ShortGeneral => (rdt.YearMagnitude, rdt.Month, rdt.Day, rdt.Hour, rdt.Minute, rdt.Second) switch
                 {
                     (_, _, _, 0, 0, 0) => string.Format(fp, "{0:date}", rdt),
                     _ => string.Format(fp, "{0:date} {0:time}", rdt)
                 },
 
                 // 完整通用模式
-                RocDateTimeFormats.LongGeneral => (rdt.Year, rdt.Month, rdt.Day, rdt.Hour, rdt.Minute, rdt.Second) switch
+                RocDateTimeFormats.LongGeneral => (rdt.YearMagnitude, rdt.Month, rdt.Day, rdt.Hour, rdt.Minute, rdt.Second) switch
                 {
                     (_, _, _, 0, 0, 0) => string.Format(fp, "{0:DATE}", rdt),
                     _ => string.Format(fp, "{0:DATE} {0:TIME}", rdt)

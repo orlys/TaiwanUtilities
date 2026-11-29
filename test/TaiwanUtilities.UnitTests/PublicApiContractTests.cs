@@ -166,4 +166,99 @@ public sealed class PublicApiContractTests
         // Assert
         Assert.Equal("format", exception.ParamName);
     }
+
+    [Fact]
+    public void A6_ZipCode6_FullAddress_ReturnsSixDigits()
+    {
+        // Act
+        var result = ZipCode.Find("臺北市信義區市府路1號");
+
+        // Assert
+        Assert.Equal("110204", result.ZipCode6);
+        Assert.Equal("110", result.ZipCode3);
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(-10)]
+    [InlineData(1)]
+    [InlineData(115)]
+    public void A7_Year_AnyEra_RoundTripsThroughConstructor(int year)
+    {
+        // Arrange
+        var original = new RocDateTime(year, 3, 29);
+
+        // Act
+        var rebuilt = new RocDateTime(original.Year, original.Month, original.Day);
+
+        // Assert
+        Assert.Equal(year, original.Year);
+        Assert.Equal(original, rebuilt);
+    }
+
+    [Fact]
+    public void A7_ToString_BeforeEra_StillUsesPrefixWithoutMinusSign()
+    {
+        // Arrange
+        var date = new RocDateTime(-1, 1, 1);
+
+        // Act
+        var text = date.ToString();
+
+        // Assert
+        Assert.Equal("民前1年1月1日", text);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("hello world")]
+    [InlineData("1234567890")]
+    public void A8_PostalAddressParse_NoAddressUnit_FailsConsistently(string input)
+    {
+        // Act
+        var parsed = PostalAddress.TryParse(input, out var address);
+
+        // Assert
+        Assert.False(parsed);
+        Assert.Null(address);
+        Assert.Throws<FormatException>(delegate
+        {
+            PostalAddress.Parse(input);
+        });
+    }
+
+    [Fact]
+    public void A8_PostalAddressParse_Null_ThrowsArgumentNullException()
+    {
+        // Act & Assert
+        Assert.Throws<ArgumentNullException>(delegate
+        {
+            PostalAddress.Parse(null!);
+        });
+    }
+
+    [Theory]
+    [InlineData("臺北市信義區市府路1號")]
+    [InlineData("市府路1號")]
+    [InlineData("信義區")]
+    public void A8_PostalAddressParse_HasAddressUnit_Succeeds(string input)
+    {
+        // Act
+        var parsed = PostalAddress.TryParse(input, out var address);
+
+        // Assert
+        Assert.True(parsed);
+        Assert.Equal(input, address!.RawAddress);
+    }
+
+    [Fact]
+    public void A8_PostalAddressJson_NotAnAddress_ThrowsJsonException()
+    {
+        // Act & Assert
+        Assert.Throws<JsonException>(delegate
+        {
+            JsonSerializer.Deserialize<PostalAddress>("\"hello world\"");
+        });
+    }
 }

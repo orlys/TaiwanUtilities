@@ -56,9 +56,27 @@ public readonly partial struct RocDateTime
 
 
     /// <summary>
-    /// 民國年。此值範圍為 1 至 999，若要判斷是否為民國前需使用 <see cref="BeforeEra"/> 屬性判斷。
+    /// 民國年；民國前為負值（民國前 1 年為 <c>-1</c>），沒有 0 年
     /// </summary>
-    public int Year => YearConversion.EraToMinguo(GetRawValue().Year);
+    /// <remarks>
+    /// 與建構式的 <c>year</c> 參數一致，可直接用 <see cref="Year"/>、<see cref="Month"/>、<see cref="Day"/> 重建同一天
+    /// </remarks>
+    public int Year
+    {
+        get
+        {
+            return BeforeEra ? -YearMagnitude : YearMagnitude;
+        }
+    }
+
+    // 不帶正負號的年數，格式化時搭配「民前」等前綴使用
+    private int YearMagnitude
+    {
+        get
+        {
+            return YearConversion.EraToMinguo(GetRawValue().Year);
+        }
+    }
     public int Month => GetRawValue().Month;
     public int Day => GetRawValue().Day;
     public int Hour => GetRawValue().Hour;

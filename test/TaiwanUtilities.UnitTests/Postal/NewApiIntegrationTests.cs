@@ -178,14 +178,14 @@ public class NewApiIntegrationTests
     }
 
     [Fact]
-    public void ParseAddress_EmptyAddress_ReturnsEmptyComponents()
+    public void TryParse_EmptyAddress_ReturnsFalse()
     {
-        // Arrange & Act
-        var comp = PostalAddress.Parse("");
+        // Act
+        var parsed = PostalAddress.TryParse("", out var address);
 
         // Assert
-        Assert.Null(comp.City);
-        Assert.Null(comp.District);
+        Assert.False(parsed);
+        Assert.Null(address);
     }
 
     [Fact]

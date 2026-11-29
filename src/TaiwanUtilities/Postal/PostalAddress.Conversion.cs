@@ -36,10 +36,14 @@ partial class PostalAddress
                 {
                     return null;
                 }
-                return Parse(str);
+
+                if (TryParse(str, out var address))
+                {
+                    return address;
+                }
             }
 
-            return null;
+            throw new JsonException($"The JSON value could not be converted to {nameof(PostalAddress)}.");
         }
     }
 
@@ -54,7 +58,7 @@ partial class PostalAddress
         {
             return null;
         }
-        return Parse(address);
+        return ParseLenient(address);
     }
 
     private sealed class PostalAddressTypeConverter : System.ComponentModel.TypeConverter

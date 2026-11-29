@@ -71,16 +71,13 @@ public class PostalAddressTests
     }
 
     [Fact]
-    public void Parse_EmptyAddress_ReturnsEmptyComponents()
+    public void Parse_EmptyAddress_ThrowsFormatException()
     {
-        // Arrange & Act
-        var comp = PostalAddress.Parse("");
-
-        // Assert
-        Assert.Null(comp.City);
-        Assert.Null(comp.District);
-        Assert.Null(comp.Road);
-        Assert.Null(comp.Number);
+        // Act & Assert
+        Assert.Throws<FormatException>(delegate
+        {
+            PostalAddress.Parse("");
+        });
     }
 
     [Fact]

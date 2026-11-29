@@ -23,12 +23,12 @@
 - [x] **A5 例外型別不一致**
   空字串：`ChineseNumeric`／`ChineseCurrency` 丟 `ArgumentNullException`，`RocDateTime` 丟 `ArgumentException`；`RocDateTime.SetDefaultFormat("")` 的例外參數寫反。
   做法：三個型別統一為 `null` → `ArgumentNullException`，空白或格式錯誤 → `FormatException`。
-- [ ] **A6 `ZipCodeResult.ZipCode5` 回傳 6 碼**
+- [x] **A6 `ZipCodeResult.ZipCode5` 回傳 6 碼**
   做法：移除 `ZipCode5`，新增 `ZipCode6`（3+3 完整碼，沒有則為 `null`）；修正「3 或 5 碼」的文件。
-- [ ] **A7 民國前年份無法來回轉換**
+- [x] **A7 民國前年份無法來回轉換**
   `new RocDateTime(-1, 1, 1).Year` 為 `1`。
   做法：`Year` 在民國前回傳負值，與建構子參數一致。
-- [ ] **A8 `PostalAddress.Parse` 永遠不會失敗**
+- [x] **A8 `PostalAddress.Parse` 永遠不會失敗**
   `Parse("hello world")` 得到 `City = "helloworld"`，`TryParse` 回傳 `true`；`Parse("")` 回傳空物件但 `TryParse("")` 回傳 `false`。
   做法：`Parse` 與 `TryParse` 共用同一個成功判準；`Parse` 失敗丟 `FormatException`；程式庫內部需要寬鬆切分的地方改用 internal 方法。
 

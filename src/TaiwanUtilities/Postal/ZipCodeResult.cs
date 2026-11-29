@@ -41,7 +41,7 @@ public record ZipCodeResult
     public ZipCodeResultType ResultType { get; set; }
 
     /// <summary>
-    /// 郵遞區號（3 或 5 碼）
+    /// 郵遞區號；完整比對時為 3+3 共 6 碼，部分比對時為 3 碼，查無結果時為空字串
     /// </summary>
     public string ZipCode { get; set; } = string.Empty;
 
@@ -62,18 +62,17 @@ public record ZipCodeResult
     }
 
     /// <summary>
-    /// 5 碼郵遞區號（如果有）。實際上台灣郵遞區號是3+2+1格式（6碼）
+    /// 3+3 共 6 碼的完整郵遞區號
     /// </summary>
-    public string? ZipCode5
+    /// <remarks>
+    /// 只比對到行政區（3 碼）或查無結果時為 <see langword="null"/>
+    /// </remarks>
+    public string? ZipCode6
     {
         get
         {
-            if (string.IsNullOrEmpty(ZipCode))
-            {
-                return null;
-            }
-
-            return ZipCode.Length > 3 ? ZipCode : null;
+            const int FULL_ZIP_CODE_LENGTH = 6;
+            return ZipCode.Length is FULL_ZIP_CODE_LENGTH ? ZipCode : null;
         }
     }
 
@@ -145,7 +144,7 @@ public record ZipCodeResult
             ResultType = ZipCodeResultType.NotFound,
             OriginalAddress = address,
             NormalizedAddress = addr.Flat(),
-            Address = PostalAddress.Parse(address),
+            Address = PostalAddress.ParseLenient(address),
             Messages = new List<string> { "找不到此地址的郵遞區號" }
         };
     }
@@ -166,7 +165,7 @@ public record ZipCodeResult
             ZipCode = zipcode,
             OriginalAddress = address,
             NormalizedAddress = addr.Flat(),
-            Address = PostalAddress.Parse(address),
+            Address = PostalAddress.ParseLenient(address),
             MatchedScope = scope,
             Messages = new List<string> { $"找到部分匹配：{scope}" }
         };
@@ -182,7 +181,7 @@ public record ZipCodeResult
     public static ZipCodeResult ExactMatch(string address, string zipcode, string ruleStr)
     {
         var addr = new AddressTokenizer(address);
-        var components = PostalAddress.Parse(address);
+        var components = PostalAddress.ParseLenient(address);
         PostalDeliveryRule? rule = null;
 
         try

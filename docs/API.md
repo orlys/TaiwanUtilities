@@ -196,7 +196,7 @@ public record ZipCodeResult
 | `ResultType` | `ZipCodeResultType` | ExactMatch / PartialMatch / NotFound |
 | `ZipCode` | `string` | 郵遞區號 |
 | `ZipCode3` | `string` | 3 碼郵遞區號 |
-| `ZipCode5` | `string?` | 5+ 碼郵遞區號 |
+| `ZipCode6` | `string?` | 3+3 共 6 碼的完整郵遞區號；只比對到 3 碼時為 `null` |
 | `OriginalAddress` | `string` | 原始地址 |
 | `NormalizedAddress` | `string` | 正規化地址 |
 | `Address` | `PostalAddress?` | 解析的地址組件 |

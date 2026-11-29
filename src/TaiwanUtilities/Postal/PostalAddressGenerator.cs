@@ -302,7 +302,7 @@ public class PostalAddressGenerator
                             // 從原始規則字串中提取地址前綴（移除規則部分）
                             var addressPrefix = ExtractAddressPrefix(deliveryRule.Rule.RawRule);
                             var testAddress = addressPrefix + number + "號";
-                            var postalAddress = PostalAddress.Parse(testAddress);
+                            var postalAddress = PostalAddress.ParseLenient(testAddress);
                             var fullAddress = BuildFullAddress(postalAddress);
 
                             addresses.Add(new GeneratedPostalAddress

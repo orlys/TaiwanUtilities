@@ -28,7 +28,7 @@ public static class ZipCode
 
         try
         {
-            return PostalAddress.Parse(address).ToEnglish();
+            return PostalAddress.ParseLenient(address).ToEnglish();
         }
         catch
         {
@@ -48,7 +48,7 @@ public static class ZipCode
             return ZipCodeResult.NotFound(address ?? string.Empty);
         }
 
-        var addr = PostalAddress.Parse(address);
+        var addr = PostalAddress.ParseLenient(address);
         var result = PostalRulesEngine.Find(addr);
         if (result == null && !string.IsNullOrEmpty(addr.NormalizedAddress))
             result = FindByExactTextMatch(addr.NormalizedAddress);
@@ -62,7 +62,7 @@ public static class ZipCode
     /// <returns>驗證結果，包含是否有效、郵遞區號、錯誤訊息等</returns>
     public static PostalValidationResult ValidateAddress(string address)
     {
-        var addr = PostalAddress.Parse(address);
+        var addr = PostalAddress.ParseLenient(address);
         var normalized = addr?.NormalizedAddress ?? address;
 
         if (addr == null || string.IsNullOrEmpty(addr.City))
@@ -141,7 +141,7 @@ public static class ZipCode
     /// <returns>郵遞區號和投遞規則的清單</returns>
     public static List<ZipCodeDeliveryRule> GetDeliveryRules(string address)
     {
-        var addr = PostalAddress.Parse(address);
+        var addr = PostalAddress.ParseLenient(address);
         if (addr == null || (string.IsNullOrEmpty(addr.Road) && string.IsNullOrEmpty(addr.RoadKey)))
         {
             return new List<ZipCodeDeliveryRule>();
@@ -230,7 +230,7 @@ public static class ZipCode
                 normalized.StartsWith(fullAddr, StringComparison.Ordinal))
             {
                 var zipCode = PostalData.ZipCodePool[PostalLookup.GetRuleSet(group).ZipCodeIndex(0)];
-                results.Add(new PostalAddressSuggestion(fullAddr, zipCode, PostalAddress.Parse(fullAddr)));
+                results.Add(new PostalAddressSuggestion(fullAddr, zipCode, PostalAddress.ParseLenient(fullAddr)));
             }
         }
 

@@ -374,19 +374,19 @@ public partial class RocDateTimeTest
 
         var _1911 = RocDateTime.Era.AddYears(-1);
         Assert.Equal(
-            expected: 1,
+            expected: -1,
             actual: _1911.Year);
         Assert.True(_1911.BeforeEra);
 
         var _1910 = RocDateTime.Era.AddYears(-2);
         Assert.Equal(
-            expected: 2,
+            expected: -2,
             actual: _1910.Year);
         Assert.True(_1910.BeforeEra);
 
         var _1909 = RocDateTime.Era.AddYears(-3);
         Assert.Equal(
-            expected: 3,
+            expected: -3,
             actual: _1909.Year);
         Assert.True(_1909.BeforeEra);
     }

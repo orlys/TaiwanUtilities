@@ -26,6 +26,8 @@ partial class PostalAddress
     /// Console.WriteLine(comp.Floor);       // 3樓
     /// </code>
     /// </example>
+    /// <exception cref="ArgumentNullException"><paramref name="address"/> 為 <see langword="null"/></exception>
+    /// <exception cref="FormatException">字串中找不到任何地址單位（縣市、鄉鎮市區、路街、巷弄、號、樓等）</exception>
     public static PostalAddress Parse(string address)
     {
         return Parse(address, null);
@@ -34,8 +36,43 @@ partial class PostalAddress
     /// <summary>
     /// 從地址字串解析組件
     /// </summary>
+    /// <remarks>
+    /// <paramref name="provider"/> 不影響解析結果，僅為符合 <c>IParsable</c> 的簽章
+    /// </remarks>
+    /// <param name="address">台灣地址字串</param>
+    /// <param name="provider">未使用</param>
+    /// <returns>解析後的地址組件</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="address"/> 為 <see langword="null"/></exception>
+    /// <exception cref="FormatException">字串中找不到任何地址單位（縣市、鄉鎮市區、路街、巷弄、號、樓等）</exception>
     public static PostalAddress Parse(string address, IFormatProvider? provider)
     {
+        Guard.ThrowIfNull(address);
+
+        var components = ParseCore(address, out var hasAddressUnit);
+        if (!hasAddressUnit)
+        {
+            // 沒有任何地址單位，視為不是地址
+            throw new FormatException($"Input string '{address}' does not contain any Taiwan address unit.");
+        }
+
+        return components;
+    }
+
+    /// <summary>
+    /// 寬鬆切分：永不拋出例外，辨識不出的部分留空
+    /// </summary>
+    /// <remarks>
+    /// 供程式庫內部在「查詢／驗證會自行回報找不到」的流程使用；對外請用 <see cref="Parse(string)"/> 或 <c>TryParse</c>
+    /// </remarks>
+    internal static PostalAddress ParseLenient(string? address)
+    {
+        return ParseCore(address, out _);
+    }
+
+    private static PostalAddress ParseCore(string? address, out bool hasAddressUnit)
+    {
+        hasAddressUnit = false;
+
         if (string.IsNullOrWhiteSpace(address))
         {
             return new PostalAddress { RawAddress = address ?? string.Empty };
@@ -59,6 +96,12 @@ partial class PostalAddress
             var subno = token[AddressTokenizer.SUBNO];
             var name = token[AddressTokenizer.NAME];
             var unit = token[AddressTokenizer.UNIT];
+
+            if (!string.IsNullOrEmpty(unit))
+            {
+                // 至少認得一個地址單位，才算是地址
+                hasAddressUnit = true;
+            }
 
             // 解析門牌號碼和附號
             if (!string.IsNullOrEmpty(no) && unit == "號")
@@ -347,11 +390,11 @@ partial class PostalAddress
     /// 嘗試從地址字串解析組件
     /// </summary>
     /// <param name="address">台灣地址字串</param>
-    /// <param name="result">解析後的地址組件，若失敗則為 null</param>
-    /// <returns>解析是否成功（地址為空或空白時返回 false）</returns>
+    /// <param name="result">解析後的地址組件；失敗時為 <see langword="null"/></param>
+    /// <returns>字串中至少認得一個地址單位時為 <see langword="true"/>，與 <see cref="Parse(string)"/> 的成功條件相同</returns>
     public static bool TryParse(
         [NotNullWhen(true)] string? address,
-        out PostalAddress? result)
+        [NotNullWhen(true)] out PostalAddress? result)
     {
         return TryParse(address, null, out result);
     }
@@ -362,24 +405,11 @@ partial class PostalAddress
     public static bool TryParse(
         [NotNullWhen(true)] string? address,
         IFormatProvider? provider,
-        [MaybeNullWhen(false)] out PostalAddress? result)
+        [NotNullWhen(true)] out PostalAddress? result)
     {
-        if (string.IsNullOrWhiteSpace(address))
-        {
-            result = null;
-            return false;
-        }
-
-        try
-        {
-            result = Parse(address!, provider);
-            return true;
-        }
-        catch
-        {
-            result = null;
-            return false;
-        }
+        var components = ParseCore(address, out var hasAddressUnit);
+        result = hasAddressUnit ? components : null;
+        return hasAddressUnit;
     }
 
     private static bool IsAllAsciiDigits(string s)

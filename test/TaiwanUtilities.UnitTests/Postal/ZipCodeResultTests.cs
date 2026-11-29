@@ -76,29 +76,29 @@ public class ZipCodeResultTests
     }
 
     [Fact]
-    public void ZipCode5_Returns5DigitZipCodeWhenAvailable()
+    public void ZipCode6_ExactMatch_ReturnsSixDigitZipCode()
     {
         // Arrange
         var result = ZipCodeResult.ExactMatch("臺北市信義區市府路1號", "110204", "test");
 
         // Act
-        var zipcode5 = result.ZipCode5;
+        var zipCode6 = result.ZipCode6;
 
         // Assert
-        Assert.Equal("110204", zipcode5);
+        Assert.Equal("110204", zipCode6);
     }
 
     [Fact]
-    public void ZipCode5_ReturnsNullWhen3DigitOnly()
+    public void ZipCode6_ThreeDigitPartialMatch_ReturnsNull()
     {
         // Arrange
         var result = ZipCodeResult.PartialMatch("臺北市信義區", "110", "臺北市信義區");
 
         // Act
-        var zipcode5 = result.ZipCode5;
+        var zipCode6 = result.ZipCode6;
 
         // Assert
-        Assert.Null(zipcode5);
+        Assert.Null(zipCode6);
     }
 
     [Fact]
