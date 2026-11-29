@@ -105,6 +105,25 @@ public readonly partial struct ChineseCurrency :
 
     private static bool ParseCore(ReadOnlySpan<char> str, out ChineseCurrency result, bool throwError)
     {
+        try
+        {
+            return ParseCoreUnchecked(str, out result, throwError);
+        }
+        catch (OverflowException exception)
+        {
+            // 金額超出 decimal 可表示的範圍
+            result = default;
+            if (throwError)
+            {
+                throw new FormatException("The amount is too large to be represented.", exception);
+            }
+
+            return false;
+        }
+    }
+
+    private static bool ParseCoreUnchecked(ReadOnlySpan<char> str, out ChineseCurrency result, bool throwError)
+    {
         result = default;
 
         if (ChineseNumeric.Token.Tokenize(str, throwError) is not { } tokens)
@@ -161,9 +180,33 @@ public readonly partial struct ChineseCurrency :
             integerPart = (decimal)integerResult;
         }
 
-        // 取「元」之後的 token，濾掉「整」
+        // 取「元」之後的 token；「整」只能出現在最後
         var afterYuan = tokens.GetRange(currencyUnitIndex + 1, tokens.Count - currencyUnitIndex - 1);
+        var misplacedTerminator = afterYuan.FindIndex(t => t.IsCurrencyTerminator);
+        if ((misplacedTerminator >= 0) && (misplacedTerminator != afterYuan.Count - 1))
+        {
+            // 「整」後面還有內容（一百元整五角）
+            if (throwError)
+            {
+                var token = afterYuan[misplacedTerminator];
+                throw new FormatException($"Invalid character '{token.Value}' at index {token.Index}, reason: Invalid unit position");
+            }
+
+            return false;
+        }
+
         afterYuan.RemoveAll(t => t.IsCurrencyTerminator);
+
+        if ((integerTokens is not { Count: > 0 }) && (afterYuan.Count is 0))
+        {
+            // 只有「元」而沒有任何數字
+            if (throwError)
+            {
+                throw new FormatException("Input string does not contain an amount.");
+            }
+
+            return false;
+        }
 
         decimal decimalPart = 0m;
         if (afterYuan.Count > 0)
@@ -299,16 +342,18 @@ public readonly partial struct ChineseCurrency :
         var sb = new StringBuilder();
 
         var isNegative = value < 0;
-        if (isNegative)
-        {
-            value = -value;
-            sb.Append(profile.NegativeSign);
-        }
+        value = Math.Abs(value);
 
         if (checkMode)
         {
-            // 支票模式：四捨五入到元
-            value = Math.Round(value, 0, MidpointRounding.AwayFromZero);
+            // 支票模式：角分不計，元以下直接捨去（不進位）
+            value = Math.Truncate(value);
+        }
+
+        if (isNegative && (value is not 0m))
+        {
+            // 捨去後為零就不帶負號，避免輸出「負零元整」
+            sb.Append(profile.NegativeSign);
         }
 
         var integerPart = Math.Truncate(value);
@@ -362,8 +407,8 @@ public readonly partial struct ChineseCurrency :
             }
         }
 
-        // 角後無分時補「整」（最後輸出的單位是「角」）
-        if (lastUnitIndex == 0)
+        // 角後無分時補「整」（最後輸出的單位是「角」）；小數小於最小單位「塵」而沒有任何子單位輸出時也補「整」
+        if (lastUnitIndex <= 0)
         {
             sb.Append("整");
         }

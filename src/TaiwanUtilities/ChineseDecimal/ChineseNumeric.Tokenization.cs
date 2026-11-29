@@ -263,6 +263,10 @@ partial struct ChineseNumeric
             Thousandth = new(CharacterKind.DecimalMultiplier, 0.001m, '毫');
             TenThousandth = new(CharacterKind.DecimalMultiplier, 0.0001m, '絲', '丝');
             HundredThousandth = new(CharacterKind.DecimalMultiplier, 0.00001m, '忽');
+            Millionth = new(CharacterKind.DecimalMultiplier, 0.000001m, '微');
+            TenMillionth = new(CharacterKind.DecimalMultiplier, 0.0000001m, '纖', '纤');
+            HundredMillionth = new(CharacterKind.DecimalMultiplier, 0.00000001m, '沙');
+            Billionth = new(CharacterKind.DecimalMultiplier, 0.000000001m, '塵', '尘');
 
             NegativeSign = new(CharacterKind.Negative, 0m, '負', '负');
 
@@ -351,6 +355,10 @@ partial struct ChineseNumeric
                 Thousandth,
                 TenThousandth,
                 HundredThousandth,
+                Millionth,
+                TenMillionth,
+                HundredMillionth,
+                Billionth,
                 NegativeSign,
                 Yuan,
                 Jiao,
@@ -501,6 +509,26 @@ partial struct ChineseNumeric
         /// 忽（0.00001）
         /// </summary>
         public static Character HundredThousandth { get; }
+
+        /// <summary>
+        /// 微（百萬分之一）
+        /// </summary>
+        public static Character Millionth { get; }
+
+        /// <summary>
+        /// 纖（千萬分之一）
+        /// </summary>
+        public static Character TenMillionth { get; }
+
+        /// <summary>
+        /// 沙（億分之一）
+        /// </summary>
+        public static Character HundredMillionth { get; }
+
+        /// <summary>
+        /// 塵（十億分之一）
+        /// </summary>
+        public static Character Billionth { get; }
 
         /// <summary>
         /// 負號

@@ -120,7 +120,8 @@ partial struct ChineseNumeric : IFormattable
         {
             var cn = input.GetRawValue();
 
-            var str = cn.ToString("G");
+            // 固定用 InvariantCulture：負號與小數點不可跟著執行環境的文化設定變動
+            var str = cn.ToString("G", CultureInfo.InvariantCulture);
 
             if (!profile.Mode.HasFlag(FormatterFlags.Mapping))
             {
@@ -131,9 +132,14 @@ partial struct ChineseNumeric : IFormattable
 
             foreach (var c in str)
             {
-                if (c == '-')
+                if (c is '-')
                 {
                     sb.Append(profile.NegativeSign);
+                }
+                else if (c is '.')
+                {
+                    // 全形小數點
+                    sb.Append('．');
                 }
                 else
                 {
@@ -231,11 +237,31 @@ partial struct ChineseNumeric : IFormattable
         private static string CrawlStack(ChineseNumeric input, FormatterProfile profile)
         {
             var value = input.GetRawValue();
-            if (value < 0)
+            var magnitude = Math.Abs(value);
+            var integerPart = Math.Truncate(magnitude);
+            var text = new Builder().ToString(integerPart, profile) + FormatFraction(magnitude - integerPart, profile);
+            return value < 0 ? profile.NegativeSign + text : text;
+        }
+
+        // 小數部分以「點」加逐位數字表示（一千二百三十四點五），可由 Parse 讀回
+        private static string FormatFraction(decimal fraction, FormatterProfile profile)
+        {
+            if (fraction is 0m)
             {
-                return profile.NegativeSign + new Builder().ToString(-value, profile);
+                return string.Empty;
             }
-            return new Builder().ToString(value, profile);
+
+            // decimal 的字串會保留尾端的零（1.50），先去掉；開頭固定是 "0."
+            var digits = fraction.ToString(CultureInfo.InvariantCulture).Substring(2).TrimEnd('0');
+            var isSimplified = profile.NegativeSign is "负";
+            var sb = new StringBuilder(digits.Length + 1);
+            sb.Append(isSimplified ? '点' : '點');
+            foreach (var digit in digits)
+            {
+                sb.Append(profile.Digits[digit - '0']);
+            }
+
+            return sb.ToString();
         }
     }
 

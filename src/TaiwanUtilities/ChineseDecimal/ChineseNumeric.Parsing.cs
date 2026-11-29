@@ -24,6 +24,25 @@ partial struct ChineseNumeric
 
     private static bool ParseCore(ReadOnlySpan<char> str, out ChineseNumeric result, bool throwError)
     {
+        try
+        {
+            return ParseCoreUnchecked(str, out result, throwError);
+        }
+        catch (OverflowException exception)
+        {
+            // 數值超出 decimal 可表示的範圍（如「八穰」）
+            result = Zero;
+            if (throwError)
+            {
+                throw new FormatException("The number is too large to be represented.", exception);
+            }
+
+            return false;
+        }
+    }
+
+    private static bool ParseCoreUnchecked(ReadOnlySpan<char> str, out ChineseNumeric result, bool throwError)
+    {
         result = Zero;
 
         if (Token.Tokenize(str, throwError) is not { } tokens)
@@ -305,6 +324,18 @@ partial struct ChineseNumeric
             // 千百十
             if (token.IsTinyMultipler)
             {
+                if ((token.Previous is { IsTinyMultipler: true } adjacent) &&
+                    (adjacent.Character.Value <= token.Character.Value))
+                {
+                    // 同級或更大的位數單位相連（一千千、十十）不是合法的數字；遞減的連寫（千百十）仍然接受
+                    if (throwError)
+                    {
+                        throw InvalidToken.InvalidUnitPosition(token, token.Index);
+                    }
+
+                    return false;
+                }
+
                 var log10 = (int)Log10((int)token.Character.Value) - 1;
                 if (previousUnit < log10)
                 {
@@ -352,6 +383,24 @@ partial struct ChineseNumeric
 
             if (token.IsLargeMultiplier)
             {
+                if (lastLargeMultiplierCharacter is { } previousLarge)
+                {
+                    var isRepeated = previousLarge.Value == token.Character.Value;
+                    var isLargerAfterGap =
+                        (token.Character.Value > previousLarge.Value) &&
+                        (token.Previous is not { IsLargeMultiplier: true });
+                    if (isRepeated || isLargerAfterGap)
+                    {
+                        // 一萬萬、一萬一萬、一億一萬一億：大數單位重複或順序顛倒
+                        if (throwError)
+                        {
+                            throw InvalidToken.InvalidUnitPosition(token, token.Index);
+                        }
+
+                        return false;
+                    }
+                }
+
                 lastLargeMultiplierCharacter = token.Character;
                 lastLargeMultiplierToken = token;
                 if (!previousIsZero && digitStack.TryPop(out var digit))
@@ -375,6 +424,14 @@ partial struct ChineseNumeric
                 lastTinyMultiplerCharacter = default(Character);
                 continue;
             }
+
+            // 整數部分只能有數字與單位；其餘（如夾在中間的「負」「點」）不可靜默略過
+            if (throwError)
+            {
+                throw InvalidToken.UnknownCharacter(token.Value, token.Index);
+            }
+
+            return false;
         }
 
         if (digitStack.TryPop(out var digit2))
