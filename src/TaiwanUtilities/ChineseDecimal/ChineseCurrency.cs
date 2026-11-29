@@ -15,7 +15,7 @@ using System.Text;
 /// </list>
 /// </summary>
 [DebuggerDisplay("{ToString(),nc}")]
-public readonly struct ChineseCurrency :
+public readonly partial struct ChineseCurrency :
     IFormattable,
     IEquatable<ChineseCurrency>,
     IComparable<ChineseCurrency>,
@@ -50,7 +50,7 @@ public readonly struct ChineseCurrency :
         throw new FormatException($"Input string '{str}' is not a valid Chinese currency format.");
     }
 
-    public static bool TryParse(string str, out ChineseCurrency value)
+    public static bool TryParse([NotNullWhen(true)] string? str, out ChineseCurrency value)
     {
         return ParseCore(str.AsSpan(), out value, throwError: false);
     }

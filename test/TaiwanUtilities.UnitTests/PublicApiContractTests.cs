@@ -1,5 +1,6 @@
 namespace TaiwanUtilities.UnitTests;
 
+using System.ComponentModel;
 using System.Globalization;
 using System.Text.Json;
 
@@ -410,5 +411,112 @@ public sealed class PublicApiContractTests
         // Assert
         Assert.Equal("臺北市信義區市府路1號3樓", text);
         Assert.Equal(address.ToAddressString(), interpolated);
+    }
+
+    [Fact]
+    public void B7_ChineseCurrencyJson_Value_RoundTripsAsInvariantString()
+    {
+        // Arrange
+        var amount = new ChineseCurrency(1234.5m);
+
+        // Act
+        var json = JsonSerializer.Serialize(amount);
+        var restored = JsonSerializer.Deserialize<ChineseCurrency>(json);
+
+        // Assert
+        Assert.Equal("\"1234.5\"", json);
+        Assert.Equal(amount, restored);
+    }
+
+    [Theory]
+    [InlineData("1234.5")]
+    [InlineData("\"壹仟貳佰參拾肆元伍角整\"")]
+    public void B7_ChineseCurrencyJson_NumberOrChineseText_Deserializes(string json)
+    {
+        // Act
+        var amount = JsonSerializer.Deserialize<ChineseCurrency>(json);
+
+        // Assert
+        Assert.Equal(new ChineseCurrency(1234.5m), amount);
+    }
+
+    [Theory]
+    [InlineData("\"不是金額\"")]
+    [InlineData("true")]
+    public void B7_ChineseCurrencyJson_InvalidValue_ThrowsJsonException(string json)
+    {
+        // Act & Assert
+        Assert.Throws<JsonException>(delegate
+        {
+            JsonSerializer.Deserialize<ChineseCurrency>(json);
+        });
+    }
+
+    [Fact]
+    public void B7_ChineseCurrencyTypeConverter_StringAndDecimal_Convert()
+    {
+        // Arrange
+        var converter = TypeDescriptor.GetConverter(typeof(ChineseCurrency));
+
+        // Act
+        var fromText = converter.ConvertFrom("壹佰元整");
+        var fromNumber = converter.ConvertFrom(100m);
+
+        // Assert
+        Assert.Equal(new ChineseCurrency(100m), fromText);
+        Assert.Equal(new ChineseCurrency(100m), fromNumber);
+    }
+
+    [Fact]
+    public void B7_ChineseCurrency_GenericParsable_ParsesThroughInterface()
+    {
+        // Act
+        var amount = ParseGeneric<ChineseCurrency>("壹佰元整");
+
+        // Assert
+        Assert.Equal(new ChineseCurrency(100m), amount);
+    }
+
+    [Theory]
+    [InlineData("\"xyz\"")]
+    [InlineData("true")]
+    public void B7_ChineseNumericJson_InvalidValue_ThrowsJsonException(string json)
+    {
+        // Act & Assert
+        Assert.Throws<JsonException>(delegate
+        {
+            JsonSerializer.Deserialize<ChineseNumeric>(json);
+        });
+    }
+
+    [Fact]
+    public void B7_ChineseNumericJson_UnderCommaDecimalCulture_RoundTrips()
+    {
+        // Arrange
+        var original = CultureInfo.CurrentCulture;
+        var number = new ChineseNumeric(1234.5m);
+
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("de-DE");
+
+            // Act
+            var json = JsonSerializer.Serialize(number);
+            var restored = JsonSerializer.Deserialize<ChineseNumeric>(json);
+
+            // Assert
+            Assert.Equal("\"1234.5\"", json);
+            Assert.Equal(number, restored);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = original;
+        }
+    }
+
+    private static T ParseGeneric<T>(string text)
+        where T : IParsable<T>
+    {
+        return T.Parse(text, null);
     }
 }

@@ -18,22 +18,33 @@ partial struct ChineseNumeric : ISerializable
     {
         public override void Write(Utf8JsonWriter writer, ChineseNumeric value, JsonSerializerOptions options)
         {
-            writer.WriteStringValue(value.ToString());
+            // 固定用 InvariantCulture，避免小數點隨執行環境的文化設定變成逗號
+            writer.WriteStringValue(value.GetRawValue().ToString(CultureInfo.InvariantCulture));
         }
 
         public override ChineseNumeric Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
         {
-            if (reader.TokenType is JsonTokenType.String)
-            {
-                return reader.GetString() is string v ? decimal.Parse(v) : 0m;
-            }
-
             if (reader.TokenType is JsonTokenType.Number)
             {
                 return reader.GetDecimal();
             }
 
-            return default;
+            if (reader.TokenType is JsonTokenType.String)
+            {
+                var text = reader.GetString();
+                if (decimal.TryParse(text, NumberStyles.Number, CultureInfo.InvariantCulture, out var number))
+                {
+                    return number;
+                }
+
+                if (TryParse(text, out var parsed))
+                {
+                    return parsed;
+                }
+            }
+
+            // 不可回傳 default：錯誤資料會被當成 0
+            throw new JsonException($"The JSON value could not be converted to {nameof(ChineseNumeric)}.");
         }
     }
 

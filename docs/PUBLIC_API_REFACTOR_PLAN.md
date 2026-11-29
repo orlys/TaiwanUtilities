@@ -51,8 +51,8 @@
   `RocHolidayDataSet` 改 `static class`；文件標明 `Add`／`Remove`／`Reload`、`SetTimeProvider`、`SetDefaultFormat` 影響整個行程，以及 `EmbeddedMinYear`／`ContainsYear` 用的是西元年。
 - [x] **B6 命名**
   `ChineseProfanity.Censor` → `Contains`；`BusinessAdministrationNumber` → `UnifiedBusinessNumber`；`RocDateTime.BeforeEra` → `IsBeforeEra`；`HolidayRole` → `RocHolidayRole`；`ReplacementCharacters` → `ProfanityReplacementCharacters`（成員改為 `const`）；`NationalIdentificationCardNumber` 文件註明也接受居留證號，並說明兩個驗證器的 `applyOldRules`。
-- [ ] **B7 `ChineseCurrency` 補齊介面**
-  `IParsable`／`ISpanParsable`（net7+）、JSON 轉換器、`TypeConverter`，與 `ChineseNumeric` 對齊；文件註明 `Parse` 的 provider 參數不影響結果。
+- [x] **B7 `ChineseCurrency` 補齊介面**
+  `IParsable`／`ISpanParsable`（net7+）、JSON 轉換器、`TypeConverter`，與 `ChineseNumeric` 對齊；文件註明 `Parse` 的 provider 參數不影響結果。兩者的 JSON 一律用 `InvariantCulture`，無法轉換時丟 `JsonException`。
 - [x] **B8 `PostalAddress.ToString()` 回傳地址字串**
   目前是除錯傾印 `PostalAddress(City=…)`；改為與 `ToAddressString()` 相同，除錯資訊改由 `DebuggerDisplay` 提供。
 - [ ] **B9 net472 的 Lib.Harmony 相依**
