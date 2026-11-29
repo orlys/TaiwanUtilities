@@ -2,7 +2,6 @@ namespace TaiwanUtilities.UnitTests;
 
 using Xunit;
 
-[Collection("DatabaseSingleton")]
 public class PostalNormalizationLayerSmokeTests
 {
     [Theory]

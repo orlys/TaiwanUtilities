@@ -7,7 +7,6 @@ using Xunit;
 /// <summary>
 /// 整合測試（靜態資料，無外部相依）
 /// </summary>
-[Collection("DatabaseSingleton")]
 public class IntegrationTests
 {
     [Fact]
@@ -63,17 +62,6 @@ public class IntegrationTests
 
         // 應該得到相同結果
         Assert.Equal(zip1, zip2);
-    }
-
-    [Fact]
-    public void TestKeepAlivePerformance()
-    {
-        // 測試靜態引擎的並發查詢效能
-        for (int i = 0; i < 100; i++)
-        {
-            var zipcode = ZipCode.Find("臺北市信義區市府路1號").ShouldBeFound().ZipCode;
-            Assert.NotEmpty(zipcode);
-        }
     }
 
     [Theory]

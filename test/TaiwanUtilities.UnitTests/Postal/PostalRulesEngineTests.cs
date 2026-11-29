@@ -12,7 +12,6 @@ using Xunit;
 /// <summary>
 /// PostalRulesEngine 單元測試
 /// </summary>
-[Collection("DatabaseSingleton")]
 public class PostalRulesEngineTests
 {
     [Fact]
@@ -96,17 +95,8 @@ public class PostalRulesEngineTests
         var result = PostalRulesEngine.Find(addr);
 
         // Assert
-        if (result != null)
-        {
-            // 如果找到，驗證郵遞區號不為空
-            Assert.True(!string.IsNullOrEmpty(result.ZipCode));
-        }
-        else
-        {
-            // 如果未找到（可能是段號解析問題），使用 ZipCode.Find 驗證
-            var fallbackResult = ZipCode.Find("臺北市大安區新生南路一段1號");
-            Assert.True(!string.IsNullOrEmpty(fallbackResult.ShouldBeFound().ZipCode));
-        }
+        Assert.NotNull(result);
+        Assert.Equal(6, result.ZipCode.Length);
     }
 
     [Fact]
@@ -227,19 +217,9 @@ public class PostalRulesEngineTests
         // Act
         var result = PostalRulesEngine.Find(addr);
 
-        // Assert - 如果預載入引擎匹配到，驗證結果；否則驗證 ZipCode.Find 能找到
-        if (result != null)
-        {
-            Assert.True(!string.IsNullOrEmpty(result.ZipCode),
-                "含巷弄地址應該能匹配到郵遞區號");
-        }
-        else
-        {
-            // 透過 ZipCode.Find 確認地址本身是有效的
-            var fallbackResult = ZipCode.Find(address);
-            Assert.True(!string.IsNullOrEmpty(fallbackResult.ShouldBeFound().ZipCode),
-                $"地址 {address} 應該能被查詢到");
-        }
+        // Assert
+        Assert.NotNull(result);
+        Assert.Equal(6, result.ZipCode.Length);
     }
 
     [Fact]
@@ -252,76 +232,9 @@ public class PostalRulesEngineTests
         var result = PostalRulesEngine.Find(addr);
 
         // Assert
-        if (result != null)
-        {
-            Assert.True(!string.IsNullOrEmpty(result.ZipCode),
-                "含附號地址應該能匹配到郵遞區號");
-        }
-    }
-
-    [Fact]
-    public void TestPreloadedEngine_LaneAddressVsNonLaneAddress()
-    {
-        // Arrange - 同一條路，有巷和無巷的地址應該可能匹配到不同規則
-        var addrNoLane = PostalAddress.Parse("臺北市中正區三元街1號");
-        var addrWithLane = PostalAddress.Parse("臺北市中正區三元街10巷1號");
-
-        // Act
-        var resultNoLane = PostalRulesEngine.Find(addrNoLane);
-        var resultWithLane = PostalRulesEngine.Find(addrWithLane);
-
-        // Assert - 至少無巷的地址應能匹配
-        if (resultNoLane != null)
-        {
-            Assert.True(!string.IsNullOrEmpty(resultNoLane.ZipCode));
-        }
-
-        // 含巷地址可能有或沒有匹配（取決於資料庫中是否有該巷的規則）
-    }
-
-    [Fact]
-    public void TestPreloadedEngine_OddEvenWithLane()
-    {
-        // Arrange - 測試單雙號 + 巷弄組合
-        var addresses = new[]
-        {
-            "臺北市信義區市府路1號",   // 單號
-            "臺北市信義區市府路2號",   // 雙號
-        };
-
-        foreach (var address in addresses)
-        {
-            var addr = PostalAddress.Parse(address);
-            var result = PostalRulesEngine.Find(addr);
-
-            // 至少其中一個應該能被匹配（這條路有規則）
-            if (result != null)
-            {
-                Assert.True(!string.IsNullOrEmpty(result.ZipCode),
-                    $"地址 {address} 匹配結果的郵遞區號不應為空");
-            }
-        }
-    }
-
-    [Fact]
-    public void TestPreloadedEngine_NullWhenNoMatchingRule()
-    {
-        // Arrange - 使用一個有巷的地址，但巷號可能不存在
-        var addr = new PostalAddress
-        {
-            City = "臺北市",
-            District = "信義區",
-            Road = "市府路",
-            Lane = "99999巷",
-            Number = 1,
-            NormalizedAddress = "臺北市信義區市府路99999巷1號"
-        };
-
-        // Act
-        var result = PostalRulesEngine.Find(addr);
-
-        // Assert - 超出範圍的巷號應該不匹配（或匹配到全部規則）
-        // 結果取決於資料庫中的規則定義
+        Assert.NotNull(result);
+        Assert.True(!string.IsNullOrEmpty(result.ZipCode),
+            "含附號地址應該能匹配到郵遞區號");
     }
 
     [Fact]

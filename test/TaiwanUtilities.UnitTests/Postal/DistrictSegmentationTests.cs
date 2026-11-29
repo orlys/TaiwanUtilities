@@ -8,7 +8,6 @@ using Xunit;
 /// 修法改以資料庫的區清單為準剝離行政區。
 /// 全台此類行政區共 4 個，全部納入回歸。
 /// </summary>
-[Collection("DatabaseSingleton")]
 public class DistrictSegmentationTests
 {
     [Theory]

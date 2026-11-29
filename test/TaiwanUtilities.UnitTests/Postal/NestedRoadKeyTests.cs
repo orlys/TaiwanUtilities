@@ -8,7 +8,6 @@ using Xunit;
 /// 命中時前綴拆為 Road/Section、尾段依型態歸 Lane/Alley/Locality；
 /// 但查詢（ZipCode）仍以完整原生鍵為準，郵遞區號不受拆解影響。
 /// </summary>
-[Collection("DatabaseSingleton")]
 public class NestedRoadKeyTests
 {
     [Theory]

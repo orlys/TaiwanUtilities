@@ -49,8 +49,7 @@ jobs:
           --configuration Release \
           --no-build \
           --verbosity normal \
-          --logger "trx;LogFileName=test-results.trx" \
-          --filter "FullyQualifiedName!~Generate_10000Addresses"
+          --logger "trx;LogFileName=test-results.trx"
 
     - name: Upload test results
       uses: actions/upload-artifact@v4

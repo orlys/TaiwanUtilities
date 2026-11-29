@@ -6,7 +6,6 @@ using Xunit;
 /// 中文地址 → 官方格式英文地址轉換測試
 /// 涵蓋 PostalAddress.ToEnglish() 與 ZipCode.ToEnglishAddress() 兩個公開 API。
 /// </summary>
-[Collection("DatabaseSingleton")]
 public class EnglishAddressTests
 {
     // =========================================================================

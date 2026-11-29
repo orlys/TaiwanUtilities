@@ -7,7 +7,6 @@ using Xunit;
 /// <summary>
 /// 地址驗證功能測試
 /// </summary>
-[Collection("DatabaseSingleton")]
 public class ValidationTests
 {
 

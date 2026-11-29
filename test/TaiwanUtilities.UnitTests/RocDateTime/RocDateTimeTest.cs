@@ -4,6 +4,7 @@ using System;
 
 using Xunit;
 
+[Collection(RocDateTimeGlobalStateCollection.Name)]
 [Trait("Category", "Unit")]
 public partial class RocDateTimeTest
 {
@@ -13,12 +14,6 @@ public partial class RocDateTimeTest
         Assert.Equal(
             expected: RocDateTime.Era,
             actual: default(RocDateTime));
-    }
-
-    [Fact]
-    public static void 初始化()
-    {
-        Assert.IsType<RocDateTime>(new RocDateTime(115, 1, 1));
     }
 
     [Fact]
@@ -95,17 +90,6 @@ public partial class RocDateTimeTest
 
         Assert.False(holiday.IsHoliday);
         Assert.Equal(RocHoliday.None, holiday);
-    }
-
-    [Fact]
-    public static void RocHoliday隱含布林轉換()
-    {
-        var holiday = new RocHoliday(true, RocHolidayRole.All, "測試");
-        var nonHoliday = new RocHoliday(false, RocHolidayRole.None, "工作日");
-
-        Assert.True(holiday.IsHoliday);
-        Assert.False(nonHoliday.IsHoliday);
-        Assert.False(RocHoliday.None.IsHoliday);
     }
 
     [Fact]
@@ -356,8 +340,6 @@ public partial class RocDateTimeTest
             expected: new RocDateTime(3, 1, 1),
             actual: RocDateTime.Era.AddYears(2));
 
-
-
         var _1913 = RocDateTime.Era.AddYears(+1);
         Assert.Equal(
             expected: 2,
@@ -402,13 +384,4 @@ public partial class RocDateTimeTest
         Assert.Equal(expected, ((RocDateTime)n.UtcDateTime).ToString());
     }
 
-    [Fact]
-    public static void 確保轉換為台北時間_2()
-    {
-        var taipeiNow = DateTimeOffset.UtcNow.ToOffset(RocDateTime.TimeZoneOffset);
-
-        var now = RocDateTime.Now;
-
-        Assert.InRange(now.TimeOfDay, taipeiNow.TimeOfDay, taipeiNow.TimeOfDay.Add(TimeSpan.FromSeconds(1)));
-    }
 }

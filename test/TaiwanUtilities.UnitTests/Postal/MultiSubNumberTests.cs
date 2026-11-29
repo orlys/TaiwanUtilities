@@ -5,7 +5,6 @@ using Xunit;
 /// <summary>
 /// 測試多層附號和鄰號解析
 /// </summary>
-[Collection("DatabaseSingleton")]
 public class MultiSubNumberTests
 {
     [Fact]

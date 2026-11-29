@@ -29,7 +29,29 @@ using TaiwanUtilities.Internals;
 /// </example>
 public class PostalAddressGenerator
 {
-    private readonly Random _random = new Random();
+    private readonly Random _random;
+
+    /// <summary>
+    /// 建立每次執行結果都不同的地址產生器
+    /// </summary>
+    public PostalAddressGenerator()
+        : this(new Random())
+    {
+    }
+
+    /// <summary>
+    /// 建立以固定種子產生地址的產生器，相同種子會產生相同的地址序列
+    /// </summary>
+    /// <param name="seed">亂數種子</param>
+    public PostalAddressGenerator(int seed)
+        : this(new Random(seed))
+    {
+    }
+
+    private PostalAddressGenerator(Random random)
+    {
+        _random = random;
+    }
 
     /// <summary>
     /// 生成指定數量的隨機地址
