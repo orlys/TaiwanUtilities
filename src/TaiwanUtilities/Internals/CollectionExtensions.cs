@@ -10,7 +10,7 @@ using System.Diagnostics.CodeAnalysis;
 [StackTraceHidden]
 internal static class CollectionExtensions
 {
-    public static bool TryPop<T>(this Stack<T> stack, out T value)
+    public static bool TryPop<T>(this Stack<T> stack, [MaybeNullWhen(false)] out T value)
     {
         if (stack is { Count: > 0 })
         {
@@ -23,7 +23,7 @@ internal static class CollectionExtensions
             return false;
         }
     }
-    public static bool TryDequeue<T>(this Queue<T> queue, out T value)
+    public static bool TryDequeue<T>(this Queue<T> queue, [MaybeNullWhen(false)] out T value)
     {
         if (queue is { Count: > 0 })
         {

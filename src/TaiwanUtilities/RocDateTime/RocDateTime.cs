@@ -24,25 +24,98 @@ public readonly partial struct RocDateTime
     }
 
     #region Operations
+    /// <summary>
+    /// 回傳加上指定刻度數後的新值
+    /// </summary>
+    /// <param name="ticks">要加上的刻度數（100 奈秒為一刻度），可為負值</param>
+    /// <returns>計算後的新 <see cref="RocDateTime"/></returns>
     public RocDateTime AddTicks(long ticks) => GetRawValue().AddTicks(ticks);
+    /// <summary>
+    /// 回傳加上指定毫秒數後的新值
+    /// </summary>
+    /// <param name="milliseconds">要加上的毫秒數，可為負值</param>
+    /// <returns>計算後的新 <see cref="RocDateTime"/></returns>
     public RocDateTime AddMilliseconds(double milliseconds) => GetRawValue().AddMilliseconds(milliseconds);
+    /// <summary>
+    /// 回傳加上指定秒數後的新值
+    /// </summary>
+    /// <param name="seconds">要加上的秒數，可為負值</param>
+    /// <returns>計算後的新 <see cref="RocDateTime"/></returns>
     public RocDateTime AddSeconds(double seconds) => GetRawValue().AddSeconds(seconds);
+    /// <summary>
+    /// 回傳加上指定分鐘數後的新值
+    /// </summary>
+    /// <param name="minutes">要加上的分鐘數，可為負值</param>
+    /// <returns>計算後的新 <see cref="RocDateTime"/></returns>
     public RocDateTime AddMinutes(double minutes) => GetRawValue().AddMinutes(minutes);
+    /// <summary>
+    /// 回傳加上指定小時數後的新值
+    /// </summary>
+    /// <param name="hours">要加上的小時數，可為負值</param>
+    /// <returns>計算後的新 <see cref="RocDateTime"/></returns>
     public RocDateTime AddHours(double hours) => GetRawValue().AddHours(hours);
+    /// <summary>
+    /// 回傳加上指定天數後的新值
+    /// </summary>
+    /// <param name="days">要加上的天數，可為負值</param>
+    /// <returns>計算後的新 <see cref="RocDateTime"/></returns>
     public RocDateTime AddDays(double days) => GetRawValue().AddDays(days);
+    /// <summary>
+    /// 回傳加上指定月數後的新值
+    /// </summary>
+    /// <param name="months">要加上的月數，可為負值</param>
+    /// <returns>計算後的新 <see cref="RocDateTime"/></returns>
     public RocDateTime AddMonths(int months) => GetRawValue().AddMonths(months);
+    /// <summary>
+    /// 回傳加上指定年數後的新值
+    /// </summary>
+    /// <param name="years">要加上的年數，可為負值</param>
+    /// <returns>計算後的新 <see cref="RocDateTime"/></returns>
     public RocDateTime AddYears(int years) => GetRawValue().AddYears(years);
+    /// <summary>
+    /// 回傳加上指定時間間隔後的新值
+    /// </summary>
+    /// <param name="span">要加上的時間間隔，可為負值</param>
+    /// <returns>計算後的新 <see cref="RocDateTime"/></returns>
     public RocDateTime Add(TimeSpan span) => GetRawValue().Add(span);
 
     #endregion
 
 
+    /// <summary>
+    /// 轉換為臺北時間（UTC+8）的 <see cref="DateTime"/>
+    /// </summary>
+    /// <returns>對應的西元日期時間</returns>
     public DateTime ToDateTime() => GetRawValue().DateTime;
+    /// <summary>
+    /// 轉換為位移 +08:00 的 <see cref="DateTimeOffset"/>
+    /// </summary>
+    /// <returns>對應的西元日期時間</returns>
     public DateTimeOffset ToDateTimeOffset() => GetRawValue();
+    /// <summary>
+    /// 由 <see cref="DateTime"/> 建立民國日期時間
+    /// </summary>
+    /// <param name="dt">西元日期時間</param>
+    /// <returns>對應的民國日期時間</returns>
     public static RocDateTime From(DateTime dt) => new RocDateTime(dt);
+    /// <summary>
+    /// 由 <see cref="DateTimeOffset"/> 建立民國日期時間
+    /// </summary>
+    /// <param name="dto">西元日期時間</param>
+    /// <returns>對應的民國日期時間</returns>
     public static RocDateTime From(DateTimeOffset dto) => new RocDateTime(dto);
 
+    /// <summary>
+    /// 由 <see cref="DateTime"/> 建立民國日期時間
+    /// </summary>
+    /// <param name="dt">西元日期時間；可為 <see langword="null"/></param>
+    /// <returns>對應的民國日期時間；輸入為 <see langword="null"/> 時回傳 <see langword="null"/></returns>
     public static RocDateTime? From(DateTime? dt) => dt.HasValue ? new RocDateTime(dt.Value) : null;
+    /// <summary>
+    /// 由 <see cref="DateTimeOffset"/> 建立民國日期時間
+    /// </summary>
+    /// <param name="dto">西元日期時間；可為 <see langword="null"/></param>
+    /// <returns>對應的民國日期時間；輸入為 <see langword="null"/> 時回傳 <see langword="null"/></returns>
     public static RocDateTime? From(DateTimeOffset? dto) => dto.HasValue ? new RocDateTime(dto.Value) : null;
 
     #region Properties 
@@ -77,13 +150,34 @@ public readonly partial struct RocDateTime
             return YearConversion.EraToMinguo(GetRawValue().Year);
         }
     }
+    /// <summary>
+    /// 月份（1 至 12）
+    /// </summary>
     public int Month => GetRawValue().Month;
+    /// <summary>
+    /// 日（1 至 31）
+    /// </summary>
     public int Day => GetRawValue().Day;
+    /// <summary>
+    /// 時（0 至 23）
+    /// </summary>
     public int Hour => GetRawValue().Hour;
+    /// <summary>
+    /// 分（0 至 59）
+    /// </summary>
     public int Minute => GetRawValue().Minute;
+    /// <summary>
+    /// 秒（0 至 59）
+    /// </summary>
     public int Second => GetRawValue().Second;
+    /// <summary>
+    /// 毫秒（0 至 999）
+    /// </summary>
     public int Millisecond => GetRawValue().Millisecond;
 
+    /// <summary>
+    /// 以西元紀年計算的刻度數，與 <see cref="DateTimeOffset.Ticks"/> 相同
+    /// </summary>
     public long Ticks => GetRawValue().Ticks;
 
     /// <summary>
@@ -184,7 +278,7 @@ public readonly partial struct RocDateTime
         }
 
 
-        static void ThrowIfOutOfRange(int min, int max, int value, [CallerArgumentExpression(nameof(value))] string paramName = default)
+        static void ThrowIfOutOfRange(int min, int max, int value, [CallerArgumentExpression(nameof(value))] string? paramName = default)
         {
             if (value < min || value > max)
             {
@@ -222,7 +316,7 @@ public readonly partial struct RocDateTime
 
         _value = dt;
 
-        static void ThrowIfOutOfRange(DateTimeOffset min, DateTimeOffset max, DateTimeOffset value, [CallerArgumentExpression(nameof(value))] string paramName = default)
+        static void ThrowIfOutOfRange(DateTimeOffset min, DateTimeOffset max, DateTimeOffset value, [CallerArgumentExpression(nameof(value))] string? paramName = default)
         {
             if (value < min || value > max)
             {

@@ -47,7 +47,7 @@ partial struct RocDateTime
     /// </summary>
     public static TimeProvider TimeProvider => s_timeProvider ??= TimeProvider.System;
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
-    private static volatile TimeProvider s_timeProvider;
+    private static volatile TimeProvider? s_timeProvider;
 
     /// <summary>
     /// 設定預設的格式字串
@@ -66,6 +66,12 @@ partial struct RocDateTime
         s_defaultFormat = format;
     }
 
+    /// <summary>
+    /// 未指定格式時 <see cref="ToString()"/> 使用的格式字串
+    /// </summary>
+    /// <remarks>
+    /// 預設為 <see cref="RocDateTimeFormats.LongGeneral"/>，可用 <see cref="SetDefaultFormat"/> 變更
+    /// </remarks>
     public static string DefaultFormat => s_defaultFormat ??= "G";
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     private static volatile string? s_defaultFormat;
@@ -118,5 +124,8 @@ partial struct RocDateTime
     /// </summary>
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     private const string BEFORE_ERA_SYMBOL = "^";
+    /// <summary>
+    /// 數字格式中表示民國前的前綴符號
+    /// </summary>
     public static string BeforeEraSymbol => BEFORE_ERA_SYMBOL;
 }

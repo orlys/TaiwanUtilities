@@ -34,7 +34,7 @@
 
 ## B. 結構性問題
 
-- [ ] **B1 啟用 nullable 並補齊 XML doc**
+- [x] **B1 啟用 nullable 並補齊 XML doc**
   csproj 加 `<Nullable>enable</Nullable>`，`NoWarn` 移除 `CS8632` 與 `CS1591`，修正 public 簽章的 nullability，補上缺漏的 public 成員文件。
 - [x] **B2 Postal 入口整併與用詞統一**
   `ZipCode` 為唯一查詢入口；`PostalRulesEngine.Find` 改 internal；`PostalAddress.Validate(address)` 改為執行個體方法 `address.ValidateComponents()` 以區別 `ZipCode.ValidateAddress`；`PostalRule.Area` → `District`；`StreetNotFound` → `RoadNotFound`。

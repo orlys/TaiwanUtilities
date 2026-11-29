@@ -16,6 +16,7 @@ partial struct ChineseNumeric : IFormattable
     private static readonly IFormatProvider s_formatProvider = new FormatProvider();
     private static readonly Formatter s_formatter = new Formatter();
 
+    /// <inheritdoc/>
     public override string ToString()
     {
         return ToString(string.Empty, s_formatProvider);
@@ -27,17 +28,23 @@ partial struct ChineseNumeric : IFormattable
     /// <param name="format"> 字串格式，參見 <see cref="ChineseNumericFormats"/>。
     /// </param>
     /// <returns></returns>
-    public string ToString(string format)
+    public string ToString(string? format)
     {
         return ToString(format, s_formatProvider);
     }
 
-    public string ToString(IFormatProvider formatProvider)
+    /// <summary>
+    /// 以預設格式輸出
+    /// </summary>
+    /// <param name="formatProvider">格式提供者；不影響 <see cref="ChineseNumericFormats"/> 的內建格式</param>
+    /// <returns>格式化後的字串</returns>
+    public string ToString(IFormatProvider? formatProvider)
     {
         return ToString(null, formatProvider ?? s_formatProvider);
     }
 
-    public string ToString(string format, IFormatProvider formatProvider)
+    /// <inheritdoc/>
+    public string ToString(string? format, IFormatProvider? formatProvider)
     {
         formatProvider ??= s_formatProvider;
 
@@ -54,7 +61,7 @@ partial struct ChineseNumeric : IFormattable
         {
             _formatter = new Formatter();
         }
-        public object GetFormat(Type formatType)
+        public object? GetFormat(Type? formatType)
         {
             if (formatType == typeof(Formatter))
             {
@@ -68,7 +75,7 @@ partial struct ChineseNumeric : IFormattable
     private class Formatter : ICustomFormatter
     {
 
-        public string Format(string format, object arg, IFormatProvider formatProvider)
+        public string Format(string? format, object? arg, IFormatProvider? formatProvider)
         {
             if (arg is ChineseNumeric cn)
             {
@@ -94,7 +101,7 @@ partial struct ChineseNumeric : IFormattable
                     return formattable.ToString(format, formatProvider);
                 }
 
-                return arg.ToString();
+                return arg?.ToString() ?? string.Empty;
             }
         }
 
@@ -370,7 +377,7 @@ partial struct ChineseNumeric : IFormattable
             }
 
             var input = v;
-            var segments = new Stack<string>();
+            var segments = new Stack<string?>();
             var tiny = 0;
             Scan:
             var floor = (int)Math.Floor(input / 10m);
@@ -542,8 +549,8 @@ partial struct ChineseNumeric : IFormattable
 
         internal string NegativeSign { get; }
         internal IReadOnlyList<string> Digits { get; }
-        internal IReadOnlyList<string> GroupTinyUnits { get; }
-        internal IReadOnlyList<string> GroupUnits { get; }
+        internal IReadOnlyList<string?> GroupTinyUnits { get; }
+        internal IReadOnlyList<string?> GroupUnits { get; }
         public FormatterFlags Mode { get; }
 
         public FormatterProfile(
@@ -559,16 +566,16 @@ partial struct ChineseNumeric : IFormattable
             string seven,
             string eight,
             string nine,
-            string ten,
-            string hundred,
-            string thousand,
-            string tenThousand,
-            string hundredMillion,
-            string trillion,
-            string tenQuadrillion,
-            string hundredQuintillion,
-            string septillion,
-            string tenOctillion)
+            string? ten,
+            string? hundred,
+            string? thousand,
+            string? tenThousand,
+            string? hundredMillion,
+            string? trillion,
+            string? tenQuadrillion,
+            string? hundredQuintillion,
+            string? septillion,
+            string? tenOctillion)
         {
             Mode = mode;
             NegativeSign = negativeSign;
@@ -587,14 +594,14 @@ partial struct ChineseNumeric : IFormattable
             ];
 
             GroupTinyUnits = [
-                null!,
+                null,
                 ten,
                 hundred,
                 thousand
             ];
 
             GroupUnits = [
-                null!,
+                null,
                 tenThousand,
                 hundredMillion,
                 trillion,

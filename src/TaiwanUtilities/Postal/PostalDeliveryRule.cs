@@ -413,6 +413,7 @@ public class PostalDeliveryRule
         return parts.Count > 0 ? string.Join("，", parts) : "無特殊規則";
     }
 
+    /// <inheritdoc/>
     public override string ToString()
     {
         return $"PostalDeliveryRule({GetDescription()})";

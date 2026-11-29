@@ -1,6 +1,7 @@
 ﻿namespace TaiwanUtilities;
 
 using System;
+using System.Diagnostics.CodeAnalysis;
 
 #if NET7_0_OR_GREATER
 using System.Numerics;
@@ -21,7 +22,8 @@ partial struct RocDateTime :
 {
     #region Comparable
 
-    public int CompareTo(object obj)
+    /// <inheritdoc/>
+    public int CompareTo(object? obj)
     {
         return obj switch
         {
@@ -32,12 +34,14 @@ partial struct RocDateTime :
         };
     }
 
+    /// <inheritdoc/>
     public int CompareTo(RocDateTime other)
     {
         return GetRawValue().CompareTo(other.GetRawValue());
     }
 
-    public override bool Equals(object obj)
+    /// <inheritdoc/>
+    public override bool Equals([NotNullWhen(true)] object? obj)
     {
         return obj switch
         {
@@ -48,11 +52,13 @@ partial struct RocDateTime :
         };
     }
 
+    /// <inheritdoc/>
     public override int GetHashCode()
     {
         return HashCode.Combine(GetRawValue());
     }
 
+    /// <inheritdoc/>
     public bool Equals(RocDateTime other)
     {
         return GetRawValue() == other.GetRawValue();
@@ -62,9 +68,21 @@ partial struct RocDateTime :
 
 
 
+    /// <summary>
+    /// 判斷左邊的民國日期時間是否大於右邊
+    /// </summary>
     public static bool operator >(RocDateTime left, RocDateTime right) => left.GetRawValue() > right.GetRawValue();
+    /// <summary>
+    /// 判斷左邊的民國日期時間是否小於右邊
+    /// </summary>
     public static bool operator <(RocDateTime left, RocDateTime right) => left.GetRawValue() < right.GetRawValue();
+    /// <summary>
+    /// 判斷左邊的民國日期時間是否小於或等於右邊
+    /// </summary>
     public static bool operator <=(RocDateTime left, RocDateTime right) => left.GetRawValue() <= right.GetRawValue();
+    /// <summary>
+    /// 判斷左邊的民國日期時間是否大於或等於右邊
+    /// </summary>
     public static bool operator >=(RocDateTime left, RocDateTime right) => left.GetRawValue() >= right.GetRawValue();
 
     //public static bool operator >(RocDateTime left, DateTime right) => left.GetRawValue() > right;
@@ -77,7 +95,13 @@ partial struct RocDateTime :
     //public static bool operator <=(RocDateTime left, DateTimeOffset right) => left.GetRawValue() <= right;
     //public static bool operator >=(RocDateTime left, DateTimeOffset right) => left.GetRawValue() >= right;
 
+    /// <summary>
+    /// 判斷兩個民國日期時間是否相等
+    /// </summary>
     public static bool operator ==(RocDateTime left, RocDateTime right) => left.GetRawValue() == right.GetRawValue();
+    /// <summary>
+    /// 判斷兩個民國日期時間是否不相等
+    /// </summary>
     public static bool operator !=(RocDateTime left, RocDateTime right) => left.GetRawValue() != right.GetRawValue();
 
     //public static bool operator ==(RocDateTime left, DateTime right) => left.GetRawValue() == right;

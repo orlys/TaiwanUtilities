@@ -11,24 +11,36 @@ partial struct RocDateTime : IFormattable
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     private static readonly IFormatProvider s_formatProvider = new FormatProvider();
 
+    /// <inheritdoc/>
     public override string ToString()
     {
         return ToStringCore(null, s_formatProvider);
     }
-    public string ToString(string format)
+    /// <summary>
+    /// 以指定格式輸出
+    /// </summary>
+    /// <param name="format">格式字串，見 <see cref="RocDateTimeFormats"/>；<see langword="null"/> 表示使用 <see cref="DefaultFormat"/></param>
+    /// <returns>格式化後的字串</returns>
+    public string ToString(string? format)
     {
         return ToStringCore(format, s_formatProvider);
     }
-    public string ToString(IFormatProvider formatProvider)
+    /// <summary>
+    /// 以預設格式輸出
+    /// </summary>
+    /// <param name="formatProvider">格式提供者；輸出固定為民國紀年，不受文化設定影響</param>
+    /// <returns>格式化後的字串</returns>
+    public string ToString(IFormatProvider? formatProvider)
     {
         return ToStringCore(null, formatProvider ?? s_formatProvider);
     }
-    public string ToString(string format, IFormatProvider formatProvider)
+    /// <inheritdoc/>
+    public string ToString(string? format, IFormatProvider? formatProvider)
     {
         return ToStringCore(format, formatProvider ?? s_formatProvider);
     }
 
-    private string ToStringCore(string format, IFormatProvider formatProvider)
+    private string ToStringCore(string? format, IFormatProvider formatProvider)
     {
         // 外來 provider（如 CultureInfo）不提供自訂格式器時，改用內建格式器
         var formatter = formatProvider.GetFormat(typeof(ICustomFormatter)) as ICustomFormatter
@@ -39,7 +51,7 @@ partial struct RocDateTime : IFormattable
 
     private partial class FormatProvider : IFormatProvider, ICustomFormatter
     {
-        public string Format(string format, object arg, IFormatProvider fp)
+        public string Format(string? format, object? arg, IFormatProvider? fp)
         {
             return arg switch
             {
@@ -47,7 +59,7 @@ partial struct RocDateTime : IFormattable
                 RocDateTime rdt => FormatCore(format, rdt, fp),
                 IFormattable fmt => fmt.ToString(format, fp),
                 string s => s,
-                var o => o.ToString()
+                var o => o.ToString() ?? string.Empty,
             };
         }
 
@@ -73,7 +85,7 @@ partial struct RocDateTime : IFormattable
 #endif
 
 
-        static string FormatCore(string format, RocDateTime rdt, IFormatProvider fp)
+        static string FormatCore(string? format, RocDateTime rdt, IFormatProvider? fp)
         {
             format ??= DefaultFormat;
 
@@ -156,7 +168,7 @@ partial struct RocDateTime : IFormattable
             };
         }
 
-        object IFormatProvider.GetFormat(Type formatType)
+        object? IFormatProvider.GetFormat(Type? formatType)
         {
             if (typeof(ICustomFormatter) == formatType)
             {

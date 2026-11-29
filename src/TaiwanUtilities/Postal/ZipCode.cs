@@ -73,8 +73,10 @@ public static class ZipCode
 
         // Build key with section (same logic as PostalRulesEngine.Find)
         var road = addr.Road ?? string.Empty;
-        if (!string.IsNullOrEmpty(addr.Section))
-            road = road + PostalRulesEngine.ToChineseSection(addr.Section);
+        if (addr.Section is { Length: > 0 } addressSection)
+        {
+            road = road + PostalRulesEngine.ToChineseSection(addressSection);
+        }
 
         // 複合路名鍵以完整原生鍵優先查詢（未拆解時 RoadKey == road，行為不變）
         PostalRuleSet ruleSet = default;

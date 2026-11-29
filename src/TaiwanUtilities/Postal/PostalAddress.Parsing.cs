@@ -73,7 +73,7 @@ partial class PostalAddress
     {
         hasAddressUnit = false;
 
-        if (string.IsNullOrWhiteSpace(address))
+        if ((address is null) || string.IsNullOrWhiteSpace(address))
         {
             return new PostalAddress { RawAddress = address ?? string.Empty };
         }

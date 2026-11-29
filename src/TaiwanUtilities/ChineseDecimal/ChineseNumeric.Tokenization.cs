@@ -99,9 +99,9 @@ partial struct ChineseNumeric
         }
 
 
-        public Token Previous { get; internal set; }
+        public Token? Previous { get; internal set; }
 
-        public Token Next { get; internal set; }
+        public Token? Next { get; internal set; }
 
         /// <summary>
         /// 判斷是否為未知。
@@ -549,9 +549,9 @@ partial struct ChineseNumeric
             Value = value;
         }
 
-        public Character Next { get; private set; }
+        public Character? Next { get; private set; }
 
-        public Character Previous { get; private set; }
+        public Character? Previous { get; private set; }
 
         public CharacterKind Kind { get; }
         public char[] CandidateList { get; }
@@ -625,7 +625,7 @@ partial struct ChineseNumeric
     }
 
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
-    public static IReadOnlyList<char> CharSet
+    internal static IReadOnlyList<char> CharSet
     {
         get
         {

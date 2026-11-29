@@ -81,7 +81,7 @@ partial struct RocDateTime : ISerializable, IConvertible
             return base.CanConvertTo(context, destinationType);
         }
 
-        public override object? ConvertFrom(ITypeDescriptorContext? context, CultureInfo? culture, object? value)
+        public override object? ConvertFrom(ITypeDescriptorContext? context, CultureInfo? culture, object value)
         {
             return value switch
             {
@@ -129,6 +129,7 @@ partial struct RocDateTime : ISerializable, IConvertible
     {
     }
 
+    /// <inheritdoc/>
     public TypeCode GetTypeCode() => TypeCode.DateTime;
 
     bool IConvertible.ToBoolean(IFormatProvider? provider) => throw InvalidCast(nameof(RocDateTime), nameof(Boolean));

@@ -61,12 +61,14 @@ internal static class GitHubReleaseClient
                 }
             }
 
-            if (string.IsNullOrEmpty(publishedAt) || string.IsNullOrEmpty(downloadUrl))
+            if ((publishedAt is not { Length: > 0 } publishedText) ||
+                (downloadUrl is not { Length: > 0 } downloadText))
             {
+                // 回應缺少發布時間或下載連結
                 return null;
             }
 
-            return (publishedAt, downloadUrl);
+            return (publishedText, downloadText);
         }
         catch (System.Exception ex) when (ex is not System.OutOfMemoryException and not System.StackOverflowException)
         {

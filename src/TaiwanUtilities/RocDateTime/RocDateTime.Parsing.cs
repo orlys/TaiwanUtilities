@@ -36,6 +36,13 @@ partial struct RocDateTime
     private static Regex GetPattern() => s_patternCache.Value;
 #endif
 
+    /// <summary>
+    /// 解析民國日期時間字串
+    /// </summary>
+    /// <param name="s">民國日期時間字串，如 <c>115/11/29</c>、<c>民國115年11月29日</c></param>
+    /// <returns>解析出的值</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="s"/> 為 <see langword="null"/></exception>
+    /// <exception cref="FormatException"><paramref name="s"/> 為空白、格式錯誤或日期不存在</exception>
     public static RocDateTime Parse(string s)
     {
         Guard.ThrowIfNull(s);
@@ -48,7 +55,15 @@ partial struct RocDateTime
         return rocDateTime;
     }
 
-    public static RocDateTime Parse(string s, IFormatProvider formatProvider)
+    /// <summary>
+    /// 解析民國日期時間字串
+    /// </summary>
+    /// <param name="s">民國日期時間字串，如 <c>115/11/29</c>、<c>民國115年11月29日</c></param>
+    /// <param name="formatProvider">未使用，不影響解析結果</param>
+    /// <returns>解析出的值</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="s"/> 為 <see langword="null"/></exception>
+    /// <exception cref="FormatException"><paramref name="s"/> 為空白、格式錯誤或日期不存在</exception>
+    public static RocDateTime Parse(string s, IFormatProvider? formatProvider)
     {
         Guard.ThrowIfNull(s);
         if (string.IsNullOrWhiteSpace(s))
@@ -60,11 +75,24 @@ partial struct RocDateTime
         return rocDateTime;
     }
 
-    public static bool TryParse(string s, out RocDateTime rocDateTime)
+    /// <summary>
+    /// 嘗試解析民國日期時間字串
+    /// </summary>
+    /// <param name="s">民國日期時間字串，如 <c>115/11/29</c>、<c>民國115年11月29日</c></param>
+    /// <param name="rocDateTime">解析出的值；失敗時為預設值</param>
+    /// <returns>解析成功時為 <see langword="true"/></returns>
+    public static bool TryParse([NotNullWhen(true)] string? s, out RocDateTime rocDateTime)
     {
         return ParseCore(s, false, out rocDateTime);
     }
-    public static bool TryParse(string s, IFormatProvider formatProvider, out RocDateTime rocDateTime)
+    /// <summary>
+    /// 嘗試解析民國日期時間字串
+    /// </summary>
+    /// <param name="s">民國日期時間字串，如 <c>115/11/29</c>、<c>民國115年11月29日</c></param>
+    /// <param name="formatProvider">未使用，不影響解析結果</param>
+    /// <param name="rocDateTime">解析出的值；失敗時為預設值</param>
+    /// <returns>解析成功時為 <see langword="true"/></returns>
+    public static bool TryParse([NotNullWhen(true)] string? s, IFormatProvider? formatProvider, out RocDateTime rocDateTime)
     {
         return ParseCore(s, false, out rocDateTime);
     }
@@ -96,10 +124,10 @@ partial struct RocDateTime
     }
 
     private static bool ParseCore(
-        string str,
+        string? str,
         bool throwError,
         out RocDateTime rocDateTime,
-        [CallerArgumentExpression(nameof(str))] string paramName = default)
+        [CallerArgumentExpression(nameof(str))] string? paramName = default)
     {
         return ParseCore(
             str.AsSpan(),
@@ -112,7 +140,7 @@ partial struct RocDateTime
         ReadOnlySpan<char> str,
         bool throwError,
         out RocDateTime rocDateTime,
-        [CallerArgumentExpression(nameof(str))] string paramName = default)
+        [CallerArgumentExpression(nameof(str))] string? paramName = default)
     {
         rocDateTime = default;
 
@@ -197,22 +225,48 @@ partial struct RocDateTime
         }
     }
 
+    /// <summary>
+    /// 解析民國日期時間字串
+    /// </summary>
+    /// <param name="s">民國日期時間字串，如 <c>115/11/29</c>、<c>民國115年11月29日</c></param>
+    /// <returns>解析出的值</returns>
+    /// <exception cref="FormatException"><paramref name="s"/> 為空白、格式錯誤或日期不存在</exception>
     public static RocDateTime Parse(ReadOnlySpan<char> s)
     {
         _ = ParseCore(s, true, out var rocDateTime);
         return rocDateTime;
     }
-    public static RocDateTime Parse(ReadOnlySpan<char> s, IFormatProvider provider)
+    /// <summary>
+    /// 解析民國日期時間字串
+    /// </summary>
+    /// <param name="s">民國日期時間字串，如 <c>115/11/29</c>、<c>民國115年11月29日</c></param>
+    /// <param name="provider">未使用，不影響解析結果</param>
+    /// <returns>解析出的值</returns>
+    /// <exception cref="FormatException"><paramref name="s"/> 為空白、格式錯誤或日期不存在</exception>
+    public static RocDateTime Parse(ReadOnlySpan<char> s, IFormatProvider? provider)
     {
         _ = ParseCore(s, true, out var rocDateTime);
         return rocDateTime;
     }
 
-    public static bool TryParse(ReadOnlySpan<char> s, [MaybeNullWhen(false)] out RocDateTime result)
+    /// <summary>
+    /// 嘗試解析民國日期時間字串
+    /// </summary>
+    /// <param name="s">民國日期時間字串，如 <c>115/11/29</c>、<c>民國115年11月29日</c></param>
+    /// <param name="result">解析出的值；失敗時為預設值</param>
+    /// <returns>解析成功時為 <see langword="true"/></returns>
+    public static bool TryParse(ReadOnlySpan<char> s, out RocDateTime result)
     {
         return ParseCore(s, false, out result);
     }
-    public static bool TryParse(ReadOnlySpan<char> s, IFormatProvider provider, [MaybeNullWhen(false)] out RocDateTime result)
+    /// <summary>
+    /// 嘗試解析民國日期時間字串
+    /// </summary>
+    /// <param name="s">民國日期時間字串，如 <c>115/11/29</c>、<c>民國115年11月29日</c></param>
+    /// <param name="provider">未使用，不影響解析結果</param>
+    /// <param name="result">解析出的值；失敗時為預設值</param>
+    /// <returns>解析成功時為 <see langword="true"/></returns>
+    public static bool TryParse(ReadOnlySpan<char> s, IFormatProvider? provider, out RocDateTime result)
     {
         return ParseCore(s, false, out result);
     }

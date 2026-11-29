@@ -37,8 +37,10 @@ public static class PostalRulesEngine
         }
 
         var road = addr.Road ?? string.Empty;
-        if (!string.IsNullOrEmpty(addr.Section))
-            road = road + ToChineseSection(addr.Section);
+        if (addr.Section is { Length: > 0 } addressSection)
+        {
+            road = road + ToChineseSection(addressSection);
+        }
 
         // 零配置查詢：三層二分搜尋（不串接鍵、不算 hash、不配置字串）
         // 複合路名鍵（如 中正路一段篤行三村）以完整原生鍵查詢，Road/Section/Locality
@@ -105,8 +107,10 @@ public static class PostalRulesEngine
     internal static bool RoadExists(string city, string district, string road, string? section)
     {
         var r = road;
-        if (!string.IsNullOrEmpty(section))
-            r = r + ToChineseSection(section);
+        if (section is { Length: > 0 } sectionText)
+        {
+            r = r + ToChineseSection(sectionText);
+        }
 
         if (PostalLookup.FindGroup(city, district, r) >= 0) return true;
 

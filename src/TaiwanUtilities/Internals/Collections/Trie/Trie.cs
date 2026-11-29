@@ -638,7 +638,10 @@ internal sealed class TrieDictionary<TValue>(IEqualityComparer<char>? comparer =
         return _trie.Contains(key);
     }
 
+    // netstandard2.0／net472 的 IDictionary 沒有 nullable 標註，與 [MaybeNullWhen] 對不上而誤報
+#pragma warning disable CS8767
     public bool TryGetValue(string key, [MaybeNullWhen(false)] out TValue value)
+#pragma warning restore CS8767
     {
         Guard.ThrowIfNullOrEmpty(key);
 

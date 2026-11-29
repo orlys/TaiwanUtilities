@@ -381,14 +381,13 @@ partial struct ChineseNumeric
         {
             if (lastTinyMultiplerCharacter is Character ltm)
             {
-                var prev = ltm.Previous;
-                if (prev.IsUnknown)
+                if (ltm.Previous is { IsUnknown: false } previousMultiplier)
                 {
-                    sumRoot += digit2;
+                    sumRoot += digit2 * previousMultiplier;
                 }
                 else
                 {
-                    sumRoot += digit2 * prev;
+                    sumRoot += digit2;
                 }
 
             }
@@ -401,7 +400,13 @@ partial struct ChineseNumeric
                         if (lastLargeMultiplierToken.Next is { IsZero: true })
                         {
                             // 1000000000
-                            sumRoot += digit2 * lhm.Previous;
+                            if (lhm.Previous is not { } previousLargeMultiplier)
+                            {
+                                // 最小的大數單位沒有前一級；單位表正確時不會發生
+                                throw new InvalidOperationException("Large multiplier has no previous unit.");
+                            }
+
+                            sumRoot += digit2 * previousLargeMultiplier;
                         }
                         else
                         {
@@ -409,7 +414,7 @@ partial struct ChineseNumeric
                             sumRoot += digit2 * (lhm / Character.Ten);
                         }
                     }
-                    else if (lastLargeMultiplierToken.Next is { IsZero: true } nextToken)
+                    else if (lastLargeMultiplierToken?.Next is { IsZero: true } nextToken)
                     {
                         // 找到下個 large multiplier token
                         FindNext:
@@ -529,7 +534,7 @@ partial struct ChineseNumeric
     /// <exception cref="ArgumentNullException" />
     /// <exception cref="ArgumentOutOfRangeException" />
     /// <exception cref="FormatException" />
-    public static ChineseNumeric Parse(string str, IFormatProvider formatProvider)
+    public static ChineseNumeric Parse(string str, IFormatProvider? formatProvider)
     {
         Guard.ThrowIfNull(str);
         _ = ParseCore(str.AsSpan(), out var result, true);
@@ -538,30 +543,69 @@ partial struct ChineseNumeric
 
 
 
-    public static bool TryParse(string str, out ChineseNumeric value)
+    /// <summary>
+    /// 嘗試解析中文數字字串
+    /// </summary>
+    /// <param name="str">中文數字字串</param>
+    /// <param name="value">解析出的數值；失敗時為預設值</param>
+    /// <returns>解析成功時為 <see langword="true"/></returns>
+    public static bool TryParse([NotNullWhen(true)] string? str, out ChineseNumeric value)
     {
         return TryParse(str, null, out value);
     }
-    public static bool TryParse(string str, IFormatProvider formatProvider, out ChineseNumeric value)
+    /// <summary>
+    /// 嘗試解析中文數字字串
+    /// </summary>
+    /// <param name="str">中文數字字串</param>
+    /// <param name="formatProvider">未使用，不影響解析結果</param>
+    /// <param name="value">解析出的數值；失敗時為預設值</param>
+    /// <returns>解析成功時為 <see langword="true"/></returns>
+    public static bool TryParse([NotNullWhen(true)] string? str, IFormatProvider? formatProvider, out ChineseNumeric value)
     {
         return ParseCore(str.AsSpan(), out value, false);
     }
 
+    /// <summary>
+    /// 解析中文數字字串
+    /// </summary>
+    /// <param name="str">中文數字字串</param>
+    /// <returns>解析出的數值</returns>
+    /// <exception cref="FormatException"><paramref name="str"/> 為空白或不是合法的中文數字</exception>
     public static ChineseNumeric Parse(ReadOnlySpan<char> str)
     {
         return Parse(str, null);
     }
-    public static ChineseNumeric Parse(ReadOnlySpan<char> str, IFormatProvider formatProvider)
+    /// <summary>
+    /// 解析中文數字字串
+    /// </summary>
+    /// <param name="str">中文數字字串</param>
+    /// <param name="formatProvider">未使用，不影響解析結果</param>
+    /// <returns>解析出的數值</returns>
+    /// <exception cref="FormatException"><paramref name="str"/> 為空白或不是合法的中文數字</exception>
+    public static ChineseNumeric Parse(ReadOnlySpan<char> str, IFormatProvider? formatProvider)
     {
         _ = ParseCore(str, out var result, true);
         return result;
     }
 
+    /// <summary>
+    /// 嘗試解析中文數字字串
+    /// </summary>
+    /// <param name="str">中文數字字串</param>
+    /// <param name="value">解析出的數值；失敗時為預設值</param>
+    /// <returns>解析成功時為 <see langword="true"/></returns>
     public static bool TryParse(ReadOnlySpan<char> str, out ChineseNumeric value)
     {
         return TryParse(str, null, out value);
     }
-    public static bool TryParse(ReadOnlySpan<char> str, IFormatProvider formatProvider, out ChineseNumeric value)
+    /// <summary>
+    /// 嘗試解析中文數字字串
+    /// </summary>
+    /// <param name="str">中文數字字串</param>
+    /// <param name="formatProvider">未使用，不影響解析結果</param>
+    /// <param name="value">解析出的數值；失敗時為預設值</param>
+    /// <returns>解析成功時為 <see langword="true"/></returns>
+    public static bool TryParse(ReadOnlySpan<char> str, IFormatProvider? formatProvider, out ChineseNumeric value)
     {
         return ParseCore(str, out value, false);
     }

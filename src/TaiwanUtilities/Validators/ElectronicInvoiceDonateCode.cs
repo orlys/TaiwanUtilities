@@ -15,8 +15,8 @@ public static partial class ElectronicInvoiceDonateCode
     /// <summary>
     /// 驗證是否為有效的電子發票捐贈碼
     /// </summary>
-    /// <param name="input"></param>
-    /// <returns></returns>
+    /// <param name="input">3 至 7 碼數字的捐贈碼</param>
+    /// <returns>格式正確時為 <see langword="true"/>；<see langword="null"/> 或空白一律為 <see langword="false"/></returns>
     public static bool Validate(string input) => ValidatorUtils.MatchCore(GetEidCodePattern(), input);
 
 #if NET7_0_OR_GREATER

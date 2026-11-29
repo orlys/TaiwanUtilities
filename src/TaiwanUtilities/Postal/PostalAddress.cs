@@ -176,7 +176,6 @@ public partial class PostalAddress
     /// <summary>
     /// 驗證組件有效性
     /// </summary>
-    /// <param name="address">PostalAddress 物件</param>
     /// <returns>驗證結果</returns>
     /// <example>
     /// <code>

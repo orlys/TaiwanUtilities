@@ -14,8 +14,8 @@ public static partial class CitizenDigitalCertificateNumber
     /// <summary>
     /// 驗證是否為有效的自然人憑證號碼
     /// </summary>
-    /// <param name="input"></param>
-    /// <returns></returns>
+    /// <param name="input">自然人憑證號碼</param>
+    /// <returns>格式正確時為 <see langword="true"/>；<see langword="null"/> 或空白一律為 <see langword="false"/></returns>
     public static bool Validate(string input) => ValidatorUtils.MatchCore(GetCdcNumberPattern(), input);
 
 #if NET7_0_OR_GREATER

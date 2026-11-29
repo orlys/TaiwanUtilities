@@ -15,8 +15,12 @@ public static partial class UnifiedBusinessNumber
     /// <summary>
     /// 驗證是否為有效的營利事業統一編號
     /// </summary>
-    /// <param name="input"></param>
-    /// <returns></returns>
+    /// <remarks>
+    /// 財政部自 2023 年起將檢查邏輯由「可被 10 整除」放寬為「可被 5 整除」以擴充號碼容量；預設採新規則，舊規則核發的號碼同樣能通過
+    /// </remarks>
+    /// <param name="input">8 碼數字的統一編號</param>
+    /// <param name="applyOldRules">為 <see langword="true"/> 時改用舊規則（可被 10 整除），會拒絕只符合新規則的號碼</param>
+    /// <returns>格式與檢查碼皆正確時為 <see langword="true"/>；<see langword="null"/> 或空白一律為 <see langword="false"/></returns>
     public static bool Validate(string input, bool applyOldRules = false)
     {
         return

@@ -7,14 +7,24 @@ using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
 
+/// <summary>
+/// 身分證字號與居留證號（統一證號）驗證器
+/// </summary>
+/// <remarks>
+/// 同時接受國民身分證字號與外來人口統一證號（新式），不只是身分證
+/// </remarks>
 public static partial class NationalIdentificationCardNumber
 {
 
     /// <summary>
     /// 驗證是否為有效的身分證識別碼
     /// </summary>
-    /// <param name="input"></param>
-    /// <returns></returns>
+    /// <remarks>
+    /// 接受國民身分證字號與新式統一證號（外來人口）；英文字母須為大寫
+    /// </remarks>
+    /// <param name="input">10 碼的身分證字號或統一證號</param>
+    /// <param name="applyOldRules">為 <see langword="true"/> 時也接受 2021 年以前核發的舊式統一證號（第二碼為 A 至 D）</param>
+    /// <returns>格式與檢查碼皆正確時為 <see langword="true"/>；<see langword="null"/> 或空白一律為 <see langword="false"/></returns>
     public static bool Validate(string input, bool applyOldRules = false)
     {
         if (ValidatorUtils.MatchCore(GetNationalIdPattern(), input, true))

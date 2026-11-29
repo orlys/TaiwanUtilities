@@ -385,7 +385,7 @@ public static partial class RocHolidayDataSet
     /// <summary>
     /// 從 data.gov.tw 的 dataset metadata API 找到指定年份的 CSV 下載網址
     /// </summary>
-    private static async Task<string> DiscoverGovCsvUrlAsync(int year, CancellationToken ct)
+    private static async Task<string?> DiscoverGovCsvUrlAsync(int year, CancellationToken ct)
     {
         var client = HttpClient;
         var rocYear = year - 1911;
@@ -411,7 +411,7 @@ public static partial class RocHolidayDataSet
             .GetProperty("result")
             .GetProperty("distribution");
 
-        string bestUrl = null;
+        var bestUrl = default(string?);
         var isCorrected = false;
 
         foreach (var dist in distributions.EnumerateArray())
@@ -467,7 +467,7 @@ public static partial class RocHolidayDataSet
     internal static void ParseGovCsv(string content, Dictionary<DateTime, RocHoliday> target)
     {
         using var reader = new StringReader(content);
-        string line;
+        string? line;
         var isFirstLine = true;
 
         while ((line = reader.ReadLine()) != null)
@@ -577,7 +577,7 @@ public static partial class RocHolidayDataSet
     internal static void ParseCsv(string content, Dictionary<DateTime, RocHoliday> target)
     {
         using var reader = new StringReader(content);
-        string line;
+        string? line;
         var isFirstLine = true;
 
         while ((line = reader.ReadLine()) != null)
