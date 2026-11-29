@@ -187,6 +187,16 @@ public sealed class ChineseProfanityFalsePositiveTests
     [InlineData("貧賤夫妻百事哀，他真的很賤", "貧賤夫妻百事哀，他真的**")]
     [InlineData("你去甲賽啦", "你去**啦")]
     [InlineData("大懶較", "大**")]
+    // 由舊的 regex 規則回推補上的詞
+    [InlineData("真他媽的煩", "****煩")]
+    [InlineData("去你媽的", "****")]
+    [InlineData("靠三小啦", "***啦")]
+    [InlineData("哭腰喔", "**喔")]
+    [InlineData("媽了個B", "****")]
+    [InlineData("那個綠茶婊", "那個綠茶*")]
+    [InlineData("男妓", "男*")]
+    [InlineData("你這兔崽仔", "你這***")]
+    [InlineData("藝妓表演很精彩", "藝妓表演很精彩")]
     public void Replace_MixedSentence_MasksExactlyTheProfaneSpan(string text, string expected)
     {
         // Act
