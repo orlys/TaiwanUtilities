@@ -1,0 +1,63 @@
+# Public API 重構計畫（DX / AX）
+
+分支：`refactor`　基準：`main` @ 69027a6，單元測試 1115 個全過。
+
+來源：2026-11-29 由 Codex 與 Claude 以「第一次使用套件的開發者／只看得到簽章與 XML doc 的 agent」角度審查 public API。
+本分支含 breaking change，合併時 `Directory.Build.props` 的 `VersionPrefix` 由 `2.0` 升為 `3.0`。
+
+每項完成後打勾並各自成一個 commit；每項都要有對應測試。
+
+## A. 錯誤結果或非預期例外
+
+- [ ] **A1 `RocDateTime` 搭配 `CultureInfo` 格式化丟 `NullReferenceException`**
+  `ToString("d", CultureInfo.InvariantCulture)`、`string.Format(culture, "{0}", date)` 都會炸（`RocDateTime.Formatting.cs:34`）。
+  做法：provider 不提供自訂格式器時改用內建格式器。
+- [ ] **A2 中文數字／貨幣的格式字串錯了不報錯**
+  `ChineseNumeric.ToString("TW", culture)` 回傳 `"TW"`、`ToString(culture)` 回傳 `"123"`；`ChineseCurrency.ToString("Twd")` 回傳 `"Twd"`；`ChineseCurrency` 摘要寫的 `tw$`／`TW$` 實際不存在。
+  做法：外來 provider 一律改用內建格式器；不認得的格式丟 `FormatException`；修正文件。
+- [ ] **A3 不合法的 JSON 日期悄悄變成民國 1 年 1 月 1 日**
+  做法：`RocDateTime` 的 JSON 轉換器遇到無法解析的字串或非字串 token 時丟 `JsonException`。
+- [ ] **A4 README 手機條碼範例錯誤**（`Validate("2134567")` 實際為 `false`，要有開頭 `/`）。
+- [ ] **A5 例外型別不一致**
+  空字串：`ChineseNumeric`／`ChineseCurrency` 丟 `ArgumentNullException`，`RocDateTime` 丟 `ArgumentException`；`RocDateTime.SetDefaultFormat("")` 的例外參數寫反。
+  做法：三個型別統一為 `null` → `ArgumentNullException`，空白或格式錯誤 → `FormatException`。
+- [ ] **A6 `ZipCodeResult.ZipCode5` 回傳 6 碼**
+  做法：移除 `ZipCode5`，新增 `ZipCode6`（3+3 完整碼，沒有則為 `null`）；修正「3 或 5 碼」的文件。
+- [ ] **A7 民國前年份無法來回轉換**
+  `new RocDateTime(-1, 1, 1).Year` 為 `1`。
+  做法：`Year` 在民國前回傳負值，與建構子參數一致。
+- [ ] **A8 `PostalAddress.Parse` 永遠不會失敗**
+  `Parse("hello world")` 得到 `City = "helloworld"`，`TryParse` 回傳 `true`；`Parse("")` 回傳空物件但 `TryParse("")` 回傳 `false`。
+  做法：`Parse` 與 `TryParse` 共用同一個成功判準；`Parse` 失敗丟 `FormatException`；程式庫內部需要寬鬆切分的地方改用 internal 方法。
+
+## B. 結構性問題
+
+- [ ] **B1 啟用 nullable 並補齊 XML doc**
+  csproj 加 `<Nullable>enable</Nullable>`，`NoWarn` 移除 `CS8632` 與 `CS1591`，修正 public 簽章的 nullability，補上缺漏的 public 成員文件。
+- [ ] **B2 Postal 入口整併與用詞統一**
+  `ZipCode` 為唯一查詢入口；`PostalRulesEngine.Find` 改 internal；`PostalAddress.Validate` 改名 `ValidateComponents` 以區別 `ZipCode.ValidateAddress`；`PostalRule.Area` → `District`；`StreetNotFound` → `RoadNotFound`。
+- [ ] **B3 收回外洩的實作細節**
+  `PostalRule` 的原始 DBF 欄位（`Road1`、`Lane11`、`Lane22`、`Alley11`、`Alley22`、`RoadNo`）改 internal；`EvenOdd` 改列舉；移除 `PostalRulesEngine.GetStats` 與 `PostalDatabaseVersionInfo.BuilderVersion`；`ZipCodeResult` 屬性唯讀、工廠方法 internal、預設型別改 `NotFound`；`PostalAddressGenerator` 評估是否改 internal。
+- [ ] **B4 移除有副作用的隱含轉換**
+  `string` ↔ `PostalAddress`、`RocHoliday` → `bool`；一併移除已標 `[Obsolete]` 的 `RocDateTime.IsHoliday`。
+- [ ] **B5 全域狀態**
+  `RocHolidayDataSet` 改 `static class`；文件標明 `Add`／`Remove`／`Reload`、`SetTimeProvider`、`SetDefaultFormat` 影響整個行程，以及 `EmbeddedMinYear`／`ContainsYear` 用的是西元年。
+- [ ] **B6 命名**
+  `ChineseProfanity.Censor` → `Contains`；`BusinessAdministrationNumber` → `UnifiedBusinessNumber`；`RocDateTime.BeforeEra` → `IsBeforeEra`；`HolidayRole` → `RocHolidayRole`；`ReplacementCharacters` → `ProfanityReplacementCharacters`；`NationalIdentificationCardNumber` 文件註明也接受居留證號，並說明兩個驗證器的 `applyOldRules`。
+- [ ] **B7 `ChineseCurrency` 補齊介面**
+  `IParsable`／`ISpanParsable`（net7+）、JSON 轉換器、`TypeConverter`，與 `ChineseNumeric` 對齊；文件註明 `Parse` 的 provider 參數不影響結果。
+- [ ] **B8 `PostalAddress.ToString()` 回傳地址字串**
+  目前是除錯傾印 `PostalAddress(City=…)`；改為與 `ToAddressString()` 相同，除錯資訊改由 `DebuggerDisplay` 提供。
+- [ ] **B9 net472 的 Lib.Harmony 相依**
+  README 說明它的用途與影響範圍（不改程式）。
+
+## 收尾
+
+- [ ] `VersionPrefix` 升為 `3.0`
+- [ ] README 與 `docs/API.md` 同步、列出 breaking change 清單
+- [ ] 全部目標框架建置通過、單元測試全過
+
+## 不在這次範圍
+
+- `PostalAddress.Lane`／`Alley` 是字串而規則是 `int`：牽涉解析器內部表示，另案處理。
+- 支票模式 `1234.5` 進位成「壹仟貳佰參拾伍元整」而文件寫「角分不計」：需要先確認央行規範是進位還是捨去。
