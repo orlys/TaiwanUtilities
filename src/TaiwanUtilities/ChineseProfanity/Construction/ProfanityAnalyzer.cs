@@ -104,7 +104,7 @@ internal static class ProfanityAnalyzer
 
             // Layer 3: Lexicon classification
             var (category, length) = ProfanityLexicon.Classify(text, i);
-            if (category != WordCategory.None && length > 0 && !TailBelongsToSafeWord(text, i, length))
+            if (category != WordCategory.None && length > 0 && !TailBelongsToSafeWord(text, i, length) && !IsPlainNumber(text, i, length))
             {
                 tokens.Add(new AnalyzedToken
                 {
@@ -137,6 +137,21 @@ internal static class ProfanityAnalyzer
         }
 
         return false;
+    }
+
+    // 「87」是罵人的諧音，但夾在數字裡（1987、0987…）、接在「第」後面或後面接單位（87分、87年）時只是數字
+    private static bool IsPlainNumber(ReadOnlySpan<char> text, int index, int length)
+    {
+        if (!char.IsDigit(text[index]))
+        {
+            return false;
+        }
+
+        var end = index + length;
+        var hasDigitBefore = (index > 0) && (char.IsDigit(text[index - 1]) || (text[index - 1] == '第') || (text[index - 1] == '.'));
+        var hasDigitOrUnitAfter = (end < text.Length) &&
+            (char.IsDigit(text[end]) || ("分年月日號元歲頁度塊萬千百個人次名票％%.公巷弄樓號級期屆".IndexOf(text[end]) >= 0));
+        return hasDigitBefore || hasDigitOrUnitAfter;
     }
 
     private static List<(int index, int length)> ApplyPatterns(List<AnalyzedToken> tokens, ReadOnlySpan<char> originalText)

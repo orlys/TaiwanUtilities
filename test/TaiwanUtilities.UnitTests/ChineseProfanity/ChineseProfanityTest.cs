@@ -236,6 +236,7 @@ public class ChineseProfanityTest
     [InlineData("智障")]
     [InlineData("白痴")]
     [InlineData("廢物")]
+    [InlineData("垃圾")]
     [InlineData("畜生")]
     [InlineData("混帳")]
     [InlineData("混蛋")]
