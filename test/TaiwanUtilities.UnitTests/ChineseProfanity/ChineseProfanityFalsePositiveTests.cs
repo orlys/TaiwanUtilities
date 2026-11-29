@@ -162,4 +162,25 @@ public sealed class ChineseProfanityFalsePositiveTests
         // Assert
         Assert.True(contains);
     }
+
+    [Theory]
+    [InlineData("幹你娘", "***")]
+    [InlineData("操你他媽的", "*****")]
+    [InlineData("你他媽的閉嘴", "****閉嘴")]
+    [InlineData("干你老師", "****")]
+    [InlineData("你這個87.", "你這個**.")]
+    [InlineData("你這個８７。", "你這個**。")]
+    [InlineData("成績3.87分", "成績3.87分")]
+    [InlineData("真的幹又輸了", "真的*又輸了")]
+    [InlineData("你在幹嘛啦幹", "你在幹嘛啦*")]
+    [InlineData("路口交通很亂，靠北", "路口交通很亂，**")]
+    [InlineData("垃圾車來了你這垃圾", "垃圾車來了你這**")]
+    public void Replace_MixedSentence_MasksExactlyTheProfaneSpan(string text, string expected)
+    {
+        // Act
+        var masked = ChineseProfanity.Replace(text, '*');
+
+        // Assert
+        Assert.Equal(expected, masked);
+    }
 }

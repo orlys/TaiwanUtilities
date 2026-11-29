@@ -148,10 +148,14 @@ internal static class ProfanityAnalyzer
         }
 
         var end = index + length;
-        var hasDigitBefore = (index > 0) && (char.IsDigit(text[index - 1]) || (text[index - 1] == '第') || (text[index - 1] == '.'));
+        var hasDigitBefore = (index > 0) && (char.IsDigit(text[index - 1]) || (text[index - 1] == '第'));
+
+        // 小數點要兩邊都是數字才算（3.87、87.5）；「你這個87.」的句號不算
+        var isAfterDecimalPoint = (index > 1) && (text[index - 1] == '.') && char.IsDigit(text[index - 2]);
+        var isBeforeDecimalPoint = ((end + 1) < text.Length) && (text[end] == '.') && char.IsDigit(text[end + 1]);
         var hasDigitOrUnitAfter = (end < text.Length) &&
-            (char.IsDigit(text[end]) || ("分年月日號元歲頁度塊萬千百個人次名票％%.公巷弄樓號級期屆".IndexOf(text[end]) >= 0));
-        return hasDigitBefore || hasDigitOrUnitAfter;
+            (char.IsDigit(text[end]) || ("分年月日號元歲頁度塊萬千百個人次名票％%公巷弄樓號級期屆".IndexOf(text[end]) >= 0));
+        return hasDigitBefore || isAfterDecimalPoint || isBeforeDecimalPoint || hasDigitOrUnitAfter;
     }
 
     private static List<(int index, int length)> ApplyPatterns(List<AnalyzedToken> tokens, ReadOnlySpan<char> originalText)
