@@ -531,6 +531,7 @@ partial struct ChineseNumeric
     /// <exception cref="FormatException" />
     public static ChineseNumeric Parse(string str, IFormatProvider formatProvider)
     {
+        Guard.ThrowIfNull(str);
         _ = ParseCore(str.AsSpan(), out var result, true);
         return result;
     }

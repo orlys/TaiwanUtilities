@@ -55,7 +55,7 @@ partial struct RocDateTime
     {
         if (string.IsNullOrWhiteSpace(format))
         {
-            throw new ArgumentNullException("Format cannot be null or whitespace.", nameof(format));
+            throw new ArgumentException("Format cannot be null or whitespace.", nameof(format));
         }
         s_defaultFormat = format;
     }

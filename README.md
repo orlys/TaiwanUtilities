@@ -172,7 +172,7 @@ bool isBan = BusinessAdministrationNumber.Validate("12345675"); // true
 bool isCdc = CitizenDigitalCertificateNumber.Validate("AB12345678901234"); // true
 
 // 電子發票手機條碼
-bool isBarcode = ElectronicInvoiceMobileBarCode.Validate("2134567"); // true
+bool isBarcode = ElectronicInvoiceMobileBarCode.Validate("/2134567"); // true
 
 // 電子發票捐贈碼
 bool isDonateCode = ElectronicInvoiceDonateCode.Validate("2134567"); // true

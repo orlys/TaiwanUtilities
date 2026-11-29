@@ -48,7 +48,7 @@ partial struct ChineseNumeric
             {
                 if (throwError)
                 {
-                    throw new ArgumentNullException(nameof(str));
+                    throw new FormatException("Input string is empty or whitespace.");
                 }
                 else
                 {

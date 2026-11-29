@@ -10,8 +10,8 @@ using System.Text;
 /// 表示中文貨幣金額的值型別，支援解析與格式化中文貨幣表示法。
 /// <list type="bullet">
 ///   <item><term>Parse</term><description>解析含「元」的中文貨幣字串（如「壹佰貳拾參元壹角整」）</description></item>
-///   <item><term>ToString()</term><description>一般貨幣格式（tw$），自動偵測精度</description></item>
-///   <item><term>ToString("TW$")</term><description>支票模式，遵循中央銀行規範，角分不計</description></item>
+///   <item><term>ToString()</term><description>一般貨幣格式（twd），自動偵測精度</description></item>
+///   <item><term>ToString("TWD")</term><description>支票模式，遵循中央銀行規範，角分不計</description></item>
 /// </list>
 /// </summary>
 [DebuggerDisplay("{ToString(),nc}")]
@@ -42,6 +42,7 @@ public readonly struct ChineseCurrency :
     /// <exception cref="FormatException" />
     public static ChineseCurrency Parse(string str)
     {
+        Guard.ThrowIfNull(str);
         if (ParseCore(str.AsSpan(), out var result, throwError: true))
         {
             return result;
@@ -224,7 +225,7 @@ public readonly struct ChineseCurrency :
     private static readonly string[] s_currencySubUnits = ["角", "分", "厘", "毫", "絲", "忽", "微", "纖", "沙", "塵"];
 
     /// <summary>
-    /// 以一般貨幣格式（tw$）輸出。
+    /// 以一般貨幣格式（twd）輸出。
     /// </summary>
     public override string ToString()
     {
@@ -249,6 +250,9 @@ public readonly struct ChineseCurrency :
         {
             ChineseCurrencyFormats.Check => FormatCurrency(_value, checkMode: true),
             ChineseCurrencyFormats.Dollar or null or "" => FormatCurrency(_value, checkMode: false),
+            // twd/TWD 只差大小寫，寫成 Twd 會被 decimal 當成字面格式原樣輸出，明確擋下
+            _ when string.Equals(format, ChineseCurrencyFormats.Dollar, StringComparison.OrdinalIgnoreCase)
+                => throw new FormatException($"Unknown format '{format}'. Use '{ChineseCurrencyFormats.Dollar}' or '{ChineseCurrencyFormats.Check}' (case-sensitive)."),
             _ => _value.ToString(format, formatProvider),
         };
     }

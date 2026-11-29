@@ -14,6 +14,7 @@ partial struct ChineseNumeric : IFormattable
 {
 
     private static readonly IFormatProvider s_formatProvider = new FormatProvider();
+    private static readonly Formatter s_formatter = new Formatter();
 
     public override string ToString()
     {
@@ -40,12 +41,9 @@ partial struct ChineseNumeric : IFormattable
     {
         formatProvider ??= s_formatProvider;
 
-        if (formatProvider.GetFormat(typeof(Formatter)) is Formatter formatter)
-        {
-            return formatter.Format(format, this, formatProvider);
-        }
-
-        return GetRawValue().ToString(format, formatProvider);
+        // 外來 provider（如 CultureInfo）也要認得 TW/tw/CN/cn/FW/HW，否則會被 decimal 當成字面格式原樣輸出
+        var formatter = formatProvider.GetFormat(typeof(Formatter)) as Formatter ?? s_formatter;
+        return formatter.Format(format, this, formatProvider);
     }
 
     private class FormatProvider : IFormatProvider
@@ -82,7 +80,11 @@ partial struct ChineseNumeric : IFormattable
                     ChineseNumericFormats.SimplifiedLowercase or "zh-cn" => Format(cn, FormatterProfile.SimplifiedLowercase),
                     ChineseNumericFormats.FullWidth or "fw" => Format(cn, FormatterProfile.FullwidthWestern),
                     ChineseNumericFormats.HalfWidth or "hw" => Format(cn, FormatterProfile.HalfwidthWestern),
-                    _ => cn.ToString(format, CultureInfo.CurrentCulture),
+                    // 格式只差大小寫（如 Tw、Hw）幾乎一定是筆誤，明確擋下而不是原樣輸出
+                    { Length: 2 } when format.ToUpperInvariant() is "TW" or "CN" or "FW" or "HW"
+                        => throw new FormatException($"Unknown format '{format}'. See {nameof(ChineseNumericFormats)} (case-sensitive)."),
+                    // 其餘視為 decimal 的標準／自訂數值格式
+                    _ => cn.GetRawValue().ToString(format, formatProvider is FormatProvider ? CultureInfo.CurrentCulture : formatProvider),
                 };
             }
             else

@@ -38,14 +38,24 @@ partial struct RocDateTime
 
     public static RocDateTime Parse(string s)
     {
-        Guard.ThrowIfNullOrWhiteSpace(s);
+        Guard.ThrowIfNull(s);
+        if (string.IsNullOrWhiteSpace(s))
+        {
+            // 空白字串屬於格式錯誤，與 ChineseNumeric／ChineseCurrency 一致
+            throw new FormatException("Input string is empty or whitespace.");
+        }
         _ = ParseCore(s, true, out var rocDateTime);
         return rocDateTime;
     }
 
     public static RocDateTime Parse(string s, IFormatProvider formatProvider)
     {
-        Guard.ThrowIfNullOrWhiteSpace(s);
+        Guard.ThrowIfNull(s);
+        if (string.IsNullOrWhiteSpace(s))
+        {
+            // 空白字串屬於格式錯誤，與 ChineseNumeric／ChineseCurrency 一致
+            throw new FormatException("Input string is empty or whitespace.");
+        }
         _ = ParseCore(s, true, out var rocDateTime);
         return rocDateTime;
     }

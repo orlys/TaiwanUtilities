@@ -30,8 +30,10 @@ partial struct RocDateTime : IFormattable
 
     private string ToStringCore(string format, IFormatProvider formatProvider)
     {
-        var str = (ICustomFormatter)formatProvider.GetFormat(typeof(ICustomFormatter));
-        return str.Format(format, this, formatProvider);
+        // 外來 provider（如 CultureInfo）不提供自訂格式器時，改用內建格式器
+        var formatter = formatProvider.GetFormat(typeof(ICustomFormatter)) as ICustomFormatter
+            ?? (ICustomFormatter)s_formatProvider;
+        return formatter.Format(format, this, formatProvider);
     }
 
 

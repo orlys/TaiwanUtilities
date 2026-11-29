@@ -5,20 +5,22 @@
 來源：2026-11-29 由 Codex 與 Claude 以「第一次使用套件的開發者／只看得到簽章與 XML doc 的 agent」角度審查 public API。
 本分支含 breaking change，合併時 `Directory.Build.props` 的 `VersionPrefix` 由 `2.0` 升為 `3.0`。
 
-每項完成後打勾並各自成一個 commit；每項都要有對應測試。
+每項完成後打勾並提交（互相牽連的項目可合併成一個 commit）；每項都要有對應測試。
+
+程式碼規範依 `D:/source/dotnet-project/rules`（`AGENTS.md` 與 `rules/`），套用在本分支新寫與改到的程式碼。
 
 ## A. 錯誤結果或非預期例外
 
-- [ ] **A1 `RocDateTime` 搭配 `CultureInfo` 格式化丟 `NullReferenceException`**
+- [x] **A1 `RocDateTime` 搭配 `CultureInfo` 格式化丟 `NullReferenceException`**
   `ToString("d", CultureInfo.InvariantCulture)`、`string.Format(culture, "{0}", date)` 都會炸（`RocDateTime.Formatting.cs:34`）。
   做法：provider 不提供自訂格式器時改用內建格式器。
-- [ ] **A2 中文數字／貨幣的格式字串錯了不報錯**
+- [x] **A2 中文數字／貨幣的格式字串錯了不報錯**
   `ChineseNumeric.ToString("TW", culture)` 回傳 `"TW"`、`ToString(culture)` 回傳 `"123"`；`ChineseCurrency.ToString("Twd")` 回傳 `"Twd"`；`ChineseCurrency` 摘要寫的 `tw$`／`TW$` 實際不存在。
   做法：外來 provider 一律改用內建格式器；不認得的格式丟 `FormatException`；修正文件。
-- [ ] **A3 不合法的 JSON 日期悄悄變成民國 1 年 1 月 1 日**
+- [x] **A3 不合法的 JSON 日期悄悄變成民國 1 年 1 月 1 日**
   做法：`RocDateTime` 的 JSON 轉換器遇到無法解析的字串或非字串 token 時丟 `JsonException`。
-- [ ] **A4 README 手機條碼範例錯誤**（`Validate("2134567")` 實際為 `false`，要有開頭 `/`）。
-- [ ] **A5 例外型別不一致**
+- [x] **A4 README 手機條碼範例錯誤**（`Validate("2134567")` 實際為 `false`，要有開頭 `/`）。
+- [x] **A5 例外型別不一致**
   空字串：`ChineseNumeric`／`ChineseCurrency` 丟 `ArgumentNullException`，`RocDateTime` 丟 `ArgumentException`；`RocDateTime.SetDefaultFormat("")` 的例外參數寫反。
   做法：三個型別統一為 `null` → `ArgumentNullException`，空白或格式錯誤 → `FormatException`。
 - [ ] **A6 `ZipCodeResult.ZipCode5` 回傳 6 碼**

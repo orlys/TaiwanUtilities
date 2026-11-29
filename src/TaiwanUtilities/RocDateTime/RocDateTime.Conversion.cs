@@ -42,7 +42,8 @@ partial struct RocDateTime : ISerializable, IConvertible
                 }
             }
 
-            return default;
+            // 不可回傳 default：default 會被解讀為民國元年，錯誤資料會被當成有效日期
+            throw new JsonException($"The JSON value could not be converted to {nameof(RocDateTime)}.");
         }
     }
 
