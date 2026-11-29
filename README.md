@@ -194,7 +194,7 @@ using TaiwanUtilities;
 bool hit = ChineseProfanity.Contains("幹你娘都是說說的而已"); // true
 
 // 規避變體同樣攔截（簡體、穿插分隔符）
-bool hit2 = ChineseProfanity.Contains("干你娘");    // true（干→幹 正規化）
+bool hit2 = ChineseProfanity.Contains("干你娘");    // true（「干你娘」等規避寫法）
 bool hit3 = ChineseProfanity.Contains("幹.你.娘"); // true（跳過分隔符）
 
 // 取代（遮罩涵蓋分隔符，其餘文字保留）

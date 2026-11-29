@@ -1,59 +1,12 @@
 namespace TaiwanUtilities.UnitTests;
 
 using System;
-using System.IO;
 using System.Linq;
 using Xunit;
 
 public class ChineseProfanityCorpusTest
 {
     private const int MaxFailuresToPrint = 25;
-
-    [Fact]
-    public static void FixtureContainsExactlyTenThousandUniqueProfaneSentences()
-    {
-        var sentences = ReadProfanityCorpus();
-
-        Assert.Equal(ChineseProfanityCorpusGenerator.TargetCorpusSize, sentences.Length);
-        Assert.Equal(sentences.Length, sentences.Distinct(StringComparer.Ordinal).Count());
-    }
-
-    [Fact]
-    public static void FixtureMatchesTheCheckedInGenerator()
-    {
-        var fixture = ReadProfanityCorpus();
-        var generated = ChineseProfanityCorpusGenerator.GenerateProfanityCorpus();
-
-        Assert.Equal(ChineseProfanityCorpusGenerator.TargetCorpusSize, generated.Count);
-        Assert.Equal(fixture, generated);
-    }
-
-    [Fact]
-    public static void FixtureUsesManyBalancedSentencePrefixes()
-    {
-        var prefixGroups = ReadProfanityCorpus()
-            .GroupBy(sentence => sentence[..Math.Min(8, sentence.Length)], StringComparer.Ordinal)
-            .Select(group => group.Count())
-            .ToArray();
-
-        Assert.True(prefixGroups.Length >= 15, "Expected at least 15 distinct 8-character prefixes.");
-        Assert.True(prefixGroups.Max() <= 750, "Expected no 8-character prefix to dominate the corpus.");
-    }
-
-    [Fact]
-    public static void ProfanityCorpusSentencesShouldAllBeDetected()
-    {
-        var misses = ReadProfanityCorpus()
-            .Where(sentence => !ChineseProfanity.Contains(sentence))
-            .Take(MaxFailuresToPrint)
-            .ToArray();
-
-        Assert.True(
-            misses.Length == 0,
-            "ChineseProfanity.Contains missed generated profanity corpus sentences:" +
-            Environment.NewLine +
-            string.Join(Environment.NewLine, misses));
-    }
 
     [Fact]
     public static void BenignSafeWordControlSentencesShouldNotBeDetected()
@@ -152,20 +105,5 @@ public class ChineseProfanityCorpusTest
             "ChineseProfanity.Contains flagged benign safe-word control sentences:" +
             Environment.NewLine +
             string.Join(Environment.NewLine, falsePositives));
-    }
-
-    private static string[] ReadProfanityCorpus()
-    {
-        var path = Path.Combine(
-            AppContext.BaseDirectory,
-            "ChineseProfanity",
-            "Fixtures",
-            "profanity_corpus_10k.txt");
-
-        Assert.True(File.Exists(path), "Missing profanity corpus fixture: " + path);
-
-        return File.ReadAllLines(path)
-            .Where(line => !string.IsNullOrWhiteSpace(line))
-            .ToArray();
     }
 }

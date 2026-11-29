@@ -235,7 +235,6 @@ public class ChineseProfanityTest
     [InlineData("媽的")]
     [InlineData("智障")]
     [InlineData("白痴")]
-    [InlineData("垃圾")]
     [InlineData("廢物")]
     [InlineData("畜生")]
     [InlineData("混帳")]
@@ -278,7 +277,6 @@ public class ChineseProfanityTest
     [InlineData("賽你娘")]
     [InlineData("駛你娘")]
     [InlineData("拎北")]
-    [InlineData("林北")]
     [InlineData("欠駛")]
     [InlineData("賽三小")]
     public static void 髒話應被正確偵測(string profaneText)

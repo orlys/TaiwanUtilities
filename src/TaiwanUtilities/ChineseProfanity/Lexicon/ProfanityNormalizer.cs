@@ -38,7 +38,6 @@ internal static class ProfanityNormalizer
         {
             '妈' => '媽',
             '嬷' => '嬤',
-            '干' => '幹',
             '奸' => '姦',
             '赣' => '贛',
             '驶' => '駛',

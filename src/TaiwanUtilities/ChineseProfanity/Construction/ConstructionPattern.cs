@@ -18,6 +18,14 @@ internal abstract class ConstructionPattern
         return !token.IsSafe && (token.Category & category) != 0;
     }
 
+    // 「X的」「死X」這兩種句型只對母親成立（媽的、你娘勒、死老母）；
+    // 其他親屬詞接「的」是一般的所有格（老師的話、我爸的車）
+    protected static bool IsMaternal(ProfanityAnalyzer.AnalyzedToken token, ReadOnlySpan<char> text)
+    {
+        var word = text.Slice(token.Index, token.Length);
+        return word.SequenceEqual("媽".AsSpan()) || word.SequenceEqual("娘".AsSpan()) || word.SequenceEqual("老母".AsSpan());
+    }
+
     internal static bool IsBoundary(ReadOnlySpan<char> text, int index)
     {
         if (index < 0 || index >= text.Length)
@@ -37,15 +45,6 @@ internal abstract class ConstructionPattern
                (ch >= ':' && ch <= '@') ||
                (ch >= '[' && ch <= '`') ||
                (ch >= '{' && ch <= '~');
-    }
-
-    /// <summary>
-    /// Check if two consecutive tokens are close enough in the original text.
-    /// </summary>
-    protected static bool IsAdjacent(ProfanityAnalyzer.AnalyzedToken prev, ProfanityAnalyzer.AnalyzedToken next)
-    {
-        var prevEnd = prev.Index + prev.Length;
-        return next.Index - prevEnd <= MAX_TOKEN_GAP;
     }
 
     /// <summary>
@@ -102,7 +101,7 @@ internal sealed class VerbKinshipPattern : ConstructionPattern
         i++;
 
         // optional: [PejorativePrefix]? (死、破) e.g. 幹死你娘
-        if (i < tokens.Count && HasCategory(tokens[i], WordCategory.PejorativePrefix) && IsAdjacent(prevToken, tokens[i]))
+        if (i < tokens.Count && HasCategory(tokens[i], WordCategory.PejorativePrefix) && IsStrictlyAdjacent(prevToken, tokens[i], originalText))
         {
             endPos = tokens[i].Index + tokens[i].Length;
             prevToken = tokens[i];
@@ -113,7 +112,7 @@ internal sealed class VerbKinshipPattern : ConstructionPattern
         var hasPronoun = false;
         for (var p = 0; p < 2 && i < tokens.Count; p++)
         {
-            if (HasCategory(tokens[i], WordCategory.Pronoun) && IsAdjacent(prevToken, tokens[i]))
+            if (HasCategory(tokens[i], WordCategory.Pronoun) && IsStrictlyAdjacent(prevToken, tokens[i], originalText))
             {
                 hasPronoun = true;
                 endPos = tokens[i].Index + tokens[i].Length;
@@ -128,7 +127,7 @@ internal sealed class VerbKinshipPattern : ConstructionPattern
 
         // optional: [Kinship] (but at least one of Pronoun/Kinship must be present)
         var hasKinship = false;
-        if (i < tokens.Count && HasCategory(tokens[i], WordCategory.Kinship) && IsAdjacent(prevToken, tokens[i]))
+        if (i < tokens.Count && HasCategory(tokens[i], WordCategory.Kinship) && IsStrictlyAdjacent(prevToken, tokens[i], originalText))
         {
             hasKinship = true;
             endPos = tokens[i].Index + tokens[i].Length;
@@ -160,16 +159,18 @@ internal sealed class ExclamatoryPattern : ConstructionPattern
         var startPos = tokens[i].Index;
         var endPos = startPos;
         ProfanityAnalyzer.AnalyzedToken prevToken;
+        var hasPronoun = false;
 
         // optional: [Pronoun]
         if (HasCategory(tokens[i], WordCategory.Pronoun))
         {
+            hasPronoun = true;
             endPos = tokens[i].Index + tokens[i].Length;
             prevToken = tokens[i];
             i++;
 
             // required: [Kinship] — must be adjacent to pronoun
-            if (i >= tokens.Count || !HasCategory(tokens[i], WordCategory.Kinship) || !IsAdjacent(prevToken, tokens[i]))
+            if (i >= tokens.Count || !HasCategory(tokens[i], WordCategory.Kinship) || !IsStrictlyAdjacent(prevToken, tokens[i], originalText))
             {
                 return null;
             }
@@ -183,6 +184,14 @@ internal sealed class ExclamatoryPattern : ConstructionPattern
             return null;
         }
 
+        // 「馬」是「媽」的規避寫法，只在前面有代詞時成立（他馬的），「小馬的玩具」不算
+        var isMaternal = IsMaternal(tokens[i], originalText) ||
+            (hasPronoun && originalText.Slice(tokens[i].Index, tokens[i].Length).SequenceEqual("馬".AsSpan()));
+        if (!isMaternal)
+        {
+            return null;
+        }
+
         endPos = tokens[i].Index + tokens[i].Length;
         prevToken = tokens[i];
         i++;
@@ -191,6 +200,13 @@ internal sealed class ExclamatoryPattern : ConstructionPattern
         // This prevents "馬桶的" from matching as [Kinship(馬)][Particle(的)]
         if (i >= tokens.Count || !HasCategory(tokens[i], WordCategory.Particle) ||
             !IsStrictlyAdjacent(prevToken, tokens[i], originalText))
+        {
+            return null;
+        }
+
+        // 沒有代詞的「媽啊」是驚嘆，不是罵人
+        var isPlainInterjection = !hasPronoun && originalText.Slice(tokens[i].Index, tokens[i].Length).SequenceEqual("啊".AsSpan());
+        if (isPlainInterjection)
         {
             return null;
         }
@@ -222,7 +238,7 @@ internal sealed class PrefixedSlurPattern : ConstructionPattern
         i++;
 
         // additional optional prefixes
-        while (i < tokens.Count && HasCategory(tokens[i], WordCategory.PejorativePrefix) && IsAdjacent(prevToken, tokens[i]))
+        while (i < tokens.Count && HasCategory(tokens[i], WordCategory.PejorativePrefix) && IsStrictlyAdjacent(prevToken, tokens[i], originalText))
         {
             endPos = tokens[i].Index + tokens[i].Length;
             prevToken = tokens[i];
@@ -230,14 +246,14 @@ internal sealed class PrefixedSlurPattern : ConstructionPattern
         }
 
         // required: [Slur] or [BodyPart] or [Kinship]
-        if (i >= tokens.Count || !IsAdjacent(prevToken, tokens[i]))
+        if (i >= tokens.Count || !IsStrictlyAdjacent(prevToken, tokens[i], originalText))
         {
             return null;
         }
 
         if (HasCategory(tokens[i], WordCategory.Slur) ||
             HasCategory(tokens[i], WordCategory.BodyPart) ||
-            HasCategory(tokens[i], WordCategory.Kinship))
+            (HasCategory(tokens[i], WordCategory.Kinship) && IsMaternal(tokens[i], originalText)))
         {
             endPos = tokens[i].Index + tokens[i].Length;
             return (startPos, endPos - startPos);
@@ -293,7 +309,7 @@ internal sealed class BodyPartPattern : ConstructionPattern
         {
             var prevToken = tokens[i];
             i++;
-            if (i >= tokens.Count || !IsAdjacent(prevToken, tokens[i]))
+            if (i >= tokens.Count || !IsStrictlyAdjacent(prevToken, tokens[i], originalText))
             {
                 return null;
             }

@@ -99,6 +99,7 @@ if (ZipCode.Find(text) is ZipCodeFoundResult found)
 | `PostalAddress.Parse("hello world")` | 回傳 `City = "helloworld"` 的物件 | 丟 `FormatException`；`TryParse` 回傳 `false` |
 | `PostalAddress.Parse("")` | 回傳空物件 | 丟 `FormatException` |
 | `address.ToString()`、`$"{address}"` | 除錯傾印 `PostalAddress(City=…)` | 地址字串，與 `ToAddressString()` 相同 |
+| `ChineseProfanity.Contains` 遇到日常語句（老師的話、USB、1987年、一隻鳥、士林北投、路口交通） | 回傳 `true` | 回傳 `false`；詞庫與句型規則收緊，明細見 `PROFANITY_FALSE_POSITIVE_REVIEW.md`。罵人的話與成人內容仍在偵測範圍內 |
 
 ## 型別改變
 

@@ -1,0 +1,139 @@
+namespace TaiwanUtilities.UnitTests;
+
+using TaiwanUtilities;
+
+using Xunit;
+
+// 與詞庫無關的日常語句：這些都不是髒話，不得命中（docs/PROFANITY_FALSE_POSITIVE_REVIEW.md）
+[Trait("Category", "Unit")]
+public sealed class ChineseProfanityFalsePositiveTests
+{
+    [Theory]
+    // A 親屬詞的所有格
+    [InlineData("老師的話要聽")]
+    [InlineData("奶奶的手很溫暖")]
+    [InlineData("阿公的田")]
+    [InlineData("全家的照片")]
+    [InlineData("我爸的車")]
+    [InlineData("我妹的同學")]
+    [InlineData("小馬的玩具")]
+    [InlineData("我的媽啊")]
+    // B 動詞與代詞之間隔著一般文字
+    [InlineData("賽後他表示很滿意")]
+    [InlineData("季後賽他打得很好")]
+    [InlineData("大賽你參加嗎")]
+    [InlineData("花草和你")]
+    [InlineData("這不干你的事")]
+    // C 程度補語
+    [InlineData("氣死我媽了")]
+    [InlineData("累死老師了")]
+    [InlineData("笑死我姐")]
+    [InlineData("打破老師的杯子")]
+    // D 單一身體詞
+    [InlineData("一隻鳥飛過")]
+    [InlineData("日本鳥居")]
+    [InlineData("菜鳥工程師")]
+    [InlineData("被逼著加班")]
+    [InlineData("咄咄逼人")]
+    [InlineData("逼不得已")]
+    [InlineData("鮑魚很好吃")]
+    [InlineData("屌爆了")]
+    // E 字母 B
+    [InlineData("USB隨身碟")]
+    [InlineData("Bob is here")]
+    [InlineData("abc")]
+    [InlineData("B型血")]
+    [InlineData("Plan B")]
+    [InlineData("維他命B群")]
+    // F 87
+    [InlineData("1987年出生")]
+    [InlineData("考了87分")]
+    [InlineData("0987654321")]
+    // G 複合詞撞字
+    [InlineData("路口交通管制")]
+    [InlineData("異性交往")]
+    [InlineData("藝術性交流")]
+    [InlineData("堅強上進")]
+    [InlineData("勉強上班")]
+    [InlineData("過去死亡人數")]
+    [InlineData("免去死刑")]
+    [InlineData("鄉下幹部")]
+    [InlineData("向外射擊")]
+    [InlineData("自慰勞軍")]
+    [InlineData("賣身契")]
+    // H 地名與常用語
+    [InlineData("士林北投")]
+    [InlineData("雲林北港朝天宮")]
+    [InlineData("林爸爸來接小孩")]
+    [InlineData("靠北側車道")]
+    [InlineData("要靠爸媽養")]
+    [InlineData("靠腰部力量")]
+    // I 貶義詞撞字
+    [InlineData("張家三小姐")]
+    [InlineData("心智障礙")]
+    [InlineData("低能見度")]
+    [InlineData("電腦包")]
+    [InlineData("破格錄取")]
+    [InlineData("啟智學校")]
+    [InlineData("把垃圾拿去丟")]
+    [InlineData("傻瓜相機")]
+    // J 中性詞
+    [InlineData("母貓生了小貓")]
+    [InlineData("公狗和母狗")]
+    [InlineData("鳥蛋")]
+    [InlineData("乞丐")]
+    [InlineData("今天放屁了")]
+    [InlineData("雜魚湯")]
+    // K
+    [InlineData("草")]
+    [InlineData("花、草、樹")]
+    public void Contains_EverydaySentence_ReturnsFalse(string text)
+    {
+        // Act
+        var contains = ChineseProfanity.Contains(text);
+
+        // Assert
+        Assert.False(contains, ChineseProfanity.Replace(text, '*'));
+    }
+
+    [Theory]
+    // 收緊規則後仍須命中的罵人話
+    [InlineData("媽的")]
+    [InlineData("他媽的")]
+    [InlineData("你娘勒")]
+    [InlineData("他馬的")]
+    [InlineData("操你媽")]
+    [InlineData("幹你娘")]
+    [InlineData("幹..你")]
+    [InlineData("幹你老師")]
+    [InlineData("操你全家")]
+    [InlineData("干你娘")]
+    [InlineData("草泥馬")]
+    [InlineData("賽拎娘")]
+    [InlineData("你死全家")]
+    [InlineData("傻逼")]
+    [InlineData("傻b")]
+    [InlineData("靠北喔")]
+    [InlineData("靠腰")]
+    [InlineData("你這個垃圾")]
+    [InlineData("看三小")]
+    [InlineData("智障")]
+    [InlineData("幹")]
+    // 成人內容同樣在偵測範圍內
+    [InlineData("性愛")]
+    [InlineData("做愛")]
+    [InlineData("自慰")]
+    [InlineData("口交")]
+    [InlineData("陽痿")]
+    [InlineData("內射")]
+    [InlineData("賣身")]
+    [InlineData("小母狗")]
+    public void Contains_ProfanityOrAdultContent_ReturnsTrue(string text)
+    {
+        // Act
+        var contains = ChineseProfanity.Contains(text);
+
+        // Assert
+        Assert.True(contains);
+    }
+}

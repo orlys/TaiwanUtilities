@@ -90,7 +90,7 @@ internal static class ProfanityAnalyzer
 
             // Layer 2: Fixed compound expression matching
             var compLen = CompoundMatcher.TryMatchCompound(text, i);
-            if (compLen > 0)
+            if ((compLen > 0) && !TailBelongsToSafeWord(text, i, compLen))
             {
                 matches.Add((i, compLen));
                 for (var c = i; c < i + compLen; c++)
@@ -104,7 +104,7 @@ internal static class ProfanityAnalyzer
 
             // Layer 3: Lexicon classification
             var (category, length) = ProfanityLexicon.Classify(text, i);
-            if (category != WordCategory.None && length > 0)
+            if (category != WordCategory.None && length > 0 && !TailBelongsToSafeWord(text, i, length))
             {
                 tokens.Add(new AnalyzedToken
                 {
@@ -121,6 +121,22 @@ internal static class ProfanityAnalyzer
         }
 
         return tokens;
+    }
+
+    // 中文沒有詞界：命中範圍的尾端若同時是某個安全詞的開頭（路「口交」通、三「小」姐），
+    // 就把它當成那個安全詞的一部分，不算命中
+    private static bool TailBelongsToSafeWord(ReadOnlySpan<char> text, int index, int length)
+    {
+        var end = index + length;
+        for (var i = index + 1; i < end; i++)
+        {
+            if ((i + SafeWordDictionary.TryMatchSafeWord(text, i)) > end)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static List<(int index, int length)> ApplyPatterns(List<AnalyzedToken> tokens, ReadOnlySpan<char> originalText)
