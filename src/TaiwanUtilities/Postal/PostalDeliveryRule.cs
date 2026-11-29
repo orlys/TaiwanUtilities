@@ -127,11 +127,6 @@ internal sealed class PostalDeliveryRule
     public string RawRule { get; internal set; } = string.Empty;
 
     /// <summary>
-    /// 內部規則物件
-    /// </summary>
-    private DeliveryRuleMatcher? _internalRule;
-
-    /// <summary>
     /// 從規則字串解析投遞規則
     /// </summary>
     /// <param name="fullRuleString">完整規則字串（如：「臺北市中正區三元街單147號以下」）</param>
@@ -155,7 +150,6 @@ internal sealed class PostalDeliveryRule
         var deliveryRule = new PostalDeliveryRule
         {
             RawRule = fullRuleString,
-            _internalRule = rule
         };
 
         // 解析規則 tokens
@@ -253,30 +247,6 @@ internal sealed class PostalDeliveryRule
         }
 
         return deliveryRule;
-    }
-
-    /// <summary>
-    /// 檢查地址是否符合規則
-    /// </summary>
-    /// <param name="components">地址組件</param>
-    /// <returns>是否符合規則</returns>
-    /// <example>
-    /// <code>
-    /// var rule = PostalDeliveryRule.Parse("臺北市中正區三元街單147號以下");
-    /// var addr = PostalAddress.Parse("臺北市中正區三元街145號");
-    /// Console.WriteLine(rule.Matches(addr)); // true（145是單號且小於147）
-    /// </code>
-    /// </example>
-    public bool Matches(PostalAddress components)
-    {
-        if (_internalRule == null)
-        {
-            return false;
-        }
-
-        // 使用內部規則進行匹配
-        var addr = new AddressTokenizer(components.NormalizedAddress);
-        return _internalRule.Match(addr);
     }
 
     /// <summary>

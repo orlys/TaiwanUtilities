@@ -154,7 +154,7 @@ net10.0、Release，同一支量測程式分別連結 `main` 與 `refactor`，�
 
 - [ ] **T3-1 `PostalRuleSet.TryMatch` 的邊界表**（單雙號、範圍端點、巷弄、附號）。
   **進度**：沒有直接的邊界表。目前由固定種子產生的 1000 筆地址「全部查得回自己的郵遞區號」間接覆蓋正向路徑，並有測試確認 `ValidateComponents` 與 `ValidateAddress` 結論一致；負向邊界仍缺。
-- [ ] **T3-2 決定 `DeliveryRuleMatcher`／`PostalDeliveryRule.Matches` 的去留**：產品流程沒有呼叫者。不留就連同約 60 個案例一起刪。
+- [x] **T3-2 決定 `DeliveryRuleMatcher`／`PostalDeliveryRule.Matches` 的去留**（已刪除比對路徑與 20 個測試方法；`DeliveryRuleMatcher` 留下來拆解規則字串，`PostalDeliveryRule.Parse` 仍在用）：產品流程沒有呼叫者。不留就連同約 60 個案例一起刪。
 - [x] **T3-3 來回測試**：`RocDateTime`、`ChineseNumeric`、`ChineseCurrency` 的每一種格式輸出都要能解析回原值；JSON 與 `TypeConverter` 含毫秒、高精度、負值。
   **結果**：`ChineseNumericEdgeCaseTests`、`ChineseCurrencyEdgeCaseTests`、`RocDateTimeEdgeCaseTests` 都含「每種格式的輸出能解析回原值」的測試。
 - [ ] **T3-4 覆蓋率為 0 或偏低的公開行為**：`RocDateTime` 的 `+`／`-` 運算子、`TypeConverter`、`IConvertible`、`SqlDateTime`、`Deconstruct`；`PostalAddress.ToAddressString` 逐欄位組字串（目前所有測試都只走「直接回傳正規化字串」那條路）、`ToEnglish` 的地下樓層與無門牌；`ValidateComponents` 的各種失敗訊息；`ZipCode.ValidateAddress` 的 `AddressNotFound`、`DistrictNotFound`、`NumberOutOfRange`。
