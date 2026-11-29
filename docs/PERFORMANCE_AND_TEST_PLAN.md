@@ -39,7 +39,7 @@ net10.0、Release，同一支量測程式分別連結 `main` 與 `refactor`，�
   原因未明：需要先剖析 `ParseIntegerTokens` 與前後處理各佔多少。
   做法：先量測拆解，再針對熱點修；不做沒有量測依據的改寫。
   目標：17 字的輸入降到 3 µs 以下；若熱點在演算法本身而修改風險高，就記錄原因、維持現狀。
-- [ ] **P4 冷啟動：`PostalData` 的字串陣列改為單一字串加切分**
+- [x] **P4 冷啟動：`PostalData` 的字串陣列改為單一字串加切分**
   原因：`ZipCodePool`、`Departments`、`Offices`、`Scopes` 四個陣列共約 4.9 萬個字串常值，全部寫在靜態建構式裡，JIT 這個巨大方法就要兩百多毫秒。
   做法：`Postal.Builder` 改為輸出以換行分隔的單一字串常值，執行期 `Split` 一次；用現有的 2026-09-29 `rall1.dbf` 重新產生 `PostalData.g.cs`，並確認產生結果與現有資料逐項相同。
   目標：`PostalData` 靜態建構式降到 30 ms 以下。
