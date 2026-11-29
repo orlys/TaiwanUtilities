@@ -6,6 +6,7 @@
 
 namespace TaiwanUtilities.Internals;
 
+using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 
@@ -49,6 +50,131 @@ internal static class PostalLookup
             return false;
         }
         ruleSet = GetRuleSet(g);
+        return true;
+    }
+
+    /// <summary>
+    /// 找出「縣市＋行政區＋路名」串接後恰好等於 <paramref name="text"/> 的群組
+    /// </summary>
+    /// <remarks>
+    /// 供斷詞器切不出縣市／行政區／路名的特殊地區（南海諸島、釣魚臺）使用
+    /// 只走訪縣市與行政區名稱，路名以二分搜尋查詢，不列舉全部路名
+    /// </remarks>
+    /// <returns>群組索引；找不到時為 <c>-1</c></returns>
+    internal static int FindGroupByFullText(string text)
+    {
+        var cityNames = PostalData.CityNames;
+        var districtNames = PostalData.DistrictNames;
+
+        for (var c = 0; c < cityNames.Length; c++)
+        {
+            var city = cityNames[c];
+            if (!text.StartsWith(city, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            for (var d = PostalData.CityDistrictOffsets[c]; d < PostalData.CityDistrictOffsets[c + 1]; d++)
+            {
+                var district = districtNames[d];
+                var roadStart = city.Length + district.Length;
+                if ((text.Length < roadStart) ||
+                    (string.CompareOrdinal(text, city.Length, district, 0, district.Length) is not 0))
+                {
+                    continue;
+                }
+
+                var group = FindRoad(
+                    PostalData.DistrictGroupOffsets[d],
+                    PostalData.DistrictGroupOffsets[d + 1],
+                    text.Substring(roadStart));
+                if (group >= 0)
+                {
+                    return group;
+                }
+            }
+        }
+
+        return -1;
+    }
+
+    /// <summary>
+    /// 依列舉順序收集「縣市＋行政區＋路名」與 <paramref name="text"/> 互為前綴的群組
+    /// </summary>
+    /// <remarks>
+    /// 先以縣市名、行政區名剪枝，路名直接對 <c>RoadBlob</c> 做 span 比對；命中之前不建立任何字串
+    /// </remarks>
+    internal static void CollectPrefixMatches(
+        string text,
+        int maxResults,
+        List<(int City, int District, int Group)> results)
+    {
+        var cityNames = PostalData.CityNames;
+        var districtNames = PostalData.DistrictNames;
+        var roadBlob = PostalData.RoadBlob.AsSpan();
+        var roadOffsets = PostalData.RoadOffsets;
+
+        for (var c = 0; c < cityNames.Length; c++)
+        {
+            if (!TryConsumeName(text.AsSpan(), cityNames[c].AsSpan(), out var afterCity))
+            {
+                continue;
+            }
+
+            for (var d = PostalData.CityDistrictOffsets[c]; d < PostalData.CityDistrictOffsets[c + 1]; d++)
+            {
+                if (!TryConsumeName(afterCity, districtNames[d].AsSpan(), out var afterDistrict))
+                {
+                    continue;
+                }
+
+                for (var g = PostalData.DistrictGroupOffsets[d]; g < PostalData.DistrictGroupOffsets[d + 1]; g++)
+                {
+                    if (results.Count >= maxResults)
+                    {
+                        return;
+                    }
+
+                    var road = roadBlob.Slice(roadOffsets[g], roadOffsets[g + 1] - roadOffsets[g]);
+                    if (TryConsumeName(afterDistrict, road, out _))
+                    {
+                        results.Add((c, d, g));
+                    }
+                }
+            }
+        }
+    }
+
+    // remaining 與 name 互為前綴時成立；rest 是 remaining 扣掉 name 之後還沒比對的部分
+    private static bool TryConsumeName(
+        ReadOnlySpan<char> remaining,
+        ReadOnlySpan<char> name,
+        out ReadOnlySpan<char> rest)
+    {
+        if (remaining.Length <= name.Length)
+        {
+            rest = default;
+            return StartsWithTaiEquivalent(name, remaining);
+        }
+
+        rest = remaining.Slice(name.Length);
+        return StartsWithTaiEquivalent(remaining, name);
+    }
+
+    // 「台」與「臺」視為同一個字：資料用「臺北市」，使用者多半打「台北市」
+    private static bool StartsWithTaiEquivalent(ReadOnlySpan<char> text, ReadOnlySpan<char> prefix)
+    {
+        for (var i = 0; i < prefix.Length; i++)
+        {
+            var actual = text[i];
+            var expected = prefix[i];
+            var isSameTai = (actual is '台' or '臺') && (expected is '台' or '臺');
+            if ((actual != expected) && !isSameTai)
+            {
+                return false;
+            }
+        }
+
         return true;
     }
 

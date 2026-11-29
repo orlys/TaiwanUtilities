@@ -16,6 +16,7 @@ public sealed class ReadmeSampleTests
         var address = PostalAddress.Parse("台北市信義區市府路1號5樓之3");
         var english = ZipCode.ToEnglishAddress("臺北市中正區忠孝東路一段1號5樓");
         var validation = ZipCode.ValidateAddress("台北市信義區市府路1號");
+        var suggestions = ZipCode.GetSuggestions("台北市信義區市府", maxResults: 5);
 
         // Assert
         Assert.Equal("110204", result.ZipCode);
@@ -28,6 +29,7 @@ public sealed class ReadmeSampleTests
         Assert.Equal(3, address.SubFloor);
         Assert.Equal("5F., No. 1, Sec. 1, Zhongxiao E. Rd., Zhongzheng Dist., Taipei City", english);
         Assert.True(validation.IsValid);
+        Assert.NotEmpty(suggestions);
     }
 
     [Fact]

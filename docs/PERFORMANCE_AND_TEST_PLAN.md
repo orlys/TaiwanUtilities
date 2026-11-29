@@ -25,13 +25,13 @@ net10.0、Release，同一支量測程式分別連結 `main` 與 `refactor`，�
 
 ### 項目
 
-- [ ] **P1 `GetSuggestions` 與 `Find` 後備路徑不再逐筆建立字串**
+- [x] **P1 `GetSuggestions` 與 `Find` 後備路徑不再逐筆建立字串**
   原因：兩者都走 `PostalLookup.EnumerateGroups()`，對約 4.5 萬個路名群組逐一 `Substring` 再串接「縣市＋行政區＋路名」來比對。
   做法：
   - `FindByExactTextMatch`：輸入必須以某個縣市名開頭、接著某個行政區名，剩下的部分直接用既有的二分搜尋 `PostalLookup.TryFind` 查路名；不需要列舉路名。
   - `GetSuggestions`：先用縣市名、行政區名剪枝（輸入與名稱互為前綴才往下），路名以 `ReadOnlySpan<char>` 直接對 `RoadBlob` 比對，命中才建立字串。
   目標：兩者都降到 10 µs、10 KB 以下（命中的建議項目仍需配置結果物件）。
-- [ ] **P2 `ZipCode.Find` 不重複解析同一個地址**
+- [x] **P2 `ZipCode.Find` 不重複解析同一個地址**
   原因：`ZipCodeResult.ExactMatch`／`NotFound` 會把已經解析過的地址再斷詞一次、再 `ParseLenient` 一次，`ExactMatch` 還會用正規表示式解析規則文字來填 internal 的 `MatchedRule`。
   做法：工廠方法改收已解析的 `PostalAddress`；`MatchedRule` 改為用到才解析。
   目標：查得到的 `Find` 降到 5 µs 以下。

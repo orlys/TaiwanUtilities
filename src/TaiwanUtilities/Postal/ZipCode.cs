@@ -55,16 +55,19 @@ public static class ZipCode
     /// <returns>完整的查詢結果，包含郵遞區號、地址組件、匹配規則等資訊</returns>
     public static ZipCodeResult Find(string address)
     {
+        var addr = PostalAddress.ParseLenient(address);
         if (string.IsNullOrWhiteSpace(address))
         {
-            return ZipCodeResult.NotFound(address ?? string.Empty);
+            return ZipCodeResult.NotFound(addr);
         }
 
-        var addr = PostalAddress.ParseLenient(address);
         var result = PostalRulesEngine.Find(addr);
-        if (result == null && !string.IsNullOrEmpty(addr.NormalizedAddress))
-            result = FindByExactTextMatch(addr.NormalizedAddress);
-        return result ?? ZipCodeResult.NotFound(address);
+        if ((result is null) && (addr.NormalizedAddress is { Length: > 0 }))
+        {
+            result = FindByExactTextMatch(addr);
+        }
+
+        return result ?? ZipCodeResult.NotFound(addr);
     }
 
     /// <summary>
@@ -230,42 +233,36 @@ public static class ZipCode
         }
 
         var normalized = AddressTokenizer.Normalize(partialAddress);
-        var results = new List<PostalAddressSuggestion>();
+        var matches = new List<(int City, int District, int Group)>();
+        PostalLookup.CollectPrefixMatches(normalized, maxResults, matches);
 
-        foreach (var (city, district, road, group) in PostalLookup.EnumerateGroups())
+        var results = new List<PostalAddressSuggestion>(matches.Count);
+        foreach (var (city, district, group) in matches)
         {
-            if (results.Count >= maxResults)
-            {
-                break;
-            }
-
-            var fullAddr = city + district + road;
-            if (fullAddr.StartsWith(normalized, StringComparison.Ordinal) ||
-                normalized.StartsWith(fullAddr, StringComparison.Ordinal))
-            {
-                var zipCode = PostalData.ZipCodePool[PostalLookup.GetRuleSet(group).ZipCodeIndex(0)];
-                results.Add(new PostalAddressSuggestion(fullAddr, zipCode, PostalAddress.ParseLenient(fullAddr)));
-            }
+            // 命中才組出完整地址字串
+            var fullAddress = string.Concat(
+                PostalData.CityNames[city],
+                PostalData.DistrictNames[district],
+                PostalLookup.GetRoad(group));
+            var zipCode = PostalData.ZipCodePool[PostalLookup.GetRuleSet(group).ZipCodeIndex(0)];
+            results.Add(new PostalAddressSuggestion(fullAddress, zipCode, PostalAddress.ParseLenient(fullAddress)));
         }
 
         return results;
     }
 
-    // Handles special territories (南海諸, 釣魚臺) where the tokenizer can't parse
-    // City|District|Road from text like "南海諸東沙東沙". Returns match only when
-    // the concatenated key address exactly equals the normalized input.
-    private static ZipCodeResult? FindByExactTextMatch(string normalized)
+    // 處理斷詞器切不出縣市／行政區／路名的特殊地區（南海諸島、釣魚臺），例如「南海諸東沙東沙」
+    // 只有串接後的鍵與正規化後的輸入完全相同才算命中
+    private static ZipCodeResult? FindByExactTextMatch(PostalAddress address)
     {
-        foreach (var (city, district, road, group) in PostalLookup.EnumerateGroups())
+        var group = PostalLookup.FindGroupByFullText(address.NormalizedAddress);
+        if (group < 0)
         {
-            var fullAddr = city + district + road;
-            if (string.Equals(fullAddr, normalized, StringComparison.Ordinal))
-            {
-                var zipCode = PostalData.ZipCodePool[PostalLookup.GetRuleSet(group).ZipCodeIndex(0)];
-                return ZipCodeResult.ExactMatch(normalized, zipCode, fullAddr);
-            }
+            return null;
         }
-        return null;
+
+        var zipCode = PostalData.ZipCodePool[PostalLookup.GetRuleSet(group).ZipCodeIndex(0)];
+        return ZipCodeResult.ExactMatch(address, zipCode, address.NormalizedAddress);
     }
 
     private static PostalValidationResult Fail(PostalValidationFailureReason reason, string normalized, string message)

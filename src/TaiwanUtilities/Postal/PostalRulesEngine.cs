@@ -89,7 +89,7 @@ internal static class PostalRulesEngine
         var scope   = scopeIdx > 0 ? PostalData.Scopes[scopeIdx] : null;
         var ruleDescription = BuildRuleDescription(addr, scope);
 
-        var result = ZipCodeResult.ExactMatch(addr.NormalizedAddress, zipCode, ruleDescription);
+        var result = ZipCodeResult.ExactMatch(addr, zipCode, ruleDescription);
         result.Department = deptIdx > 0 ? PostalData.Departments[deptIdx] : null;
         result.Office     = officeIdx > 0 ? PostalData.Offices[officeIdx] : null;
         return result;

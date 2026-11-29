@@ -11,7 +11,7 @@ public class ZipCodeResultTests
         var address = "臺北市不存在區某某路1號";
 
         // Act
-        var result = ZipCodeResult.NotFound(address);
+        var result = ZipCodeResult.NotFound(PostalAddress.ParseLenient(address));
 
         // Assert
         Assert.Equal(ZipCodeResultType.NotFound, result.ResultType);
@@ -31,7 +31,7 @@ public class ZipCodeResultTests
         var scope = "臺北市信義區";
 
         // Act
-        var result = ZipCodeResult.PartialMatch(address, zipcode, scope);
+        var result = ZipCodeResult.PartialMatch(PostalAddress.ParseLenient(address), zipcode, scope);
 
         // Assert
         Assert.Equal(ZipCodeResultType.PartialMatch, result.ResultType);
@@ -51,7 +51,7 @@ public class ZipCodeResultTests
         var ruleStr = "臺北市信義區市府路1號至45號";
 
         // Act
-        var result = ZipCodeResult.ExactMatch(address, zipcode, ruleStr);
+        var result = ZipCodeResult.ExactMatch(PostalAddress.ParseLenient(address), zipcode, ruleStr);
 
         // Assert
         Assert.Equal(ZipCodeResultType.ExactMatch, result.ResultType);
@@ -59,14 +59,14 @@ public class ZipCodeResultTests
         Assert.Equal(address, result.OriginalAddress);
         Assert.True(result.IsValid);
         Assert.True(result.IsExactMatch);
-        Assert.NotNull(result.MatchedRule);
+        Assert.NotNull(result.ParseMatchedRule());
     }
 
     [Fact]
     public void ZipCode3_Returns3DigitZipCode()
     {
         // Arrange
-        var result = ZipCodeResult.ExactMatch("臺北市信義區市府路1號", "110204", "test");
+        var result = ZipCodeResult.ExactMatch(PostalAddress.ParseLenient("臺北市信義區市府路1號"), "110204", "test");
 
         // Act
         var zipcode3 = result.ZipCode3;
@@ -79,7 +79,7 @@ public class ZipCodeResultTests
     public void ZipCode6_ExactMatch_ReturnsSixDigitZipCode()
     {
         // Arrange
-        var result = ZipCodeResult.ExactMatch("臺北市信義區市府路1號", "110204", "test");
+        var result = ZipCodeResult.ExactMatch(PostalAddress.ParseLenient("臺北市信義區市府路1號"), "110204", "test");
 
         // Act
         var zipCode6 = result.ZipCode6;
@@ -92,7 +92,7 @@ public class ZipCodeResultTests
     public void ZipCode6_ThreeDigitPartialMatch_ReturnsNull()
     {
         // Arrange
-        var result = ZipCodeResult.PartialMatch("臺北市信義區", "110", "臺北市信義區");
+        var result = ZipCodeResult.PartialMatch(PostalAddress.ParseLenient("臺北市信義區"), "110", "臺北市信義區");
 
         // Act
         var zipCode6 = result.ZipCode6;
@@ -105,7 +105,7 @@ public class ZipCodeResultTests
     public void Components_AreParsedCorrectly()
     {
         // Arrange & Act
-        var result = ZipCodeResult.ExactMatch("臺北市信義區市府路1號", "110204", "test");
+        var result = ZipCodeResult.ExactMatch(PostalAddress.ParseLenient("臺北市信義區市府路1號"), "110204", "test");
 
         // Assert
         Assert.NotNull(result.Address);
@@ -122,7 +122,7 @@ public class ZipCodeResultTests
         var address = "台北市 信義區 市府路１號";
 
         // Act
-        var result = ZipCodeResult.ExactMatch(address, "110204", "test");
+        var result = ZipCodeResult.ExactMatch(PostalAddress.ParseLenient(address), "110204", "test");
 
         // Assert
         Assert.Equal("臺北市信義區市府路1號", result.NormalizedAddress);
@@ -132,7 +132,7 @@ public class ZipCodeResultTests
     public void IsValid_ReturnsTrueWhenZipCodeExists()
     {
         // Arrange
-        var result = ZipCodeResult.ExactMatch("臺北市信義區市府路1號", "110204", "test");
+        var result = ZipCodeResult.ExactMatch(PostalAddress.ParseLenient("臺北市信義區市府路1號"), "110204", "test");
 
         // Act & Assert
         Assert.True(result.IsValid);
@@ -142,7 +142,7 @@ public class ZipCodeResultTests
     public void IsValid_ReturnsFalseWhenNoZipCode()
     {
         // Arrange
-        var result = ZipCodeResult.NotFound("臺北市不存在區某某路1號");
+        var result = ZipCodeResult.NotFound(PostalAddress.ParseLenient("臺北市不存在區某某路1號"));
 
         // Act & Assert
         Assert.False(result.IsValid);
@@ -152,7 +152,7 @@ public class ZipCodeResultTests
     public void IsExactMatch_ReturnsTrueForExactMatch()
     {
         // Arrange
-        var result = ZipCodeResult.ExactMatch("臺北市信義區市府路1號", "110204", "test");
+        var result = ZipCodeResult.ExactMatch(PostalAddress.ParseLenient("臺北市信義區市府路1號"), "110204", "test");
 
         // Act & Assert
         Assert.True(result.IsExactMatch);
@@ -162,7 +162,7 @@ public class ZipCodeResultTests
     public void IsExactMatch_ReturnsFalseForPartialMatch()
     {
         // Arrange
-        var result = ZipCodeResult.PartialMatch("臺北市信義區", "110", "scope");
+        var result = ZipCodeResult.PartialMatch(PostalAddress.ParseLenient("臺北市信義區"), "110", "scope");
 
         // Act & Assert
         Assert.False(result.IsExactMatch);
@@ -172,7 +172,7 @@ public class ZipCodeResultTests
     public void ToString_ReturnsFormattedString()
     {
         // Arrange
-        var result = ZipCodeResult.ExactMatch("臺北市信義區市府路1號", "110204", "test");
+        var result = ZipCodeResult.ExactMatch(PostalAddress.ParseLenient("臺北市信義區市府路1號"), "110204", "test");
 
         // Act
         var str = result.ToString();

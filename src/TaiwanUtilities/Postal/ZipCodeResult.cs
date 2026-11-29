@@ -92,9 +92,29 @@ public record ZipCodeResult
     public PostalAddress? Address { get; internal set; }
 
     /// <summary>
-    /// 匹配的投遞規則
+    /// 把 <see cref="MatchedScope"/> 解析成投遞規則
     /// </summary>
-    internal PostalDeliveryRule? MatchedRule { get; set; }
+    /// <remarks>
+    /// 查詢本身用不到規則物件，所以不在建立結果時解析；每次呼叫都會重新解析
+    /// </remarks>
+    /// <returns>投遞規則；沒有比對範圍或解析失敗時為 <see langword="null"/></returns>
+    internal PostalDeliveryRule? ParseMatchedRule()
+    {
+        if ((ResultType is not ZipCodeResultType.ExactMatch) || (MatchedScope is not { Length: > 0 } scope))
+        {
+            return null;
+        }
+
+        try
+        {
+            return PostalDeliveryRule.Parse(scope);
+        }
+        catch (Exception exception) when (exception is FormatException or ArgumentException)
+        {
+            // 規則文字不是可解析的格式；查詢結果本身仍然有效
+            return null;
+        }
+    }
 
     /// <summary>
     /// 匹配的地址範圍
@@ -134,76 +154,56 @@ public record ZipCodeResult
     /// <summary>
     /// 建立「未找到」結果
     /// </summary>
-    /// <param name="address">原始地址</param>
-    /// <returns>未找到結果</returns>
-    internal static ZipCodeResult NotFound(string address)
+    /// <param name="address">已解析的地址</param>
+    internal static ZipCodeResult NotFound(PostalAddress address)
     {
-        var addr = new AddressTokenizer(address);
         return new ZipCodeResult
         {
             ResultType = ZipCodeResultType.NotFound,
-            OriginalAddress = address,
-            NormalizedAddress = addr.Flat(),
-            Address = PostalAddress.ParseLenient(address),
-            Messages = new List<string> { "找不到此地址的郵遞區號" }
+            OriginalAddress = address.RawAddress,
+            NormalizedAddress = address.NormalizedAddress,
+            Address = address,
+            Messages = ["找不到此地址的郵遞區號"],
         };
     }
 
     /// <summary>
     /// 建立「部分匹配」結果
     /// </summary>
-    /// <param name="address">原始地址</param>
-    /// <param name="zipcode">部分匹配的郵遞區號</param>
+    /// <param name="address">已解析的地址</param>
+    /// <param name="zipCode">部分匹配的郵遞區號</param>
     /// <param name="scope">匹配的地址範圍</param>
-    /// <returns>部分匹配結果</returns>
-    internal static ZipCodeResult PartialMatch(string address, string zipcode, string scope)
+    internal static ZipCodeResult PartialMatch(PostalAddress address, string zipCode, string scope)
     {
-        var addr = new AddressTokenizer(address);
         return new ZipCodeResult
         {
             ResultType = ZipCodeResultType.PartialMatch,
-            ZipCode = zipcode,
-            OriginalAddress = address,
-            NormalizedAddress = addr.Flat(),
-            Address = PostalAddress.ParseLenient(address),
+            ZipCode = zipCode,
+            OriginalAddress = address.RawAddress,
+            NormalizedAddress = address.NormalizedAddress,
+            Address = address,
             MatchedScope = scope,
-            Messages = new List<string> { $"找到部分匹配：{scope}" }
+            Messages = [$"找到部分匹配：{scope}"],
         };
     }
 
     /// <summary>
     /// 建立「完整匹配」結果
     /// </summary>
-    /// <param name="address">原始地址</param>
-    /// <param name="zipcode">郵遞區號</param>
-    /// <param name="ruleStr">匹配的規則字串</param>
-    /// <returns>完整匹配結果</returns>
-    internal static ZipCodeResult ExactMatch(string address, string zipcode, string ruleStr)
+    /// <param name="address">已解析的地址</param>
+    /// <param name="zipCode">郵遞區號</param>
+    /// <param name="scope">匹配的規則文字</param>
+    internal static ZipCodeResult ExactMatch(PostalAddress address, string zipCode, string scope)
     {
-        var addr = new AddressTokenizer(address);
-        var components = PostalAddress.ParseLenient(address);
-        PostalDeliveryRule? rule = null;
-
-        try
-        {
-            rule = PostalDeliveryRule.Parse(ruleStr);
-        }
-        catch
-        {
-            // 如果規則解析失敗，不影響結果
-        }
-
         return new ZipCodeResult
         {
             ResultType = ZipCodeResultType.ExactMatch,
-            ZipCode = zipcode,
-            OriginalAddress = address,
-            NormalizedAddress = addr.Flat(),
-            Address = components,
-            MatchedRule = rule,
-            MatchedScope = ruleStr,
-            Messages = new List<string> { $"完整匹配：{zipcode}" }
+            ZipCode = zipCode,
+            OriginalAddress = address.RawAddress,
+            NormalizedAddress = address.NormalizedAddress,
+            Address = address,
+            MatchedScope = scope,
+            Messages = [$"完整匹配：{zipCode}"],
         };
     }
-
 }
