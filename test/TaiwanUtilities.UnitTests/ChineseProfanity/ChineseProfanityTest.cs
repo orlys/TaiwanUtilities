@@ -157,10 +157,6 @@ public class ChineseProfanityTest
     [InlineData("發射火箭升空")]
     [InlineData("把球射在牆上")]
     [InlineData("箭射在靶上")]
-    // 屌 — 俚語讚美義
-    [InlineData("這招很屌")]
-    [InlineData("超屌的操作")]
-    [InlineData("這個人真屌")]
     // 死 — 死亡
     [InlineData("死亡人數統計")]
     [InlineData("他誓死保衛國家")]

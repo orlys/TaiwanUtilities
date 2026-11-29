@@ -37,7 +37,6 @@ public sealed class ChineseProfanityFalsePositiveTests
     [InlineData("咄咄逼人")]
     [InlineData("逼不得已")]
     [InlineData("鮑魚很好吃")]
-    [InlineData("屌爆了")]
     // E 字母 B
     [InlineData("USB隨身碟")]
     [InlineData("Bob is here")]
@@ -94,6 +93,9 @@ public sealed class ChineseProfanityFalsePositiveTests
     [InlineData("乞丐")]
     [InlineData("今天放屁了")]
     [InlineData("雜魚湯")]
+    // 形容行為而不是罵人，界線模糊時不命中
+    [InlineData("手賤按到刪除")]
+    [InlineData("我就嘴賤")]
     // K
     [InlineData("草")]
     [InlineData("花、草、樹")]
@@ -133,6 +135,10 @@ public sealed class ChineseProfanityFalsePositiveTests
     [InlineData("懶覺")]
     [InlineData("下賤")]
     [InlineData("屌打")]
+    // 稱讚用法的「屌」同樣是不雅用字，定位為 18 禁所以一律命中
+    [InlineData("這招很屌")]
+    [InlineData("超屌的操作")]
+    [InlineData("屌爆了")]
     [InlineData("看三小")]
     [InlineData("智障")]
     [InlineData("幹")]
