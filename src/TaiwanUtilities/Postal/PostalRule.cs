@@ -13,83 +13,53 @@ using System;
 /// </summary>
 public class PostalRule
 {
-    /// <summary>規則 ID</summary>
-    public long Id { get; init; }
-
     /// <summary>郵遞區號</summary>
-    public string ZipCode { get; init; } = string.Empty;
+    public string ZipCode { get; set; } = string.Empty;
 
     /// <summary>縣市</summary>
-    public string City { get; init; } = string.Empty;
+    public string City { get; set; } = string.Empty;
 
     /// <summary>行政區</summary>
-    public string Area { get; init; } = string.Empty;
+    public string District { get; set; } = string.Empty;
 
     /// <summary>路街名</summary>
-    public string Road { get; init; } = string.Empty;
+    public string Road { get; set; } = string.Empty;
 
     /// <summary>巷號範圍起始</summary>
-    public int? LaneStart { get; init; }
+    public int? LaneStart { get; set; }
 
     /// <summary>巷號範圍結束（NULL 表示單一巷號）</summary>
-    public int? LaneEnd { get; init; }
+    public int? LaneEnd { get; set; }
 
     /// <summary>弄號範圍起始</summary>
-    public int? AlleyStart { get; init; }
+    public int? AlleyStart { get; set; }
 
     /// <summary>弄號範圍結束（NULL 表示單一弄號）</summary>
-    public int? AlleyEnd { get; init; }
+    public int? AlleyEnd { get; set; }
 
     /// <summary>門牌主號範圍起始</summary>
-    public int? NumberStart { get; init; }
+    public int? NumberStart { get; set; }
 
     /// <summary>門牌附號範圍起始（0=無附號）</summary>
-    public int? NumberStartSub { get; init; }
+    public int? NumberStartSub { get; set; }
 
     /// <summary>門牌主號範圍結束（NULL 表示單一門牌）</summary>
-    public int? NumberEnd { get; init; }
+    public int? NumberEnd { get; set; }
 
     /// <summary>門牌附號範圍結束（0=無附號）</summary>
-    public int? NumberEndSub { get; init; }
+    public int? NumberEndSub { get; set; }
 
-    /// <summary>單雙號規則（0=全部, 1=單號, 2=雙號）</summary>
-    public int? EvenOdd { get; init; }
-
-    /// <summary>樓層範圍起始（僅存儲不驗證）</summary>
-    public int? FloorStart { get; init; }
-
-    /// <summary>樓層範圍結束（僅存儲不驗證）</summary>
-    public int? FloorEnd { get; init; }
+    /// <summary>單雙號限制；不限單雙號時為 <see langword="null"/></summary>
+    public PostalNumberParity? NumberParity { get; set; }
 
     /// <summary>範圍說明</summary>
-    public string? Scope { get; init; }
+    public string? Scope { get; set; }
 
     /// <summary>投遞單位</summary>
-    public string? Department { get; init; }
+    public string? Department { get; set; }
 
     /// <summary>郵局</summary>
-    public string? Office { get; init; }
-
-    /// <summary>備註</summary>
-    public string? Remark { get; init; }
-
-    /// <summary>路號（用途未明）</summary>
-    public string? RoadNo { get; init; }
-
-    /// <summary>路1（用途未明）</summary>
-    public string? Road1 { get; init; }
-
-    /// <summary>巷11（用途未明，保留供未來研究）</summary>
-    public int? Lane11 { get; init; }
-
-    /// <summary>巷22（用途未明，保留供未來研究）</summary>
-    public int? Lane22 { get; init; }
-
-    /// <summary>弄11（用途未明，保留供未來研究）</summary>
-    public int? Alley11 { get; init; }
-
-    /// <summary>弄22（用途未明，保留供未來研究）</summary>
-    public int? Alley22 { get; init; }
+    public string? Office { get; set; }
 
     /// <summary>
     /// 檢查門牌號碼是否在規則範圍內
@@ -121,21 +91,31 @@ public class PostalRule
             }
         }
 
-        // 檢查單雙號規則
-        if (EvenOdd.HasValue)
+        var isEven = (number % 2) == 0;
+        if ((NumberParity is PostalNumberParity.Odd) && isEven)
         {
-            if (EvenOdd.Value == 1 && number % 2 == 0)
-            {
-                return false; // 規則要求單號，但地址是雙號
-            }
+            // 規則只收單號，但門牌是雙號
+            return false;
+        }
 
-            if (EvenOdd.Value == 2 && number % 2 == 1)
-            {
-                return false; // 規則要求雙號，但地址是單號
-            }
+        if ((NumberParity is PostalNumberParity.Even) && !isEven)
+        {
+            // 規則只收雙號，但門牌是單號
+            return false;
         }
 
         return true;
+    }
+
+    // 資料列的單雙號旗標：0 = 不限、1 = 單號、2 = 雙號
+    internal static PostalNumberParity? ToNumberParity(int evenOdd)
+    {
+        return evenOdd switch
+        {
+            1 => PostalNumberParity.Odd,
+            2 => PostalNumberParity.Even,
+            _ => null,
+        };
     }
 
     /// <summary>

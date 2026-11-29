@@ -109,7 +109,7 @@ public class StructuredValidationIntegrationTests
             Assert.All(rules, rule =>
             {
                 Assert.Equal(city, rule.City);
-                Assert.Equal(area, rule.Area);
+                Assert.Equal(area, rule.District);
                 Assert.Equal(road, rule.Road);
             });
         }
@@ -140,7 +140,7 @@ public class StructuredValidationIntegrationTests
             Road = "市府路"
         };
 
-        var validation = PostalAddress.Validate(address);
+        var validation = address.ValidateComponents();
 
         // 基本驗證應該通過
         Assert.True(validation.IsValidCity);
@@ -161,7 +161,7 @@ public class StructuredValidationIntegrationTests
             Number = 1
         };
 
-        var validation = PostalAddress.Validate(address);
+        var validation = address.ValidateComponents();
 
         // 基本驗證應該通過
         Assert.True(validation.IsValidCity);
@@ -230,16 +230,14 @@ public class StructuredValidationIntegrationTests
         // 測試 PostalRule 模型的完整工作流程
         var rule = new PostalRule
         {
-            Id = 1,
             ZipCode = "100",
             City = "臺北市",
-            Area = "中正區",
+            District = "中正區",
             Road = "測試路",
             LaneStart = 1,
             LaneEnd = 10,
             NumberStart = 1,
             NumberEnd = 100,
-            EvenOdd = 0 // 全部
         };
 
         // 測試所有範圍檢查方法
@@ -260,7 +258,7 @@ public class StructuredValidationIntegrationTests
             Road = "不存在的路"
         };
 
-        var validation = PostalAddress.Validate(address);
+        var validation = address.ValidateComponents();
 
         // 應該有錯誤訊息
         Assert.NotEmpty(validation.Messages);

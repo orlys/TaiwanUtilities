@@ -69,7 +69,7 @@ public class StructuredValidationTests
         {
             NumberStart = 1,
             NumberEnd = 100,
-            EvenOdd = 2 // 雙號
+            NumberParity = PostalNumberParity.Even
         };
 
         Assert.True(evenRule.IsNumberInRange(2));
@@ -83,7 +83,7 @@ public class StructuredValidationTests
         {
             NumberStart = 1,
             NumberEnd = 100,
-            EvenOdd = 1 // 單號
+            NumberParity = PostalNumberParity.Odd
         };
 
         Assert.True(oddRule.IsNumberInRange(1));
@@ -195,7 +195,7 @@ public class StructuredValidationTests
         // 這個測試需要實際的資料庫資料，可能需要 mock
         // 或者使用已知的測試資料
         var address = PostalAddress.Parse("臺北市信義區市府路1號");
-        var validation = PostalAddress.Validate(address);
+        var validation = address.ValidateComponents();
 
         // 基本驗證應該通過
         Assert.True(validation.IsValidCity);

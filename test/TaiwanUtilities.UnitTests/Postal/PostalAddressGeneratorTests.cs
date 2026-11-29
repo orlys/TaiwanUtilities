@@ -41,7 +41,7 @@ public class PostalAddressGeneratorTests
         // Act
         var addresses = generator.Generate(100);
 
-        // Assert - 使用 PostalAddress.Validate() 驗證地址品質
+        // Assert - 使用 ValidateComponents() 驗證地址品質
         var validCount = 0;
         var invalidAddresses = new List<string>();
 
@@ -116,7 +116,7 @@ public class PostalAddressGeneratorTests
         // Act - 生成較多地址來測試品質
         var addresses = generator.Generate(50);
 
-        // Assert - 使用 PostalAddress.Validate() 檢查有效率
+        // Assert - 使用 ValidateComponents() 檢查有效率
         var validCount = addresses.Count(a => a.Validate());
         var validRate = (double)validCount / addresses.Count * 100;
 

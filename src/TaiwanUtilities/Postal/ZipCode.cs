@@ -106,7 +106,7 @@ public static class ZipCode
                 return Fail(PostalValidationFailureReason.AddressNotFound, normalized, "找不到此地址");
             if (!string.IsNullOrEmpty(addr.District) && !PostalRulesEngine.DistrictExists(addr.City!, addr.District!))
                 return Fail(PostalValidationFailureReason.DistrictNotFound, normalized, "找不到此行政區");
-            return Fail(PostalValidationFailureReason.StreetNotFound, normalized, "找不到此街道");
+            return Fail(PostalValidationFailureReason.RoadNotFound, normalized, "找不到此街道");
         }
 
         if (!addr.Number.HasValue)
@@ -139,7 +139,7 @@ public static class ZipCode
     /// </summary>
     /// <param name="address">地址字串</param>
     /// <returns>郵遞區號和投遞規則的清單</returns>
-    public static List<ZipCodeDeliveryRule> GetDeliveryRules(string address)
+    public static IReadOnlyList<ZipCodeDeliveryRule> GetDeliveryRules(string address)
     {
         var addr = PostalAddress.ParseLenient(address);
         if (addr == null || (string.IsNullOrEmpty(addr.Road) && string.IsNullOrEmpty(addr.RoadKey)))
@@ -208,7 +208,7 @@ public static class ZipCode
     /// <param name="partialAddress">部分地址</param>
     /// <param name="maxResults">最大返回數量（預設 10）</param>
     /// <returns>候選地址清單（包含郵遞區號和組件）</returns>
-    public static List<PostalAddressSuggestion> GetSuggestions(string partialAddress, int maxResults = 10)
+    public static IReadOnlyList<PostalAddressSuggestion> GetSuggestions(string partialAddress, int maxResults = 10)
     {
         if (string.IsNullOrWhiteSpace(partialAddress))
         {

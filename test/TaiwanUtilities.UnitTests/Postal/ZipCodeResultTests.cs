@@ -169,33 +169,6 @@ public class ZipCodeResultTests
     }
 
     [Fact]
-    public void Messages_CanBeModified()
-    {
-        // Arrange
-        var result = ZipCodeResult.NotFound("test");
-
-        // Act
-        result.Messages.Add("Custom message");
-
-        // Assert
-        Assert.Contains("Custom message", result.Messages);
-    }
-
-    [Fact]
-    public void Suggestions_CanBeAdded()
-    {
-        // Arrange
-        var result = ZipCodeResult.NotFound("test");
-
-        // Act
-        result.Suggestions.Add("Suggestion 1");
-        result.Suggestions.Add("Suggestion 2");
-
-        // Assert
-        Assert.Equal(2, result.Suggestions.Count);
-    }
-
-    [Fact]
     public void ToString_ReturnsFormattedString()
     {
         // Arrange

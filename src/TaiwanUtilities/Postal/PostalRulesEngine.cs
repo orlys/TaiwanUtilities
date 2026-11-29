@@ -27,7 +27,7 @@ public static class PostalRulesEngine
     /// </summary>
     /// <param name="addr">結構化地址</param>
     /// <returns>郵遞區號查詢結果，若無匹配規則則返回 null</returns>
-    public static ZipCodeResult? Find(PostalAddress addr)
+    internal static ZipCodeResult? Find(PostalAddress addr)
     {
         if (string.IsNullOrEmpty(addr.City) ||
             string.IsNullOrEmpty(addr.District) ||
@@ -242,13 +242,12 @@ public static class PostalRulesEngine
     {
         Version = PostalData.GeneratedDate,
         RecordCount = PostalData.RecordCount,
-        BuilderVersion = "2.0.0"
     };
 
     /// <summary>
     /// 取得引擎統計資訊（除錯用）
     /// </summary>
-    public static (int TotalKeys, int TotalRules, long MemoryBytes) GetStats()
+    internal static (int TotalKeys, int TotalRules, long MemoryBytes) GetStats()
     {
         int keys  = PostalLookup.GroupCount;
         int rules = PostalData.RecordCount;
@@ -268,7 +267,4 @@ public record PostalDatabaseVersionInfo
 
     /// <summary>記錄數量</summary>
     public int RecordCount { get; internal set; }
-
-    /// <summary>建置工具版本</summary>
-    public string BuilderVersion { get; internal set; } = string.Empty;
 }

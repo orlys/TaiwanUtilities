@@ -36,10 +36,15 @@
 
 - [ ] **B1 啟用 nullable 並補齊 XML doc**
   csproj 加 `<Nullable>enable</Nullable>`，`NoWarn` 移除 `CS8632` 與 `CS1591`，修正 public 簽章的 nullability，補上缺漏的 public 成員文件。
-- [ ] **B2 Postal 入口整併與用詞統一**
-  `ZipCode` 為唯一查詢入口；`PostalRulesEngine.Find` 改 internal；`PostalAddress.Validate` 改名 `ValidateComponents` 以區別 `ZipCode.ValidateAddress`；`PostalRule.Area` → `District`；`StreetNotFound` → `RoadNotFound`。
-- [ ] **B3 收回外洩的實作細節**
-  `PostalRule` 的原始 DBF 欄位（`Road1`、`Lane11`、`Lane22`、`Alley11`、`Alley22`、`RoadNo`）改 internal；`EvenOdd` 改列舉；移除 `PostalRulesEngine.GetStats` 與 `PostalDatabaseVersionInfo.BuilderVersion`；`ZipCodeResult` 屬性唯讀、工廠方法 internal、預設型別改 `NotFound`；`PostalAddressGenerator` 評估是否改 internal。
+- [x] **B2 Postal 入口整併與用詞統一**
+  `ZipCode` 為唯一查詢入口；`PostalRulesEngine.Find` 改 internal；`PostalAddress.Validate(address)` 改為執行個體方法 `address.ValidateComponents()` 以區別 `ZipCode.ValidateAddress`；`PostalRule.Area` → `District`；`StreetNotFound` → `RoadNotFound`。
+- [x] **B3 收回外洩的實作細節**
+  - `PostalRule`：移除從未填值的 `Id`、`FloorStart`、`FloorEnd`、`Remark` 與原始 DBF 欄位（`RoadNo`、`Road1`、`Lane11`、`Lane22`、`Alley11`、`Alley22`）；`int? EvenOdd` 改為 `PostalNumberParity? NumberParity`。
+  - `PostalRulesEngine.GetStats` 改 internal；移除寫死的 `PostalDatabaseVersionInfo.BuilderVersion`。
+  - `ZipCodeResult`、`PostalAddressValidation`、`PostalDeliveryRule` 的屬性不再有 public setter；`ZipCodeResult` 的工廠方法改 internal，預設型別改 `NotFound`。
+  - 對外回傳的集合改唯讀介面（規則 035）：`ZipCode.GetDeliveryRules`、`ZipCode.GetSuggestions`、`PostalAddressGenerator.Generate`、各結果型別的 `Messages`／`Suggestions`、`PostalAddress.SubNumbers`。
+  - `PostalValidationFailureReason` 移除 `None` 佔位（規則 043），`PostalValidationResult.FailureReason` 改為可為 `null`。
+  - `PostalAddressGenerator` 維持 public：它有專屬文件 `docs/POSTAL_ADDRESS_GENERATOR_API.md`，是刻意提供的功能。
 - [ ] **B4 移除有副作用的隱含轉換**
   `string` ↔ `PostalAddress`、`RocHoliday` → `bool`；一併移除已標 `[Obsolete]` 的 `RocDateTime.IsHoliday`。
 - [ ] **B5 全域狀態**
@@ -62,4 +67,6 @@
 ## 不在這次範圍
 
 - `PostalAddress.Lane`／`Alley` 是字串而規則是 `int`：牽涉解析器內部表示，另案處理。
+- `ZipCodeResult` 是「列舉加可空欄位」的形狀，規則 072 建議改成封閉狀態階層：屬於重新設計，另案處理。
+- 既有檔案整體套用 `D:/source/dotnet-project/rules`（例如全面移除 `=>` 成員、using 位置）：本分支只規範新寫與改到的程式碼。
 - 支票模式 `1234.5` 進位成「壹仟貳佰參拾伍元整」而文件寫「角分不計」：需要先確認央行規範是進位還是捨去。

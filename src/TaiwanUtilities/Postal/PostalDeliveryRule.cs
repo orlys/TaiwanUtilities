@@ -79,52 +79,52 @@ public class PostalDeliveryRule
     /// <summary>
     /// 規則類型
     /// </summary>
-    public PostalRuleType Type { get; set; }
+    public PostalRuleType Type { get; internal set; }
 
     /// <summary>
     /// 起始號碼
     /// </summary>
-    public int? StartNumber { get; set; }
+    public int? StartNumber { get; internal set; }
 
     /// <summary>
     /// 結束號碼
     /// </summary>
-    public int? EndNumber { get; set; }
+    public int? EndNumber { get; internal set; }
 
     /// <summary>
     /// 指定號碼
     /// </summary>
-    public int? SpecificNumber { get; set; }
+    public int? SpecificNumber { get; internal set; }
 
     /// <summary>
     /// 指定附號
     /// </summary>
-    public int? SpecificSubNumber { get; set; }
+    public int? SpecificSubNumber { get; internal set; }
 
     /// <summary>
     /// 巷（起）；null 表示規則不限定巷
     /// </summary>
-    public int? LaneStart { get; set; }
+    public int? LaneStart { get; internal set; }
 
     /// <summary>
     /// 巷（迄）；單一巷時與 <see cref="LaneStart"/> 相同
     /// </summary>
-    public int? LaneEnd { get; set; }
+    public int? LaneEnd { get; internal set; }
 
     /// <summary>
     /// 弄（起）；null 表示規則不限定弄
     /// </summary>
-    public int? AlleyStart { get; set; }
+    public int? AlleyStart { get; internal set; }
 
     /// <summary>
     /// 弄（迄）；單一弄時與 <see cref="AlleyStart"/> 相同
     /// </summary>
-    public int? AlleyEnd { get; set; }
+    public int? AlleyEnd { get; internal set; }
 
     /// <summary>
     /// 原始規則字串
     /// </summary>
-    public string RawRule { get; set; } = string.Empty;
+    public string RawRule { get; internal set; } = string.Empty;
 
     /// <summary>
     /// 內部規則物件

@@ -15,9 +15,9 @@ using System.Collections.Generic;
 public enum ZipCodeResultType
 {
     /// <summary>
-    /// 完整匹配（有明確規則）
+    /// 未找到
     /// </summary>
-    ExactMatch,
+    NotFound,
 
     /// <summary>
     /// 部分匹配（漸進式查詢）
@@ -25,9 +25,9 @@ public enum ZipCodeResultType
     PartialMatch,
 
     /// <summary>
-    /// 未找到
+    /// 完整匹配（有明確規則）
     /// </summary>
-    NotFound
+    ExactMatch,
 }
 
 /// <summary>
@@ -38,12 +38,12 @@ public record ZipCodeResult
     /// <summary>
     /// 結果類型
     /// </summary>
-    public ZipCodeResultType ResultType { get; set; }
+    public ZipCodeResultType ResultType { get; internal set; }
 
     /// <summary>
     /// 郵遞區號；完整比對時為 3+3 共 6 碼，部分比對時為 3 碼，查無結果時為空字串
     /// </summary>
-    public string ZipCode { get; set; } = string.Empty;
+    public string ZipCode { get; internal set; } = string.Empty;
 
     /// <summary>
     /// 3 碼郵遞區號
@@ -79,37 +79,37 @@ public record ZipCodeResult
     /// <summary>
     /// 原始地址
     /// </summary>
-    public string OriginalAddress { get; set; } = string.Empty;
+    public string OriginalAddress { get; internal set; } = string.Empty;
 
     /// <summary>
     /// 正規化地址
     /// </summary>
-    public string NormalizedAddress { get; set; } = string.Empty;
+    public string NormalizedAddress { get; internal set; } = string.Empty;
 
     /// <summary>
     /// 解析的郵政地址
     /// </summary>
-    public PostalAddress? Address { get; set; }
+    public PostalAddress? Address { get; internal set; }
 
     /// <summary>
     /// 匹配的投遞規則
     /// </summary>
-    public PostalDeliveryRule? MatchedRule { get; set; }
+    public PostalDeliveryRule? MatchedRule { get; internal set; }
 
     /// <summary>
     /// 匹配的地址範圍
     /// </summary>
-    public string? MatchedScope { get; set; }
+    public string? MatchedScope { get; internal set; }
 
     /// <summary>
     /// 部門/大樓名稱（如：匯大大廈、國土管理署）
     /// </summary>
-    public string? Department { get; set; }
+    public string? Department { get; internal set; }
 
     /// <summary>
     /// 投遞郵局名稱（如：臺北郵局郵件投遞科中山投遞股-91區）
     /// </summary>
-    public string? Office { get; set; }
+    public string? Office { get; internal set; }
 
     /// <summary>
     /// 是否找到郵遞區號
@@ -124,19 +124,19 @@ public record ZipCodeResult
     /// <summary>
     /// 額外訊息
     /// </summary>
-    public List<string> Messages { get; set; } = new();
+    public IReadOnlyList<string> Messages { get; internal set; } = [];
 
     /// <summary>
     /// 建議的地址候選
     /// </summary>
-    public List<string> Suggestions { get; set; } = new();
+    public IReadOnlyList<string> Suggestions { get; internal set; } = [];
 
     /// <summary>
     /// 建立「未找到」結果
     /// </summary>
     /// <param name="address">原始地址</param>
     /// <returns>未找到結果</returns>
-    public static ZipCodeResult NotFound(string address)
+    internal static ZipCodeResult NotFound(string address)
     {
         var addr = new AddressTokenizer(address);
         return new ZipCodeResult
@@ -156,7 +156,7 @@ public record ZipCodeResult
     /// <param name="zipcode">部分匹配的郵遞區號</param>
     /// <param name="scope">匹配的地址範圍</param>
     /// <returns>部分匹配結果</returns>
-    public static ZipCodeResult PartialMatch(string address, string zipcode, string scope)
+    internal static ZipCodeResult PartialMatch(string address, string zipcode, string scope)
     {
         var addr = new AddressTokenizer(address);
         return new ZipCodeResult
@@ -178,7 +178,7 @@ public record ZipCodeResult
     /// <param name="zipcode">郵遞區號</param>
     /// <param name="ruleStr">匹配的規則字串</param>
     /// <returns>完整匹配結果</returns>
-    public static ZipCodeResult ExactMatch(string address, string zipcode, string ruleStr)
+    internal static ZipCodeResult ExactMatch(string address, string zipcode, string ruleStr)
     {
         var addr = new AddressTokenizer(address);
         var components = PostalAddress.ParseLenient(address);

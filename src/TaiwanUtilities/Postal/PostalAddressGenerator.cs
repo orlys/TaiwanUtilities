@@ -37,7 +37,7 @@ public class PostalAddressGenerator
     /// <param name="count">要生成的地址數量</param>
     /// <param name="progressCallback">進度回調函數（已生成數量, 總數量）</param>
     /// <returns>生成的地址清單</returns>
-    public List<GeneratedPostalAddress> Generate(int count, Action<int, int>? progressCallback = null)
+    public IReadOnlyList<GeneratedPostalAddress> Generate(int count, Action<int, int>? progressCallback = null)
     {
         var addresses = new List<GeneratedPostalAddress>();
 
@@ -84,7 +84,7 @@ public class PostalAddressGenerator
                 {
                     ZipCode    = PostalData.ZipCodePool[ruleSet.ZipCodeIndex(i)],
                     City       = city,
-                    Area       = area,
+                    District   = area,
                     Road       = road,
                     LaneStart  = ruleSet.HasLane(i)  ? ruleSet.LaneStart(i)  : (int?)null,
                     LaneEnd    = ruleSet.HasLane(i)  ? ruleSet.LaneEnd(i)    : (int?)null,
@@ -94,7 +94,7 @@ public class PostalAddressGenerator
                     NumberEnd      = ruleSet.NumberEnd(i) < int.MaxValue ? ruleSet.NumberEnd(i)   : (int?)null,
                     NumberStartSub = ruleSet.SubStart(i) > 0             ? ruleSet.SubStart(i)    : (int?)null,
                     NumberEndSub   = ruleSet.SubEnd(i) < int.MaxValue    ? ruleSet.SubEnd(i)      : (int?)null,
-                    EvenOdd = ruleSet.EvenOdd(i) != 0 ? (int?)ruleSet.EvenOdd(i) : null,
+                    NumberParity = PostalRule.ToNumberParity(ruleSet.EvenOdd(i)),
                 });
             }
         }
@@ -163,7 +163,7 @@ public class PostalAddressGenerator
             var addressParts = new List<string>
             {
                 rule.City,
-                rule.Area,
+                rule.District,
                 rule.Road
             };
 
@@ -182,7 +182,7 @@ public class PostalAddressGenerator
             }
 
             // 生成門牌號碼（考慮單雙號規則）
-            var number = GenerateNumberInRange(rule.NumberStart, rule.NumberEnd, rule.EvenOdd);
+            var number = GenerateNumberInRange(rule.NumberStart, rule.NumberEnd, rule.NumberParity);
             if (number.HasValue)
             {
                 addressParts.Add($"{number}號");
@@ -205,7 +205,7 @@ public class PostalAddressGenerator
             var postalAddress = new PostalAddress
             {
                 City = rule.City,
-                District = rule.Area,
+                District = rule.District,
                 Road = rule.Road,
                 Lane = lane.HasValue ? lane.ToString() : null,
                 Alley = alley.HasValue ? alley.ToString() : null,
@@ -283,10 +283,16 @@ public class PostalAddressGenerator
                             if (deliveryRule.Rule.StartNumber.HasValue && deliveryRule.Rule.EndNumber.HasValue)
                             {
                                 // 如果有範圍，從範圍中隨機選擇
-                                var evenOdd = deliveryRule.Rule.Type == PostalRuleType.Odd ? 1 :
-                                            deliveryRule.Rule.Type == PostalRuleType.Even ? 2 : 0;
-                                number = GenerateNumberInRange(deliveryRule.Rule.StartNumber,
-                                                             deliveryRule.Rule.EndNumber, evenOdd);
+                                var parity = deliveryRule.Rule.Type switch
+                                {
+                                    PostalRuleType.Odd => PostalNumberParity.Odd,
+                                    PostalRuleType.Even => PostalNumberParity.Even,
+                                    _ => default(PostalNumberParity?),
+                                };
+                                number = GenerateNumberInRange(
+                                    deliveryRule.Rule.StartNumber,
+                                    deliveryRule.Rule.EndNumber,
+                                    parity);
                             }
                             else if (deliveryRule.Rule.SpecificNumber.HasValue)
                             {
@@ -402,7 +408,7 @@ public class PostalAddressGenerator
     /// <summary>
     /// 在範圍內生成隨機數字（考慮單雙號規則）
     /// </summary>
-    private int? GenerateNumberInRange(int? start, int? end, int? evenOdd = null)
+    private int? GenerateNumberInRange(int? start, int? end, PostalNumberParity? parity = null)
     {
         if (!start.HasValue)
         {
@@ -422,9 +428,9 @@ public class PostalAddressGenerator
         }
 
         // 如果有單雙號規則
-        if (evenOdd.HasValue && evenOdd.Value != 0)
+        if (parity.HasValue)
         {
-            var isEven = evenOdd.Value == 2;
+            var isEven = parity.Value is PostalNumberParity.Even;
             var candidates = new List<int>();
 
             for (int i = start.Value; i <= max && candidates.Count < 100; i++)
@@ -565,7 +571,7 @@ public class GeneratedPostalAddress
     /// </summary>
     public PostalAddressValidation GetValidation()
     {
-        return PostalAddress.Validate(Address);
+        return Address.ValidateComponents();
     }
 
     /// <summary>

@@ -261,4 +261,77 @@ public sealed class PublicApiContractTests
             JsonSerializer.Deserialize<PostalAddress>("\"hello world\"");
         });
     }
+
+    [Fact]
+    public void B2_ValidateComponents_KnownAddress_ReportsEachComponent()
+    {
+        // Arrange
+        var address = PostalAddress.Parse("臺北市信義區市府路1號");
+
+        // Act
+        var validation = address.ValidateComponents();
+
+        // Assert
+        Assert.True(validation.IsValidCity);
+        Assert.True(validation.IsValidDistrict);
+        Assert.True(validation.IsValidRoad);
+    }
+
+    [Fact]
+    public void B2_ValidateAddress_UnknownRoad_ReportsRoadNotFound()
+    {
+        // Act
+        var result = ZipCode.ValidateAddress("臺北市信義區不存在的路1號");
+
+        // Assert
+        Assert.False(result.IsValid);
+        Assert.Equal(PostalValidationFailureReason.RoadNotFound, result.FailureReason);
+    }
+
+    [Fact]
+    public void B3_ZipCodeResult_Default_IsNotFound()
+    {
+        // Act
+        var result = new ZipCodeResult();
+
+        // Assert
+        Assert.Equal(ZipCodeResultType.NotFound, result.ResultType);
+        Assert.False(result.IsValid);
+    }
+
+    [Theory]
+    [InlineData(typeof(ZipCodeResult))]
+    [InlineData(typeof(PostalValidationResult))]
+    [InlineData(typeof(PostalAddressValidation))]
+    [InlineData(typeof(PostalDeliveryRule))]
+    public void B3_ResultTypes_AnyProperty_HasNoPublicSetter(Type type)
+    {
+        // Act
+        var writable = type
+            .GetProperties()
+            .Where(property => property.SetMethod is { IsPublic: true })
+            .Select(property => property.Name)
+            .Where(name => name is not "EqualityContract");
+
+        // Assert
+        Assert.Empty(writable);
+    }
+
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(2, false)]
+    public void B3_PostalRuleIsNumberInRange_OddOnlyRule_ChecksParity(int number, bool expected)
+    {
+        // Arrange
+        var rule = new PostalRule
+        {
+            NumberParity = PostalNumberParity.Odd,
+        };
+
+        // Act
+        var inRange = rule.IsNumberInRange(number);
+
+        // Assert
+        Assert.Equal(expected, inRange);
+    }
 }

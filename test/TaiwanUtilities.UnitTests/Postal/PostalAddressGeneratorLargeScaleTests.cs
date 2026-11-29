@@ -37,7 +37,7 @@ public class PostalAddressGeneratorLargeScaleTests
         _output.WriteLine($"實際生成數量: {addresses.Count}");
         _output.WriteLine("");
 
-        // Assert - 使用 PostalAddress.Validate() 驗證所有地址
+        // Assert - 使用 ValidateComponents() 驗證所有地址
         _output.WriteLine("開始驗證所有地址...");
         startTime = DateTime.Now;
 
