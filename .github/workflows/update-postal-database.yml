@@ -15,6 +15,7 @@ jobs:
     runs-on: windows-latest
     permissions:
       contents: write
+      actions: write   # 觸發 ci.yml 發佈
 
     steps:
       - name: Checkout repository
@@ -92,6 +93,7 @@ jobs:
           Write-Host "建置驗證成功" -ForegroundColor Green
 
       - name: Commit and push PostalData.g.cs
+        id: commit
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -108,7 +110,16 @@ jobs:
           if ($status) {
             git commit -m "chore(postal): update PostalData.g.cs from $fileDate DBF ($lineCount lines)"
             git push
+            if ($LASTEXITCODE -ne 0) { Write-Error "git push 失敗"; exit 1 }
+            echo "pushed=true" >> $env:GITHUB_OUTPUT
             Write-Host "已提交並推送 PostalData.g.cs" -ForegroundColor Green
           } else {
             Write-Host "PostalData.g.cs 無變更，略過提交" -ForegroundColor Yellow
           }
+
+      # GITHUB_TOKEN 推送的 commit 不會觸發 push 事件，改用 workflow_dispatch 明確啟動測試與發佈
+      - name: Trigger CI/CD to test and publish
+        if: steps.commit.outputs.pushed == 'true' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run ci.yml --ref main
