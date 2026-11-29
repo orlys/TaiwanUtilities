@@ -131,8 +131,8 @@ public static class ZipCode
             return Fail(PostalValidationFailureReason.NumberRuleMismatch, normalized, "地址缺少門牌號碼");
         }
 
-        int lane      = PostalRulesEngine.ParseNumericPrefix(addr.Lane);
-        int alley     = PostalRulesEngine.ParseNumericPrefix(addr.Alley);
+        int lane      = addr.LaneNumber ?? 0;
+        int alley     = addr.AlleyNumber ?? 0;
         int subNumber = (addr.SubNumbers != null && addr.SubNumbers.Count > 0)
                         ? addr.SubNumbers[0] : 0;
 

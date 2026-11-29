@@ -74,8 +74,8 @@ internal static class PostalRulesEngine
 
         if (!found) return null;
 
-        int lane      = ParseNumericPrefix(addr.Lane);
-        int alley     = ParseNumericPrefix(addr.Alley);
+        int lane      = addr.LaneNumber ?? 0;
+        int alley     = addr.AlleyNumber ?? 0;
         int subNumber = (addr.SubNumbers != null && addr.SubNumbers.Count > 0)
                         ? addr.SubNumbers[0] : 0;
 

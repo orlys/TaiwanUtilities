@@ -56,14 +56,51 @@ public partial class PostalAddress
     public string? Section { get; set; }
 
     /// <summary>
-    /// 巷
+    /// 巷，含單位字（如 <c>96巷</c>），也可能是具名巷（如 <c>中一巷</c>）
     /// </summary>
+    /// <seealso cref="LaneNumber"/>
     public string? Lane { get; set; }
 
     /// <summary>
-    /// 弄
+    /// 巷的號碼
     /// </summary>
+    /// <remarks>
+    /// 由 <see cref="Lane"/> 開頭的數字得出；沒有巷或是具名巷時為 <see langword="null"/>
+    /// </remarks>
+    public int? LaneNumber
+    {
+        get
+        {
+            return ParseLeadingNumber(Lane);
+        }
+    }
+
+    /// <summary>
+    /// 弄，含單位字（如 <c>17弄</c>），也可能是具名弄
+    /// </summary>
+    /// <seealso cref="AlleyNumber"/>
     public string? Alley { get; set; }
+
+    /// <summary>
+    /// 弄的號碼
+    /// </summary>
+    /// <remarks>
+    /// 由 <see cref="Alley"/> 開頭的數字得出；沒有弄或是具名弄時為 <see langword="null"/>
+    /// </remarks>
+    public int? AlleyNumber
+    {
+        get
+        {
+            return ParseLeadingNumber(Alley);
+        }
+    }
+
+    // 「96巷」→ 96；沒有開頭數字（空值或具名巷弄）時為 null
+    private static int? ParseLeadingNumber(string? field)
+    {
+        var number = PostalRulesEngine.ParseNumericPrefix(field);
+        return number > 0 ? number : null;
+    }
 
     /// <summary>
     /// 衖（弄的下級，如：48衖）
@@ -299,8 +336,18 @@ public partial class PostalAddress
 
         try
         {
-            // 查詢匹配的 postal_rules
-            var rules = PostalLookup.QueryPostalRules(address.City!, address.District!, address.Road!);
+            // 與 ZipCode.Find 相同的路名鍵：優先用資料庫的完整原生鍵，否則是「路名＋段」
+            var road = address.Road!;
+            if (address.Section is { Length: > 0 } section)
+            {
+                road = road + PostalRulesEngine.ToChineseSection(section);
+            }
+
+            var rules = PostalLookup.QueryPostalRules(address.City!, address.District!, address.RoadKey ?? road);
+            if (rules.Count is 0)
+            {
+                rules = PostalLookup.QueryPostalRules(address.City!, address.District!, road);
+            }
 
             if (rules == null || rules.Count == 0)
             {
@@ -308,19 +355,9 @@ public partial class PostalAddress
                 return null;
             }
 
-            // 解析巷號（從 Lane 字串解析出數字）
-            int? laneNumber = null;
-            if (!string.IsNullOrEmpty(address.Lane) && int.TryParse(address.Lane, out var ln))
-            {
-                laneNumber = ln;
-            }
-
-            // 解析弄號（從 Alley 字串解析出數字）
-            int? alleyNumber = null;
-            if (!string.IsNullOrEmpty(address.Alley) && int.TryParse(address.Alley, out var an))
-            {
-                alleyNumber = an;
-            }
+            // Lane／Alley 帶單位字（96巷），不能直接 int.Parse
+            var laneNumber = address.LaneNumber;
+            var alleyNumber = address.AlleyNumber;
 
             // 解析附號（取第一個附號）
             int? subNumber = null;
@@ -334,18 +371,20 @@ public partial class PostalAddress
             {
                 bool matched = true;
 
-                // 驗證巷號範圍
-                if (laneNumber.HasValue)
+                // 巷號的判準與 ZipCode.Find 使用的 PostalRuleSet 相同：
+                // 規則有巷就必須在範圍內，規則沒有巷就只收沒有巷的地址
+                if (rule.LaneStart.HasValue)
                 {
-                    if (!rule.IsLaneInRange(laneNumber.Value))
+                    if (!laneNumber.HasValue || !rule.IsLaneInRange(laneNumber.Value))
                     {
+                        // 規則要求巷號，但地址沒有或不在範圍內
                         matched = false;
                         continue;
                     }
                 }
-                else if (rule.LaneStart.HasValue)
+                else if (laneNumber.HasValue)
                 {
-                    // 規則要求巷號，但地址沒有
+                    // 地址有巷，但這條規則只涵蓋不在巷內的門牌
                     matched = false;
                     continue;
                 }
