@@ -175,8 +175,8 @@ public sealed class PublicApiContractTests
         var result = ZipCode.Find("臺北市信義區市府路1號");
 
         // Assert
-        Assert.Equal("110204", result.ZipCode6);
-        Assert.Equal("110", result.ZipCode3);
+        Assert.Equal("110204", result.ShouldBeFound().ZipCode);
+        Assert.Equal("110", result.ShouldBeFound().ZipCode3);
     }
 
     [Theory]
@@ -289,19 +289,10 @@ public sealed class PublicApiContractTests
         Assert.Equal(PostalValidationFailureReason.RoadNotFound, result.FailureReason);
     }
 
-    [Fact]
-    public void B3_ZipCodeResult_Default_IsNotFound()
-    {
-        // Act
-        var result = new ZipCodeResult();
-
-        // Assert
-        Assert.Equal(ZipCodeResultType.NotFound, result.ResultType);
-        Assert.False(result.IsValid);
-    }
-
     [Theory]
     [InlineData(typeof(ZipCodeResult))]
+    [InlineData(typeof(ZipCodeFoundResult))]
+    [InlineData(typeof(ZipCodeNotFoundResult))]
     [InlineData(typeof(PostalValidationResult))]
     [InlineData(typeof(PostalAddressValidation))]
     public void B3_ResultTypes_AnyProperty_HasNoPublicSetter(Type type)

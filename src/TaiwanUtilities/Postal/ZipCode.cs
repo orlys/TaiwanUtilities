@@ -52,7 +52,7 @@ public static class ZipCode
     /// 查詢地址的郵遞區號
     /// </summary>
     /// <param name="address">台灣地址字串</param>
-    /// <returns>完整的查詢結果，包含郵遞區號、地址組件、匹配規則等資訊</returns>
+    /// <returns>查到時為 <see cref="ZipCodeFoundResult"/>，查不到時為 <see cref="ZipCodeNotFoundResult"/></returns>
     public static ZipCodeResult Find(string address)
     {
         var addr = PostalAddress.ParseLenient(address);
@@ -61,13 +61,19 @@ public static class ZipCode
             return ZipCodeResult.NotFound(addr);
         }
 
-        var result = PostalRulesEngine.Find(addr);
-        if ((result is null) && (addr.NormalizedAddress is { Length: > 0 }))
+        var found = PostalRulesEngine.Find(addr);
+        if ((found is null) && (addr.NormalizedAddress is { Length: > 0 }))
         {
-            result = FindByExactTextMatch(addr);
+            found = FindByExactTextMatch(addr);
         }
 
-        return result ?? ZipCodeResult.NotFound(addr);
+        if (found is null)
+        {
+            // 規則與特殊地區的完整比對都沒有命中
+            return ZipCodeResult.NotFound(addr);
+        }
+
+        return found;
     }
 
     /// <summary>
@@ -253,7 +259,7 @@ public static class ZipCode
 
     // 處理斷詞器切不出縣市／行政區／路名的特殊地區（南海諸島、釣魚臺），例如「南海諸東沙東沙」
     // 只有串接後的鍵與正規化後的輸入完全相同才算命中
-    private static ZipCodeResult? FindByExactTextMatch(PostalAddress address)
+    private static ZipCodeFoundResult? FindByExactTextMatch(PostalAddress address)
     {
         var group = PostalLookup.FindGroupByFullText(address.NormalizedAddress);
         if (group < 0)
@@ -262,7 +268,7 @@ public static class ZipCode
         }
 
         var zipCode = PostalData.ZipCodePool[PostalLookup.GetRuleSet(group).ZipCodeIndex(0)];
-        return ZipCodeResult.ExactMatch(address, zipCode, address.NormalizedAddress);
+        return ZipCodeResult.Found(address, zipCode, address.NormalizedAddress);
     }
 
     private static PostalValidationResult Fail(PostalValidationFailureReason reason, string normalized, string message)

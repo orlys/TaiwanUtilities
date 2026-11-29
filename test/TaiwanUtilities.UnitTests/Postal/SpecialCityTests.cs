@@ -32,11 +32,11 @@ public class SpecialCityTests
 
         // Debug output
         _output.WriteLine($"輸入地址: {address}");
-        _output.WriteLine($"查詢結果: {result.ZipCode}");
+        _output.WriteLine($"查詢結果: {result.ShouldBeFound().ZipCode}");
         _output.WriteLine($"預期郵遞區號: {expectedZipCode}");
 
         // Assert
-        Assert.Equal(expectedZipCode, result.ZipCode);
+        Assert.Equal(expectedZipCode, result.ShouldBeFound().ZipCode);
     }
 
     [Theory]
@@ -97,8 +97,8 @@ public class SpecialCityTests
 
             // 驗證地址是否能正確查詢郵遞區號
             var findResult = ZipCode.Find(addr.FullAddress);
-            _output.WriteLine($"  Find結果: {findResult.ZipCode} (預期: {addr.ZipCode})");
-            _output.WriteLine($"  驗證: {(findResult.ZipCode == addr.ZipCode ? "✓" : "✗")}");
+            _output.WriteLine($"  Find結果: {findResult.ShouldBeFound().ZipCode} (預期: {addr.ZipCode})");
+            _output.WriteLine($"  驗證: {(findResult.ShouldBeFound().ZipCode == addr.ZipCode ? "✓" : "✗")}");
             _output.WriteLine("");
         }
 
@@ -111,7 +111,7 @@ public class SpecialCityTests
                 _output.WriteLine($"❌ 驗證失敗: {addr.FullAddress}");
                 var findResult = ZipCode.Find(addr.FullAddress);
                 _output.WriteLine($"   生成郵遞區號: {addr.ZipCode}");
-                _output.WriteLine($"   查詢郵遞區號: {findResult.ZipCode}");
+                _output.WriteLine($"   查詢郵遞區號: {findResult.ShouldBeFound().ZipCode}");
             }
             Assert.True(isValid, $"特殊地名地址驗證失敗: {addr.FullAddress}");
         }

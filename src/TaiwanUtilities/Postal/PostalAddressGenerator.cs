@@ -218,8 +218,7 @@ public class PostalAddressGenerator
             };
 
             // 驗證生成的地址是否有效
-            var result = ZipCode.Find(fullAddress);
-            if (result.ZipCode != rule.ZipCode)
+            if ((ZipCode.Find(fullAddress) is not ZipCodeFoundResult found) || (found.ZipCode != rule.ZipCode))
             {
                 // 生成的地址郵遞區號不符，返回 null
                 return null;
@@ -262,8 +261,7 @@ public class PostalAddressGenerator
                     break;
                 }
 
-                var result = ZipCode.Find(query);
-                if (!string.IsNullOrEmpty(result.ZipCode))
+                if (ZipCode.Find(query) is ZipCodeFoundResult)
                 {
                     // 取得該地址的所有投遞規則
                     var rules = ZipCode.GetDeliveryRules(query);
@@ -562,8 +560,7 @@ public class GeneratedPostalAddress
     /// </summary>
     public bool Validate()
     {
-        var result = TaiwanUtilities.ZipCode.Find(FullAddress);
-        return result.ZipCode == this.ZipCode;
+        return (TaiwanUtilities.ZipCode.Find(FullAddress) is ZipCodeFoundResult found) && (found.ZipCode == ZipCode);
     }
 
     /// <summary>

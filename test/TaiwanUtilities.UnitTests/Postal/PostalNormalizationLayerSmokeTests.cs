@@ -18,7 +18,7 @@ public class PostalNormalizationLayerSmokeTests
     {
         var result = ZipCode.Find(address);
 
-        Assert.Equal(ZipCodeResultType.ExactMatch, result.ResultType);
-        Assert.NotEmpty(result.ZipCode);
+        Assert.IsType<ZipCodeFoundResult>(result);
+        Assert.NotEmpty(result.ShouldBeFound().ZipCode);
     }
 }

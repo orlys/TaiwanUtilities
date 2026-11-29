@@ -39,10 +39,12 @@ dotnet add package TaiwanUtilities
 ```csharp
 using TaiwanUtilities;
 
-// 查詢郵遞區號
-ZipCodeResult result = ZipCode.Find("台北市信義區市府路1號");
-// result.ZipCode: "110204"
-// result.ResultType: ZipCodeResultType.ExactMatch
+// 查詢郵遞區號：查到是 ZipCodeFoundResult，查不到是 ZipCodeNotFoundResult
+if (ZipCode.Find("台北市信義區市府路1號") is ZipCodeFoundResult found)
+{
+    // found.ZipCode: "110204"
+    // found.ZipCode3: "110"
+}
 
 // 地址解析
 PostalAddress addr = PostalAddress.Parse("台北市信義區市府路1號5樓之3");

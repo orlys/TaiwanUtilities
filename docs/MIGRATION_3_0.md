@@ -15,7 +15,7 @@
 | `date.IsHoliday` | `date.Holiday.IsHoliday` |
 | `if (date.Holiday)`（隱含轉 `bool`） | `if (date.Holiday.IsHoliday)` |
 | `new RocHolidayDataSet()` | 不能再建立執行個體，成員本來就全是 static |
-| `result.ZipCode5` | `result.ZipCode6`（只比對到 3 碼時為 `null`） |
+| `result.ZipCode5` | `found.ZipCode`（一律 6 碼），見下方「查詢結果改為兩種狀態」 |
 | `PostalAddress.Validate(address)` | `address.ValidateComponents()` |
 | `PostalAddress? a = "臺北市…";`（隱含轉換） | `PostalAddress.Parse("臺北市…")` 或 `TryParse` |
 | `string s = address;`（隱含轉換） | `address.ToString()` 或 `address.ToAddressString()` |
@@ -34,7 +34,37 @@
 - 型別：`PostalRulesEngine`、`PostalRule`、`PostalDeliveryRule`、`PostalRuleType`、`ZipCodeDeliveryRule`、`PostalGenerationSource`
 - 成員：`ZipCode.GetDeliveryRules`、`ZipCodeResult.MatchedRule`、`PostalAddressValidation.MatchedRule`、`GeneratedPostalAddress.Rule`、`GeneratedPostalAddress.Source`
 
-原本靠規則物件判斷的事，改用結果型別上的欄位：郵遞區號看 `ZipCodeResult.ZipCode`，比對範圍看 `ZipCodeResult.MatchedScope`，驗證失敗的原因看 `PostalValidationResult.FailureReason` 與 `Messages`。
+原本靠規則物件判斷的事，改用結果型別上的欄位：郵遞區號看 `ZipCodeFoundResult.ZipCode`，比對範圍看 `ZipCodeFoundResult.MatchedScope`，驗證失敗的原因看 `PostalValidationResult.FailureReason` 與 `Messages`。
+
+## 查詢結果改為兩種狀態
+
+`ZipCode.Find` 原本回傳帶 `ResultType` 列舉與一組可空欄位的 `ZipCodeResult`，型別沒辦法表達「查不到時沒有郵遞區號」。
+3.0 改為封閉的狀態階層：`ZipCodeResult` 是抽象基底，實際結果只有 `ZipCodeFoundResult` 與 `ZipCodeNotFoundResult`。
+
+```csharp
+// 2.x
+ZipCodeResult result = ZipCode.Find(text);
+if (result.IsValid)
+{
+    Use(result.ZipCode);
+}
+
+// 3.0
+if (ZipCode.Find(text) is ZipCodeFoundResult found)
+{
+    Use(found.ZipCode);
+}
+```
+
+| 2.x | 3.0 |
+|---|---|
+| `result.ResultType == ZipCodeResultType.ExactMatch`、`result.IsValid`、`result.IsExactMatch` | `result is ZipCodeFoundResult` |
+| `result.ResultType == ZipCodeResultType.NotFound` | `result is ZipCodeNotFoundResult` |
+| `ZipCodeResultType.PartialMatch` | 已移除（程式庫從未產生過這個結果） |
+| `result.ZipCode`、`ZipCode3`、`MatchedScope`、`Department`、`Office` | 只存在於 `ZipCodeFoundResult` |
+| `result.ZipCode6` | `found.ZipCode`（查到時一律是 6 碼） |
+| `result.Messages`、`result.Suggestions` | 已移除（內容是固定字串，`Suggestions` 從未填值）；候選地址用 `ZipCode.GetSuggestions` |
+| `result.OriginalAddress` | 現在是呼叫端傳入的原字串（2.x 查到時會是正規化後的字串） |
 
 ## 行為改變
 
@@ -56,7 +86,6 @@
 | `PostalAddress.Parse("hello world")` | 回傳 `City = "helloworld"` 的物件 | 丟 `FormatException`；`TryParse` 回傳 `false` |
 | `PostalAddress.Parse("")` | 回傳空物件 | 丟 `FormatException` |
 | `address.ToString()`、`$"{address}"` | 除錯傾印 `PostalAddress(City=…)` | 地址字串，與 `ToAddressString()` 相同 |
-| `new ZipCodeResult().ResultType` | `ExactMatch` | `NotFound` |
 
 ## 型別改變
 

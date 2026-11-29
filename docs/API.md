@@ -29,12 +29,13 @@ public static class ZipCode
 public static ZipCodeResult Find(string address)
 ```
 
-查詢地址的郵遞區號。支援完整地址（精確匹配）和部分地址（漸進式匹配）。
+查詢地址的郵遞區號。查到時回傳 `ZipCodeFoundResult`，查不到時回傳 `ZipCodeNotFoundResult`，永遠不會回傳 `null`，也不會因為輸入不是地址而丟例外。
 
 ```csharp
-ZipCodeResult result = ZipCode.Find("臺北市信義區市府路1號");
-// result.ZipCode: "110204"
-// result.ResultType: ExactMatch
+if (ZipCode.Find("臺北市信義區市府路1號") is ZipCodeFoundResult found)
+{
+    // found.ZipCode: "110204"
+}
 ```
 
 ### ValidateAddress
@@ -168,27 +169,34 @@ public record PostalAddressValidation
 ## ZipCodeResult 類別
 
 ```csharp
-public record ZipCodeResult
+public abstract class ZipCodeResult
+public sealed class ZipCodeFoundResult : ZipCodeResult
+public sealed class ZipCodeNotFoundResult : ZipCodeResult
 ```
 
-### 屬性
+`ZipCode.Find` 的結果是封閉的兩種狀態，組件外無法新增第三種；以模式比對分派。
+
+### 共同屬性（`ZipCodeResult`）
 
 | 屬性 | 型別 | 說明 |
 |------|------|------|
-| `ResultType` | `ZipCodeResultType` | ExactMatch / PartialMatch / NotFound |
-| `ZipCode` | `string` | 郵遞區號 |
-| `ZipCode3` | `string` | 3 碼郵遞區號 |
-| `ZipCode6` | `string?` | 3+3 共 6 碼的完整郵遞區號；只比對到 3 碼時為 `null` |
-| `OriginalAddress` | `string` | 原始地址 |
-| `NormalizedAddress` | `string` | 正規化地址 |
-| `Address` | `PostalAddress?` | 解析的地址組件 |
-| `MatchedScope` | `string?` | 匹配的範圍 |
-| `Department` | `string?` | 投遞局 |
-| `Office` | `string?` | 投遞處 |
-| `IsValid` | `bool` | 是否找到結果 |
-| `IsExactMatch` | `bool` | 是否完整匹配 |
-| `Messages` | `IReadOnlyList<string>` | 額外訊息 |
-| `Suggestions` | `IReadOnlyList<string>` | 候選地址 |
+| `OriginalAddress` | `string` | 呼叫端傳入的原始地址字串 |
+| `NormalizedAddress` | `string` | 正規化後的地址字串 |
+| `Address` | `PostalAddress` | 解析出的地址組件 |
+
+### `ZipCodeFoundResult`
+
+| 屬性 | 型別 | 說明 |
+|------|------|------|
+| `ZipCode` | `string` | 3+3 共 6 碼的郵遞區號 |
+| `ZipCode3` | `string` | 郵遞區號的前 3 碼（行政區） |
+| `MatchedScope` | `string` | 比對到的投遞範圍文字 |
+| `Department` | `string?` | 投遞單位 |
+| `Office` | `string?` | 負責的郵局 |
+
+### `ZipCodeNotFoundResult`
+
+沒有額外屬性。需要知道查不到的原因時改用 `ZipCode.ValidateAddress`。
 
 ---
 
@@ -253,7 +261,7 @@ public record PostalDatabaseVersionInfo
 
 - `ZipCode` — 靜態唯讀資料，所有方法執行緒安全
 - `PostalAddress` — 解析完成後不再變動的物件可安全共享
-- `ZipCodeResult`、`PostalValidationResult` — record 型別，不可變
+- `ZipCodeResult` 及其子型別、`PostalValidationResult` — 建立後不可變
 
 ---
 

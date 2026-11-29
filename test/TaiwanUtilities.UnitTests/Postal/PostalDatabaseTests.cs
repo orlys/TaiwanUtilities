@@ -68,7 +68,7 @@ public class DatabaseTests
             {
                 for (int j = 0; j < queriesPerThread; j++)
                 {
-                    var zipcode = ZipCode.Find("臺北市信義區市府路1號").ZipCode;
+                    var zipcode = ZipCode.Find("臺北市信義區市府路1號").ShouldBeFound().ZipCode;
                     results.Add(zipcode ?? string.Empty);
                 }
             });
@@ -95,7 +95,7 @@ public class DatabaseTests
 
         for (int i = 0; i < taskCount; i++)
         {
-            tasks.Add(Task.Run(() => ZipCode.Find("臺北市信義區市府路1號").ZipCode ?? string.Empty));
+            tasks.Add(Task.Run(() => ZipCode.Find("臺北市信義區市府路1號").ShouldBeFound().ZipCode ?? string.Empty));
         }
 
         var results = await Task.WhenAll(tasks);
@@ -136,7 +136,7 @@ public class DatabaseTests
         var startTime = DateTime.Now;
 
         var tasks = Enumerable.Range(0, taskCount).Select(_ =>
-            Task.Run(() => ZipCode.Find("臺北市信義區市府路1號").ZipCode ?? string.Empty)
+            Task.Run(() => ZipCode.Find("臺北市信義區市府路1號").ShouldBeFound().ZipCode ?? string.Empty)
         ).ToArray();
 
         var results = await Task.WhenAll(tasks);

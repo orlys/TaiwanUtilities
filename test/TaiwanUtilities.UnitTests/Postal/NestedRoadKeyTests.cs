@@ -53,7 +53,7 @@ public class NestedRoadKeyTests
     public void Find_CompoundKey_ResolvesOnFullNativeKey(string address, string expectedZip)
     {
         var result = ZipCode.Find(address);
-        Assert.Equal(ZipCodeResultType.ExactMatch, result.ResultType);
-        Assert.Equal(expectedZip, result.ZipCode);
+        Assert.IsType<ZipCodeFoundResult>(result);
+        Assert.Equal(expectedZip, result.ShouldBeFound().ZipCode);
     }
 }

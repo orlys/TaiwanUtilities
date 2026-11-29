@@ -27,7 +27,7 @@ internal static class PostalRulesEngine
     /// </summary>
     /// <param name="addr">結構化地址</param>
     /// <returns>郵遞區號查詢結果，若無匹配規則則返回 null</returns>
-    internal static ZipCodeResult? Find(PostalAddress addr)
+    internal static ZipCodeFoundResult? Find(PostalAddress addr)
     {
         if (string.IsNullOrEmpty(addr.City) ||
             string.IsNullOrEmpty(addr.District) ||
@@ -89,10 +89,12 @@ internal static class PostalRulesEngine
         var scope   = scopeIdx > 0 ? PostalData.Scopes[scopeIdx] : null;
         var ruleDescription = BuildRuleDescription(addr, scope);
 
-        var result = ZipCodeResult.ExactMatch(addr, zipCode, ruleDescription);
-        result.Department = deptIdx > 0 ? PostalData.Departments[deptIdx] : null;
-        result.Office     = officeIdx > 0 ? PostalData.Offices[officeIdx] : null;
-        return result;
+        return ZipCodeResult.Found(
+            addr,
+            zipCode,
+            ruleDescription,
+            department: deptIdx > 0 ? PostalData.Departments[deptIdx] : null,
+            office: officeIdx > 0 ? PostalData.Offices[officeIdx] : null);
     }
 
     internal static bool CityExists(string city)

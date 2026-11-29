@@ -41,8 +41,9 @@ public sealed class PublicApiSurfaceTests
             "TaiwanUtilities.PostalValidationFailureReason",
             "TaiwanUtilities.PostalValidationResult",
             "TaiwanUtilities.ZipCode",
+            "TaiwanUtilities.ZipCodeFoundResult",
+            "TaiwanUtilities.ZipCodeNotFoundResult",
             "TaiwanUtilities.ZipCodeResult",
-            "TaiwanUtilities.ZipCodeResultType",
 
             // 民國日期
             "TaiwanUtilities.RocDateTime",

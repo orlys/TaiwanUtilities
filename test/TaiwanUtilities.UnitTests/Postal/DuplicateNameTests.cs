@@ -87,11 +87,6 @@ public class DuplicateNameTests
         var result = ZipCode.Find(addr.NormalizedAddress);
 
         // Assert
-        _output.WriteLine($"郵遞區號: {result.ZipCode ?? "(null)"}");
-        _output.WriteLine($"結果類型: {result.ResultType}");
-        _output.WriteLine($"是否精確匹配: {result.IsExactMatch}");
-
-        Assert.NotNull(result.ZipCode);
-        Assert.NotEmpty(result.ZipCode);
+        Assert.NotEmpty(result.ShouldBeFound().ZipCode);
     }
 }

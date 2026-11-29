@@ -304,9 +304,9 @@ public class PostalAddressTests
 
         // Assert - 應該能查詢到郵遞區號
         Assert.NotNull(result);
-        Assert.NotEmpty(result.ZipCode);
+        Assert.NotEmpty(result.ShouldBeFound().ZipCode);
         // 和平東路二段96巷在大安區，應該有對應的郵遞區號
-        Assert.StartsWith("106", result.ZipCode);  // 大安區郵遞區號 106xxx
+        Assert.StartsWith("106", result.ShouldBeFound().ZipCode);  // 大安區郵遞區號 106xxx
     }
 
     [Fact]
@@ -364,8 +364,8 @@ public class PostalAddressTests
 
         // Assert - 即使有室號和樓層附號，仍應能查詢到郵遞區號
         Assert.NotNull(result);
-        Assert.NotEmpty(result.ZipCode);
-        Assert.StartsWith("106", result.ZipCode);  // 大安區郵遞區號 106xxx
+        Assert.NotEmpty(result.ShouldBeFound().ZipCode);
+        Assert.StartsWith("106", result.ShouldBeFound().ZipCode);  // 大安區郵遞區號 106xxx
     }
 
     [Fact]
@@ -447,9 +447,9 @@ public class PostalAddressTests
 
         // Assert
         Assert.NotNull(result);
-        Assert.NotEmpty(result.ZipCode);
+        Assert.NotEmpty(result.ShouldBeFound().ZipCode);
         // 桃園市中壢區的郵遞區號應該是 320xxx
-        Assert.StartsWith("320", result.ZipCode);
+        Assert.StartsWith("320", result.ShouldBeFound().ZipCode);
     }
 
     [Fact]

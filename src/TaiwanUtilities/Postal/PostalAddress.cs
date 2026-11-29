@@ -294,8 +294,8 @@ public partial class PostalAddress
             // ✨ 驗證地區名稱（部落、眷村、聚落等）
             if (!string.IsNullOrEmpty(address.Locality))
             {
-                var locationResult = ZipCode.Find(address.City! + address.District! + address.Locality!).ZipCode;
-                validation.IsValidLocality = !string.IsNullOrEmpty(locationResult);
+                var locationResult = ZipCode.Find(address.City! + address.District! + address.Locality!);
+                validation.IsValidLocality = locationResult is ZipCodeFoundResult;
 
                 if (validation.IsValidLocality)
                 {

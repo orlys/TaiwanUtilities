@@ -27,7 +27,7 @@ public class PostalRulesEngineTests
         // Assert
         Assert.NotNull(result);
         Assert.Equal("110204", result.ZipCode);
-        Assert.Equal(ZipCodeResultType.ExactMatch, result.ResultType);
+        Assert.IsType<ZipCodeFoundResult>(result);
     }
 
     [Fact]
@@ -105,7 +105,7 @@ public class PostalRulesEngineTests
         {
             // 如果未找到（可能是段號解析問題），使用 ZipCode.Find 驗證
             var fallbackResult = ZipCode.Find("臺北市大安區新生南路一段1號");
-            Assert.True(!string.IsNullOrEmpty(fallbackResult.ZipCode));
+            Assert.True(!string.IsNullOrEmpty(fallbackResult.ShouldBeFound().ZipCode));
         }
     }
 
@@ -170,8 +170,8 @@ public class PostalRulesEngineTests
 
         // Assert
         Assert.NotNull(result);
-        Assert.Equal("110204", result.ZipCode);
-        Assert.Equal(ZipCodeResultType.ExactMatch, result.ResultType);
+        Assert.Equal("110204", result.ShouldBeFound().ZipCode);
+        Assert.IsType<ZipCodeFoundResult>(result);
     }
 
     [Fact]
@@ -181,7 +181,7 @@ public class PostalRulesEngineTests
         var result = ZipCode.Find("臺北市");
 
         Assert.NotNull(result);
-        Assert.Equal(ZipCodeResultType.NotFound, result.ResultType);
+        Assert.IsType<ZipCodeNotFoundResult>(result);
     }
 
     [Fact]
@@ -205,7 +205,7 @@ public class PostalRulesEngineTests
             if (result == null)
             {
                 var fallbackResult = ZipCode.Find(address);
-                Assert.True(!string.IsNullOrEmpty(fallbackResult.ZipCode),
+                Assert.True(!string.IsNullOrEmpty(fallbackResult.ShouldBeFound().ZipCode),
                     $"地址 {address} 應該能被查詢到");
             }
             else
@@ -237,7 +237,7 @@ public class PostalRulesEngineTests
         {
             // 透過 ZipCode.Find 確認地址本身是有效的
             var fallbackResult = ZipCode.Find(address);
-            Assert.True(!string.IsNullOrEmpty(fallbackResult.ZipCode),
+            Assert.True(!string.IsNullOrEmpty(fallbackResult.ShouldBeFound().ZipCode),
                 $"地址 {address} 應該能被查詢到");
         }
     }
@@ -353,9 +353,9 @@ public class PostalRulesEngineTests
             var preloadedResult = PostalRulesEngine.Find(addr);
             var zipCodeResult = ZipCode.Find(address);
 
-            if (preloadedResult != null && zipCodeResult.IsExactMatch)
+            if (preloadedResult != null && zipCodeResult.IsFound())
             {
-                Assert.Equal(zipCodeResult.ZipCode, preloadedResult.ZipCode);
+                Assert.Equal(zipCodeResult.ShouldBeFound().ZipCode, preloadedResult.ZipCode);
             }
         }
     }

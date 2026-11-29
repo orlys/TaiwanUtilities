@@ -90,9 +90,18 @@ Codex 以唯讀方式審查 `main...refactor` 的全部變更，確認 A1、A4�
 - [x] README 與 `docs/API.md` 同步、列出 breaking change 清單（`docs/MIGRATION_3_0.md`）
 - [x] 全部目標框架建置通過（產生的郵遞資料以外零警告）、單元測試 1176 個全過
 
+## D. 原本列為「不在這次範圍」的三項（2026-11-29 使用者要求一併完成）
+
+- [x] **D1 `PostalAddress` 的巷弄數字**
+  `Lane`／`Alley` 保留文字（因為有「中一巷」這種具名巷），新增 `LaneNumber`／`AlleyNumber`（`int?`）。
+  同時修掉 `ValidateComponents` 對 `96巷` 用 `int.TryParse` 永遠失敗、查規則時沒帶段、以及巷號判準與 `ZipCode.Find` 不一致的問題。
+- [x] **D2 支票模式改為捨去**
+  `ChineseCurrencyFormats.Check` 元以下一律捨去，與文件「角分不計」一致；`-0.4` 輸出「零元整」。
+  央行對支票金額角分的處理方式查不到可引用的官方條文，這裡是照文件的字面意思實作，沒有外部依據。
+- [x] **D3 `ZipCodeResult` 改為封閉狀態階層（規則 072）**
+  抽象基底 `ZipCodeResult` 加上 `ZipCodeFoundResult`、`ZipCodeNotFoundResult`；移除 `ZipCodeResultType`、`IsValid`、`IsExactMatch`、`Messages`、`Suggestions`，以及從未被產生的 `PartialMatch`。
+  資料中 13,013 個郵遞區號全部是 6 碼，所以 `ZipCode6` 併回 `ZipCode`。
+
 ## 不在這次範圍
 
-- `PostalAddress.Lane`／`Alley` 是字串而規則是 `int`：牽涉解析器內部表示，另案處理。
-- `ZipCodeResult` 是「列舉加可空欄位」的形狀，規則 072 建議改成封閉狀態階層：屬於重新設計，另案處理。
 - 既有檔案整體套用 `D:/source/dotnet-project/rules`（例如全面移除 `=>` 成員、using 位置）：本分支只規範新寫與改到的程式碼。
-- 支票模式 `1234.5` 進位成「壹仟貳佰參拾伍元整」而文件寫「角分不計」：需要先確認央行規範是進位還是捨去。

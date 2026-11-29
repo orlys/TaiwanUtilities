@@ -107,7 +107,7 @@ public class LocalityTests
     {
         var result = ZipCode.Find("南投縣中寮鄉永嘉新村1號");
 
-        Assert.Equal(ZipCodeResultType.ExactMatch, result.ResultType);
-        Assert.NotEmpty(result.ZipCode);
+        Assert.IsType<ZipCodeFoundResult>(result);
+        Assert.NotEmpty(result.ShouldBeFound().ZipCode);
     }
 }

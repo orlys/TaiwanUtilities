@@ -1,0 +1,80 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2024-2026 Orlys
+//
+// TaiwanUtilities - Taiwan Postal Code Query Library
+// Postal code data from Chunghwa Post under OGDL-Taiwan-1.0
+
+namespace TaiwanUtilities;
+
+using System;
+
+/// <summary>
+/// 表示地址比對到投遞規則、查到郵遞區號的結果
+/// </summary>
+public sealed class ZipCodeFoundResult : ZipCodeResult
+{
+    internal ZipCodeFoundResult(
+        PostalAddress address,
+        string zipCode,
+        string matchedScope,
+        string? department,
+        string? office)
+        : base(address)
+    {
+        ZipCode = zipCode;
+        ZipCode3 = zipCode.Substring(0, 3);
+        MatchedScope = matchedScope;
+        Department = department;
+        Office = office;
+    }
+
+    /// <summary>
+    /// 3+3 共 6 碼的郵遞區號
+    /// </summary>
+    public string ZipCode { get; }
+
+    /// <summary>
+    /// 郵遞區號的前 3 碼（行政區）
+    /// </summary>
+    public string ZipCode3 { get; }
+
+    /// <summary>
+    /// 比對到的投遞範圍文字
+    /// </summary>
+    public string MatchedScope { get; }
+
+    /// <summary>
+    /// 投遞單位；資料沒有記載時為 <see langword="null"/>
+    /// </summary>
+    public string? Department { get; }
+
+    /// <summary>
+    /// 負責的郵局；資料沒有記載時為 <see langword="null"/>
+    /// </summary>
+    public string? Office { get; }
+
+    /// <summary>
+    /// 把 <see cref="MatchedScope"/> 解析成投遞規則
+    /// </summary>
+    /// <remarks>
+    /// 查詢本身用不到規則物件，所以不在建立結果時解析；每次呼叫都會重新解析
+    /// </remarks>
+    /// <returns>投遞規則；範圍文字不是可解析的格式時為 <see langword="null"/></returns>
+    internal PostalDeliveryRule? ParseMatchedRule()
+    {
+        if (MatchedScope.Length is 0)
+        {
+            return null;
+        }
+
+        try
+        {
+            return PostalDeliveryRule.Parse(MatchedScope);
+        }
+        catch (Exception exception) when (exception is FormatException or ArgumentException)
+        {
+            // 範圍文字不是可解析的格式；查詢結果本身仍然有效
+            return null;
+        }
+    }
+}

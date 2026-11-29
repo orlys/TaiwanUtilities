@@ -93,7 +93,7 @@ public sealed class PostalAddressLaneAlleyTests
         var found = ZipCode.Find(TEXT);
 
         // Assert
-        Assert.Equal(ZipCodeResultType.ExactMatch, found.ResultType);
-        Assert.Equal(found.ZipCode, validation.MatchedRule!.ZipCode);
+        Assert.IsType<ZipCodeFoundResult>(found);
+        Assert.Equal(found.ShouldBeFound().ZipCode, validation.MatchedRule!.ZipCode);
     }
 }

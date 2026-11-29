@@ -20,8 +20,8 @@ public class StructuredValidationTests
 
         if (shouldBeValid)
         {
-            Assert.True(result.ZipCode.StartsWith(expectedZipCode),
-                $"Expected zip code to start with {expectedZipCode}, but got {result.ZipCode}");
+            Assert.True(result.ShouldBeFound().ZipCode.StartsWith(expectedZipCode),
+                $"Expected zip code to start with {expectedZipCode}, but got {result.ShouldBeFound().ZipCode}");
         }
     }
 

@@ -19,8 +19,9 @@ public sealed class ReadmeSampleTests
         var suggestions = ZipCode.GetSuggestions("台北市信義區市府", maxResults: 5);
 
         // Assert
-        Assert.Equal("110204", result.ZipCode);
-        Assert.Equal(ZipCodeResultType.ExactMatch, result.ResultType);
+        var found = Assert.IsType<ZipCodeFoundResult>(result);
+        Assert.Equal("110204", found.ZipCode);
+        Assert.Equal("110", found.ZipCode3);
         Assert.Equal("臺北市", address.City);
         Assert.Equal("信義區", address.District);
         Assert.Equal("市府路", address.Road);

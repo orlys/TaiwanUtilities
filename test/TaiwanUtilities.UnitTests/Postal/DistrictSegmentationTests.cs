@@ -36,8 +36,8 @@ public class DistrictSegmentationTests
         var result = ZipCode.Find(address);
 
         // 郵遞區號值隨季更資料變動，僅斷言能精確命中（不寫死 zip 避免脆化）
-        Assert.Equal(ZipCodeResultType.ExactMatch, result.ResultType);
-        Assert.NotEmpty(result.ZipCode);
+        Assert.IsType<ZipCodeFoundResult>(result);
+        Assert.NotEmpty(result.ShouldBeFound().ZipCode);
     }
 
     [Theory]
