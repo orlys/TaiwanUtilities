@@ -10,7 +10,7 @@
     <Copyright>Copyright © $([System.DateTime]::UtcNow.ToString(yyyy)) Orlys Ma. All Rights Reserved.</Copyright>
     <OutputPath>bin\$(Configuration)\</OutputPath>
     <RepositoryType>git</RepositoryType>
-    <NoWarn>CS1685;CS0618;CS1574;CS1571;CS1573</NoWarn>
+    <NoWarn>CS1685;CS1574;CS1571;CS1573</NoWarn>
     <Nullable>enable</Nullable>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <DebugSymbols>true</DebugSymbols>
