@@ -57,7 +57,7 @@ var r2 = ZipCode.ValidateAddress("臺北市信義區市府路99999號");
 ### GetDeliveryRules
 
 ```csharp
-public static List<ZipCodeDeliveryRule> GetDeliveryRules(string address)
+public static IReadOnlyList<ZipCodeDeliveryRule> GetDeliveryRules(string address)
 ```
 
 取得地址的所有投遞規則。
@@ -73,7 +73,7 @@ foreach (var item in rules)
 ### GetSuggestions
 
 ```csharp
-public static List<PostalAddressSuggestion> GetSuggestions(
+public static IReadOnlyList<PostalAddressSuggestion> GetSuggestions(
     string partialAddress, int maxResults = 10)
 ```
 
@@ -111,7 +111,7 @@ public class PostalAddress
 | `Alley` | `string?` | 弄 |
 | `SubAlley` | `string?` | 子弄 |
 | `Number` | `int?` | 門牌號碼 |
-| `SubNumbers` | `List<int>?` | 附號（多層：150之1之1 → [1, 1]） |
+| `SubNumbers` | `IReadOnlyList<int>?` | 附號（多層：150之1之1 → [1, 1]） |
 | `IsTemporary` | `bool` | 臨時門牌 |
 | `IsBasement` | `bool` | 地下室 |
 | `Floor` | `string?` | 樓層 |
@@ -138,14 +138,14 @@ var addr = PostalAddress.Parse("臺北市信義區市府路1之2號3樓");
 #### Validate
 
 ```csharp
-public static PostalAddressValidation Validate(PostalAddress address)
+public PostalAddressValidation ValidateComponents()
 ```
 
 驗證地址組件有效性（縣市、行政區、路街是否存在於資料庫中）。
 
 ```csharp
 var addr = PostalAddress.Parse("臺北市信義區市府路1號");
-var v = PostalAddress.Validate(addr);
+PostalAddressValidation v = addr.ValidateComponents();
 // v.IsValidCity: true
 // v.IsValidDistrict: true
 // v.IsValidRoad: true
@@ -178,7 +178,7 @@ public record PostalAddressValidation
 | `IsValidAlley` | `bool` | 弄有效 |
 | `IsValidNumber` | `bool` | 門牌有效 |
 | `MatchedRule` | `PostalRule?` | 匹配的規則 |
-| `Messages` | `List<string>` | 訊息 |
+| `Messages` | `IReadOnlyList<string>` | 訊息 |
 | `IsValid` | `bool` | 整體是否有效 |
 
 ---
@@ -206,8 +206,8 @@ public record ZipCodeResult
 | `Office` | `string?` | 投遞處 |
 | `IsValid` | `bool` | 是否找到結果 |
 | `IsExactMatch` | `bool` | 是否完整匹配 |
-| `Messages` | `List<string>` | 額外訊息 |
-| `Suggestions` | `List<string>` | 候選地址 |
+| `Messages` | `IReadOnlyList<string>` | 額外訊息 |
+| `Suggestions` | `IReadOnlyList<string>` | 候選地址 |
 
 ---
 
@@ -222,21 +222,20 @@ public record PostalValidationResult
 | `IsValid` | `bool` | 驗證通過 |
 | `ZipCode` | `string` | 郵遞區號 |
 | `NormalizedAddress` | `string` | 正規化地址 |
-| `Messages` | `List<string>` | 驗證訊息 |
-| `FailureReason` | `PostalValidationFailureReason` | 失敗原因 |
-| `Suggestions` | `List<string>` | 建議地址 |
+| `Messages` | `IReadOnlyList<string>` | 驗證訊息 |
+| `FailureReason` | `PostalValidationFailureReason?` | 失敗原因；通過時為 `null` |
+| `Suggestions` | `IReadOnlyList<string>` | 建議地址 |
 
 ### PostalValidationFailureReason 列舉
 
 | 值 | 說明 |
 |----|------|
-| `None` | 無（通過） |
 | `InvalidFormat` | 格式無效 |
 | `AddressNotFound` | 找不到地址 |
 | `NumberOutOfRange` | 門牌超出範圍 |
 | `NumberRuleMismatch` | 不符合單雙號規則 |
 | `DistrictNotFound` | 區域不存在 |
-| `StreetNotFound` | 街道不存在 |
+| `RoadNotFound` | 路街不存在 |
 
 ---
 
@@ -326,7 +325,6 @@ public record PostalDatabaseVersionInfo
 |------|------|------|
 | `Version` | `string` | 資料生成日期（yyyy-MM-dd） |
 | `RecordCount` | `int` | 規則筆數 |
-| `BuilderVersion` | `string` | 建置工具版本 |
 
 ---
 

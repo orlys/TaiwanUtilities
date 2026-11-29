@@ -125,7 +125,13 @@ public readonly partial struct RocDateTime
     /// <summary>
     /// 日期時間是否為民國元年前。
     /// </summary>
-    public bool IsBeforeEra => GetRawValue() < Era.GetRawValue();
+    public bool IsBeforeEra
+    {
+        get
+        {
+            return GetRawValue() < Era.GetRawValue();
+        }
+    }
 
 
     /// <summary>

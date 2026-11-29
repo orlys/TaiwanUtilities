@@ -1,0 +1,56 @@
+# 從 2.x 升級到 3.0
+
+3.0 重新整理了 public API，目標是讓第一次使用的開發者與只看得到簽章、XML doc 的 AI agent 都不容易用錯。
+完整的動機與逐項說明見 [PUBLIC_API_REFACTOR_PLAN.md](PUBLIC_API_REFACTOR_PLAN.md)。
+
+## 改名與移除
+
+| 2.x | 3.0 |
+|---|---|
+| `ChineseProfanity.Censor(text)` | `ChineseProfanity.Contains(text)` |
+| `ReplacementCharacters.WhiteCircle` | `ProfanityReplacementCharacters.WhiteCircle`（改為 `const`） |
+| `BusinessAdministrationNumber.Validate(...)` | `UnifiedBusinessNumber.Validate(...)` |
+| `HolidayRole` | `RocHolidayRole` |
+| `date.BeforeEra` | `date.IsBeforeEra` |
+| `date.IsHoliday` | `date.Holiday.IsHoliday` |
+| `if (date.Holiday)`（隱含轉 `bool`） | `if (date.Holiday.IsHoliday)` |
+| `new RocHolidayDataSet()` | 不能再建立執行個體，成員本來就全是 static |
+| `result.ZipCode5` | `result.ZipCode6`（只比對到 3 碼時為 `null`） |
+| `PostalAddress.Validate(address)` | `address.ValidateComponents()` |
+| `PostalAddress? a = "臺北市…";`（隱含轉換） | `PostalAddress.Parse("臺北市…")` 或 `TryParse` |
+| `string s = address;`（隱含轉換） | `address.ToString()` 或 `address.ToAddressString()` |
+| `PostalRulesEngine.Find(address)` | `ZipCode.Find(text)` |
+| `PostalRulesEngine.GetStats()` | 已移除（除錯用途） |
+| `PostalRulesEngine.CurrentVersion.BuilderVersion` | 已移除（原本是寫死的字串） |
+| `PostalRule.Area` | `PostalRule.District` |
+| `PostalRule.EvenOdd`（`int?`，1 單 2 雙） | `PostalRule.NumberParity`（`PostalNumberParity?`） |
+| `PostalRule.Id`、`FloorStart`、`FloorEnd`、`Remark`、`RoadNo`、`Road1`、`Lane11`、`Lane22`、`Alley11`、`Alley22` | 已移除（從未填值） |
+| `PostalValidationFailureReason.StreetNotFound` | `PostalValidationFailureReason.RoadNotFound` |
+| `PostalValidationFailureReason.None` | 已移除；`FailureReason` 改為可為 `null`，通過時為 `null` |
+
+## 行為改變
+
+| 情境 | 2.x | 3.0 |
+|---|---|---|
+| `RocDateTime.Year`（民國前） | 正數，要另外看 `BeforeEra` | 負數，民國前 1 年為 `-1`，可直接傳回建構式 |
+| `date.ToString("d", CultureInfo.InvariantCulture)` | 丟 `NullReferenceException` | 正常輸出，結果不受文化設定影響 |
+| `number.ToString("TW", culture)` | 回傳字串 `"TW"` | 輸出中文數字 |
+| `ChineseNumeric` 格式 `"Tw"`、`ChineseCurrency` 格式 `"Twd"` 等大小寫打錯 | 原樣輸出格式字串 | 丟 `FormatException` |
+| `Parse("")`、`Parse("   ")` | `ArgumentNullException`（數字、貨幣）或 `ArgumentException`（日期） | 一律 `FormatException`；只有 `Parse(null)` 丟 `ArgumentNullException` |
+| JSON 反序列化到 `RocDateTime`、`ChineseNumeric` 失敗 | 悄悄得到民國 1 年 1 月 1 日或 0 | 丟 `JsonException` |
+| `ChineseNumeric` 的 JSON 字串 | 隨執行環境的文化設定（小數點可能是逗號） | 固定用 `InvariantCulture` |
+| `PostalAddress.Parse("hello world")` | 回傳 `City = "helloworld"` 的物件 | 丟 `FormatException`；`TryParse` 回傳 `false` |
+| `PostalAddress.Parse("")` | 回傳空物件 | 丟 `FormatException` |
+| `address.ToString()`、`$"{address}"` | 除錯傾印 `PostalAddress(City=…)` | 地址字串，與 `ToAddressString()` 相同 |
+| `new ZipCodeResult().ResultType` | `ExactMatch` | `NotFound` |
+
+## 型別改變
+
+- 回傳集合一律是唯讀介面：`ZipCode.GetDeliveryRules`、`ZipCode.GetSuggestions`、`PostalAddressGenerator.Generate` 回傳 `IReadOnlyList<T>`；各結果型別的 `Messages`、`Suggestions` 與 `PostalAddress.SubNumbers` 也是。原本對回傳值呼叫 `Add` 的程式要先複製成自己的 `List<T>`。
+- `ZipCodeResult`、`PostalValidationResult`、`PostalAddressValidation`、`PostalDeliveryRule` 的屬性不再能從外部設定，也不能再呼叫 `ZipCodeResult.NotFound(...)` 等工廠方法自行建立結果。
+- 套件啟用了 nullable reference types。簽章現在會如實標示可為 `null` 的參數與回傳值，啟用 nullable 的專案可能出現新的編譯警告。
+
+## 新增
+
+- `ChineseCurrency` 實作 `IParsable<T>`／`ISpanParsable<T>`（.NET 7 以上），並支援 `System.Text.Json` 與 `TypeConverter`。
+- `PostalNumberParity` 列舉。

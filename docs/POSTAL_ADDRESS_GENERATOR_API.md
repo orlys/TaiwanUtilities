@@ -13,7 +13,7 @@
 using TaiwanUtilities;
 
 var generator = new PostalAddressGenerator();
-List<GeneratedPostalAddress> addresses = generator.Generate(10);
+IReadOnlyList<GeneratedPostalAddress> addresses = generator.Generate(10);
 
 foreach (var addr in addresses)
 {
@@ -32,7 +32,7 @@ public class PostalAddressGenerator
 ### Generate
 
 ```csharp
-public List<GeneratedPostalAddress> Generate(
+public IReadOnlyList<GeneratedPostalAddress> Generate(
     int count,
     Action<int, int>? progressCallback = null)
 ```

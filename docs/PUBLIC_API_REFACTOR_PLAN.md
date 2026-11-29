@@ -55,14 +55,14 @@
   `IParsable`／`ISpanParsable`（net7+）、JSON 轉換器、`TypeConverter`，與 `ChineseNumeric` 對齊；文件註明 `Parse` 的 provider 參數不影響結果。兩者的 JSON 一律用 `InvariantCulture`，無法轉換時丟 `JsonException`。
 - [x] **B8 `PostalAddress.ToString()` 回傳地址字串**
   目前是除錯傾印 `PostalAddress(City=…)`；改為與 `ToAddressString()` 相同，除錯資訊改由 `DebuggerDisplay` 提供。
-- [ ] **B9 net472 的 Lib.Harmony 相依**
-  README 說明它的用途與影響範圍（不改程式）。
+- [x] **B9 net472 的 Lib.Harmony 相依**
+  README 說明它的用途與影響範圍（不改程式）：組件載入時會修補整個行程內的 `JavaScriptSerializer`。
 
 ## 收尾
 
-- [ ] `VersionPrefix` 升為 `3.0`
-- [ ] README 與 `docs/API.md` 同步、列出 breaking change 清單
-- [ ] 全部目標框架建置通過、單元測試全過
+- [x] `VersionPrefix` 升為 `3.0`
+- [x] README 與 `docs/API.md` 同步、列出 breaking change 清單（`docs/MIGRATION_3_0.md`）
+- [x] 全部目標框架建置通過（產生的郵遞資料以外零警告）、單元測試 1176 個全過
 
 ## 不在這次範圍
 
