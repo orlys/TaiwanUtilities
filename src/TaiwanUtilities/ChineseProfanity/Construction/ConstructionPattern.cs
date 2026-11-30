@@ -134,9 +134,12 @@ internal sealed class VerbKinshipPattern : ConstructionPattern
             prevToken = tokens[i];
             i++;
 
-            // 句尾的語助詞一併算入（幹你娘咧、操你媽的），遮蔽時才不會留下尾巴
-            if ((endPos < originalText.Length) && (originalText[endPos] is '的' or '勒' or '咧' or '啊'))
+            var hasFinalParticle = (endPos < originalText.Length) &&
+                (originalText[endPos] is '的' or '勒' or '咧' or '啊') && IsBoundary(originalText, endPos + 1);
+            if (hasFinalParticle)
             {
+                // 句尾的語助詞一併算入（幹你娘咧、操你媽的），遮蔽時才不會留下尾巴；
+                // 後面還有字的不算（幹你娘的車、幹你娘勒索他）
                 endPos++;
             }
         }
@@ -190,9 +193,15 @@ internal sealed class ExclamatoryPattern : ConstructionPattern
             return null;
         }
 
-        // 「馬」是「媽」的規避寫法，只在前面有代詞（他馬的）或位於句首時成立，「小馬的玩具」不算
-        var isMaternal = IsMaternal(tokens[i], originalText) ||
-            ((hasPronoun || IsBoundary(originalText, tokens[i].Index - 1)) && originalText.Slice(tokens[i].Index, tokens[i].Length).SequenceEqual("馬".AsSpan()));
+        // 「馬」是「媽」的規避寫法，只在前面有代詞（他馬的）時成立，「小馬的玩具」不算；
+        // 句首的「馬的」後面要接標點或語氣副詞（馬的又輸了），「馬的飼料」是所有格
+        var isHorse = originalText.Slice(tokens[i].Index, tokens[i].Length).SequenceEqual("馬".AsSpan());
+        var afterParticle = tokens[i].Index + tokens[i].Length + 1;
+        var isFollowedByAdverb = !IsBoundary(originalText, afterParticle) &&
+            ("又真超好怎還都就這那你妳他她誰煩爛".IndexOf(originalText[afterParticle]) >= 0);
+        var isExclamation = IsBoundary(originalText, tokens[i].Index - 1) &&
+            (IsBoundary(originalText, afterParticle) || isFollowedByAdverb);
+        var isMaternal = IsMaternal(tokens[i], originalText) || (isHorse && (hasPronoun || isExclamation));
         if (!isMaternal)
         {
             return null;
