@@ -103,6 +103,9 @@ public sealed class ChineseProfanityFalsePositiveTests
     [InlineData("我操作電腦")]
     [InlineData("幫他爸的忙")]
     [InlineData("鮑魚粥很好吃")]
+    [InlineData("糖尿病周邊神經病變")]
+    // 判決書常引述，但留言語料中七成不是侮辱
+    [InlineData("這個人真不要臉")]
     // 「賤」的一般用法
     [InlineData("職業不分貴賤")]
     [InlineData("銅、鋁等賤金屬製品")]
@@ -212,6 +215,18 @@ public sealed class ChineseProfanityFalsePositiveTests
     [InlineData("去你媽", "***")]
     [InlineData("馬的又輸了", "**又輸了")]
     [InlineData("我操，又來", "**，又來")]
+    // 公然侮辱判決書中被引述的用語
+    [InlineData("操你媽的", "****")]
+    [InlineData("幹你娘咧", "****")]
+    [InlineData("幹你娘老雞掰", "******")]
+    [InlineData("你娘機掰", "****")]
+    [InlineData("妳這瘋女人", "妳這***")]
+    [InlineData("神經病啊", "***啊")]
+    [InlineData("討客兄", "***")]
+    [InlineData("錶子", "**")]
+    [InlineData("干你涼", "***")]
+    [InlineData("ㄍㄋㄋ", "***")]
+    [InlineData("fuck you", "**** you")]
     // 在詞中間插入「你媽的」
     [InlineData("靠你媽的北", "*****")]
     [InlineData("性你媽的交", "*****")]

@@ -124,8 +124,8 @@ public class ChineseProfanityV2Test
     // ================================================================
 
     /// <summary>
-    /// 分隔穿插案例：遮罩範圍應涵蓋分隔符，前後文字完整保留。
-    /// 「幹.你.娘」5 字元全遮，前綴「這是」後綴「啊」保留。
+    /// 分隔穿插案例：遮罩範圍應涵蓋分隔符，前面的文字完整保留。
+    /// 「幹.你.娘」5 字元全遮，句尾語助詞「啊」一併遮蔽，前綴「這是」保留。
     /// </summary>
     [Fact]
     public static void 分隔穿插案例Replace應涵蓋分隔符()
@@ -134,8 +134,8 @@ public class ChineseProfanityV2Test
 
         Assert.True(ChineseProfanity.Contains(input));
 
-        // 完整輸出比對：遮罩恰為 5 字元（含分隔符），尾端「啊」保留
-        Assert.Equal("這是○○○○○啊", ChineseProfanity.Replace(input));
+        // 完整輸出比對：遮罩含分隔符與句尾語助詞
+        Assert.Equal("這是○○○○○○", ChineseProfanity.Replace(input));
     }
 
     /// <summary>

@@ -133,6 +133,12 @@ internal sealed class VerbKinshipPattern : ConstructionPattern
             endPos = tokens[i].Index + tokens[i].Length;
             prevToken = tokens[i];
             i++;
+
+            // 句尾的語助詞一併算入（幹你娘咧、操你媽的），遮蔽時才不會留下尾巴
+            if ((endPos < originalText.Length) && (originalText[endPos] is '的' or '勒' or '咧' or '啊'))
+            {
+                endPos++;
+            }
         }
 
         // Must have at least Pronoun or Kinship
