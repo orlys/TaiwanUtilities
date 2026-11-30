@@ -184,9 +184,9 @@ internal sealed class ExclamatoryPattern : ConstructionPattern
             return null;
         }
 
-        // 「馬」是「媽」的規避寫法，只在前面有代詞時成立（他馬的），「小馬的玩具」不算
+        // 「馬」是「媽」的規避寫法，只在前面有代詞（他馬的）或位於句首時成立，「小馬的玩具」不算
         var isMaternal = IsMaternal(tokens[i], originalText) ||
-            (hasPronoun && originalText.Slice(tokens[i].Index, tokens[i].Length).SequenceEqual("馬".AsSpan()));
+            ((hasPronoun || IsBoundary(originalText, tokens[i].Index - 1)) && originalText.Slice(tokens[i].Index, tokens[i].Length).SequenceEqual("馬".AsSpan()));
         if (!isMaternal)
         {
             return null;

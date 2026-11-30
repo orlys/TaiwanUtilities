@@ -93,9 +93,16 @@ public sealed class ChineseProfanityFalsePositiveTests
     [InlineData("乞丐")]
     [InlineData("今天放屁了")]
     [InlineData("雜魚湯")]
-    // 形容行為而不是罵人，界線模糊時不命中
-    [InlineData("手賤按到刪除")]
-    [InlineData("我就嘴賤")]
+    // 講動物本身
+    [InlineData("母狗生了五隻小狗")]
+    [InlineData("獸醫說母狗要結紮")]
+    [InlineData("牧場的母豬懷孕了")]
+    [InlineData("這句是在自婊")]
+    [InlineData("我去你媽媽家吃飯")]
+    [InlineData("小馬的玩具")]
+    [InlineData("我操作電腦")]
+    [InlineData("幫他爸的忙")]
+    [InlineData("鮑魚粥很好吃")]
     // 「賤」的一般用法
     [InlineData("職業不分貴賤")]
     [InlineData("銅、鋁等賤金屬製品")]
@@ -197,6 +204,21 @@ public sealed class ChineseProfanityFalsePositiveTests
     [InlineData("男妓", "男*")]
     [InlineData("你這兔崽仔", "你這***")]
     [InlineData("藝妓表演很精彩", "藝妓表演很精彩")]
+    // 依語料中的實際用法判定
+    [InlineData("手賤按到刪除", "手*按到刪除")]
+    [InlineData("我就嘴賤", "我就嘴*")]
+    [InlineData("你這隻母狗", "你這隻**")]
+    [InlineData("死母豬", "***")]
+    [InlineData("去你媽", "***")]
+    [InlineData("馬的又輸了", "**又輸了")]
+    [InlineData("我操，又來", "**，又來")]
+    // 在詞中間插入「你媽的」
+    [InlineData("靠你媽的北", "*****")]
+    [InlineData("性你媽的交", "*****")]
+    [InlineData("去你媽的死", "*****")]
+    [InlineData("吃你娘的屎啦", "*****啦")]
+    [InlineData("你這垃你媽的圾", "你這*****")]
+    [InlineData("白他媽痴", "****")]
     public void Replace_MixedSentence_MasksExactlyTheProfaneSpan(string text, string expected)
     {
         // Act

@@ -196,6 +196,7 @@ bool hit = ChineseProfanity.Contains("幹你娘都是說說的而已"); // true
 // 規避變體同樣攔截（簡體、穿插分隔符）
 bool hit2 = ChineseProfanity.Contains("干你娘");    // true（「干你娘」等規避寫法）
 bool hit3 = ChineseProfanity.Contains("幹.你.娘"); // true（跳過分隔符）
+bool hit4 = ChineseProfanity.Contains("靠你媽的北"); // true（詞中間插入「你媽的」）
 
 // 取代（遮罩涵蓋分隔符，其餘文字保留）
 string? masked = ChineseProfanity.Replace("幹你娘都是說說的而已", '*');
