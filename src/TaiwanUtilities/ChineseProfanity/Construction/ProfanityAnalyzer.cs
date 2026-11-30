@@ -2,6 +2,7 @@ namespace TaiwanUtilities.Internals;
 
 using System;
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
 
 internal static class ProfanityAnalyzer
 {
@@ -340,11 +341,30 @@ internal static class ProfanityAnalyzer
     [
         "公狗", "母狗", "公豬", "小狗", "狗狗", "幼犬", "小豬", "豬仔", "仔豬", "豬隻", "豬舍", "豬場", "養豬", "養狗",
         "生了", "懷孕", "結紮", "發情", "繁殖", "哺乳", "飼養", "獸醫", "寵物", "流浪", "領養", "牧場", "品種",
-        "公貓", "小貓", "貓咪", "幼貓", "浪貓", "貓砂", "飼料", "罐頭", "一隻", "TNR",
+        "公貓", "小貓", "貓咪", "幼貓", "浪貓", "貓砂", "飼料", "罐頭", "TNR", "牠",
     ];
 
+    private const string ANIMAL_MODIFIERS = "(小|大|老|臭|賤|死|騷|淫)*$";
+
+    // 同位語：「你這隻母狗」「妳這母貓」「你媽這隻母狗」——指示詞前面是人稱代詞或稱謂，指的是人
+    private static readonly Regex s_appositive = new(
+        "([你妳您他她]們?|[媽娘爸婆妹姊姐嫂嬸姨女])[這那](個|隻|條|頭|種|群)?" + ANIMAL_MODIFIERS, RegexOptions.CultureInvariant);
+
+    // 判斷句：「她就是母貓」「你根本是一條母狗」——主語是人，動物名稱是述語
+    private static readonly Regex s_predicate = new(
+        "[你妳您他她]們?(就|真的|真|根本|簡直|才|也|都|只|還|不)*(是|當|像|做|變成)一?(個|隻|條|頭)?" + ANIMAL_MODIFIERS, RegexOptions.CultureInvariant);
+
+    // 帶性意味或貶意的修飾語緊接在前：「騷母貓」
+    private static readonly Regex s_lewdModifier = new("(騷|淫|賤|浪)$", RegexOptions.CultureInvariant);
+
+    // 量詞或飼主：「一隻母貓」「我家母貓」「養的母狗」——被數、被養的是動物
+    private static readonly Regex s_countedOrOwned = new(
+        "(隻|頭|條|窩|群|家|養)(的|了|裡的|中的)?(小|大|老|白|黑|花|胖|瘦|橘)*$", RegexOptions.CultureInvariant);
+
     /// <summary>
-    /// 「母狗」「公狗」「母豬」在留言語料中九成以上是罵人，「母貓」是性暗示，但附近出現飼養、生育這類字眼時是在講動物。
+    /// 「母狗」「公狗」「母豬」「母貓」可以指動物，也可以拿來罵人或作性暗示，依它在句子裡的語法位置判斷指的是人還是動物：
+    /// 同位語（你這隻母狗）、主語是人的判斷句（她就是母貓）指的是人；被量詞修飾、有飼主（一隻母貓、我家母貓）指的是動物。
+    /// 看不出來時，「母狗」「公狗」「母豬」在留言語料中九成以上是罵人，視為罵人；「母貓」平常都是講貓，視為動物。
     /// </summary>
     private static bool IsLiteralAnimal(ReadOnlySpan<char> text, int index, int length)
     {
@@ -354,20 +374,36 @@ internal static class ProfanityAnalyzer
         }
 
         const int WINDOW = 8;
-        var from = Math.Max(0, index - WINDOW);
-        var before = text.Slice(from, index - from);
+        var from = index;
+        while ((from > 0) && ((index - from) < WINDOW) && !ConstructionPattern.IsBoundary(text, from - 1))
+        {
+            from--;
+        }
+
+        var before = text.Slice(from, index - from).ToString();
+        if (s_appositive.IsMatch(before) || s_predicate.IsMatch(before) || s_lewdModifier.IsMatch(before))
+        {
+            return false;
+        }
+
+        if (s_countedOrOwned.IsMatch(before))
+        {
+            return true;
+        }
+
+        var wideFrom = Math.Max(0, index - WINDOW);
+        var wideBefore = text.Slice(wideFrom, index - wideFrom);
         var afterStart = index + length;
         var after = text.Slice(afterStart, Math.Min(WINDOW, text.Length - afterStart));
-
         foreach (var cue in s_animalCues)
         {
-            if ((before.IndexOf(cue.AsSpan()) >= 0) || (after.IndexOf(cue.AsSpan()) >= 0))
+            if ((wideBefore.IndexOf(cue.AsSpan()) >= 0) || (after.IndexOf(cue.AsSpan()) >= 0))
             {
                 return true;
             }
         }
 
-        return false;
+        return text[index + 1] == '貓';
     }
 
     private static bool Overlaps(List<(int index, int length)> existing, (int index, int length) candidate)
