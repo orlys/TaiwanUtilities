@@ -340,14 +340,15 @@ internal static class ProfanityAnalyzer
     [
         "公狗", "母狗", "公豬", "小狗", "狗狗", "幼犬", "小豬", "豬仔", "仔豬", "豬隻", "豬舍", "豬場", "養豬", "養狗",
         "生了", "懷孕", "結紮", "發情", "繁殖", "哺乳", "飼養", "獸醫", "寵物", "流浪", "領養", "牧場", "品種",
+        "公貓", "小貓", "貓咪", "幼貓", "浪貓", "貓砂", "飼料", "罐頭", "一隻", "TNR",
     ];
 
     /// <summary>
-    /// 「母狗」「公狗」「母豬」在留言語料中九成以上是罵人，但附近出現飼養、生育這類字眼時是在講動物。
+    /// 「母狗」「公狗」「母豬」在留言語料中九成以上是罵人，「母貓」是性暗示，但附近出現飼養、生育這類字眼時是在講動物。
     /// </summary>
     private static bool IsLiteralAnimal(ReadOnlySpan<char> text, int index, int length)
     {
-        if ((length != 2) || (text[index] is not ('母' or '公')) || (text[index + 1] is not ('狗' or '豬')))
+        if ((length != 2) || (text[index] is not ('母' or '公')) || (text[index + 1] is not ('狗' or '豬' or '貓')))
         {
             return false;
         }
