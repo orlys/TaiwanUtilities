@@ -39,7 +39,7 @@ internal static class CompoundMatcher
             "去你媽", "去你娘", "去他媽", "去你媽的", "去你娘的", "去他媽的", "去他娘的", "去你老母",
             "你媽B", "他媽B", "糙你掰",
             // 取自公然侮辱判決書
-            "你娘機掰", "你娘雞掰", "你娘卡好", "你娘咧", "你娘勒", "你阿嬤勒", "拎娘", "拎娘咧",
+            "你真不要臉", "妳真不要臉", "禽獸不如", "你真孬", "妳真孬", "丈你媽客兄", "你娘機掰", "你娘雞掰", "你娘卡好", "你娘咧", "你娘勒", "你阿嬤勒", "拎娘", "拎娘咧",
             "干你涼", "幹你涼", "哇耖", "ㄍㄋㄋ",
             "我操", "挖操", "哇操", "蛙操", "啦操", "啊操",
             "臭鮑", "臭鮑魚", "賤鮑魚", "黑鮑魚", "舔鮑",
@@ -81,6 +81,21 @@ internal static class CompoundMatcher
         foreach (var word in words)
         {
             trie.Add(ProfanityNormalizer.NormalizeToString(word));
+        }
+
+        // 這些詞單獨出現時多半是描述或指控（流氓滋事、他像瘋子一樣工作），只有當面指著人罵才算
+        string[] directed =
+        [
+            "不要臉的", "瘋子", "流氓", "臭流氓", "狐狸精", "臭狐狸精", "無恥之徒", "娘娘腔", "禽獸",
+            "醜女", "潑婦", "米蟲", "老夭壽", "孬貨",
+        ];
+        string[] addressing = ["你這", "妳這", "你這個", "妳這個", "你這種", "妳這種"];
+        foreach (var word in directed)
+        {
+            foreach (var prefix in addressing)
+            {
+                trie.Add(ProfanityNormalizer.NormalizeToString(prefix + word));
+            }
         }
 
         return trie;
