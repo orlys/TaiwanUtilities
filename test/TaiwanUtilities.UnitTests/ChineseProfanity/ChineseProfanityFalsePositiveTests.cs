@@ -270,7 +270,7 @@ public sealed class ChineseProfanityFalsePositiveTests
     [InlineData("他是爛咖", "他是**")]
     [InlineData("她就是母貓", "她就是**")]
     [InlineData("妳根本是一隻母貓", "妳根本是一隻**")]
-    [InlineData("你這隻小母貓", "你這隻小**")]
+    [InlineData("你這隻小母貓", "你這隻***")]
     [InlineData("她真的像母狗", "她真的像**")]
     [InlineData("母狗閉嘴", "**閉嘴")]
     [InlineData("他老婆那隻母狗", "他老婆那隻**")]

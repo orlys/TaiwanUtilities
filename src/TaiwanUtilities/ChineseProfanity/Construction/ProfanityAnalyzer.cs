@@ -337,73 +337,132 @@ internal static class ProfanityAnalyzer
         sorted.RemoveRange(write + 1, sorted.Count - write - 1);
     }
 
+    // 飼養、獸醫、生理、畜牧這個語意範圍的詞：同一段文字裡出現，表示在講動物
     private static readonly string[] s_animalCues =
     [
-        "公狗", "母狗", "公豬", "小狗", "狗狗", "幼犬", "小豬", "豬仔", "仔豬", "豬隻", "豬舍", "豬場", "養豬", "養狗",
-        "生了", "懷孕", "結紮", "發情", "繁殖", "哺乳", "飼養", "獸醫", "寵物", "流浪", "領養", "牧場", "品種",
-        "公貓", "小貓", "貓咪", "幼貓", "浪貓", "貓砂", "飼料", "罐頭", "TNR", "牠",
+        "飼料", "罐頭", "貓砂", "貓草", "逗貓棒", "貓抓板", "貓跳台", "牽繩", "外出籠", "寵物", "毛孩", "毛小孩", "飼主", "認養",
+        "領養", "送養", "棄養", "中途", "收容所", "浪浪", "流浪", "浪貓", "浪犬", "米克斯", "品種", "血統", "混種", "幼犬",
+        "幼貓", "成犬", "成貓", "老犬", "老貓", "狗狗", "貓咪", "貓貓", "小狗", "小貓", "小豬", "公貓", "公狗", "母狗",
+        "公豬", "牠", "TNR", "獸醫", "動物醫院", "結紮", "絕育", "節育", "疫苗", "驅蟲", "跳蚤", "壁蝨", "心絲蟲", "晶片",
+        "狂犬病", "貓瘟", "犬瘟", "腸炎", "腎衰", "麻醉", "手術", "回診", "血檢", "健檢", "健康檢查", "子宮蓄膿", "乳腺", "乳房",
+        "前列腺", "陰部", "生理期", "發情期", "發情會", "發情時", "發情要", "發情一", "發情的味道", "懷孕", "受孕", "配種", "繁殖", "生產",
+        "難產", "分娩", "哺乳", "餵奶", "奶水", "一胎", "這胎", "產仔", "產後", "流產", "斷奶", "幼崽", "仔豬", "豬仔",
+        "生了", "可以生", "流血", "滴血", "肥大", "尿尿", "便便", "亂尿", "抬腳", "抬腿", "散步", "遛狗", "吠", "汪汪",
+        "呼嚕", "抓老鼠", "抓沙發", "咬人", "咬傷", "咬爛", "咬破", "咬了", "護食", "護崽", "看門", "打架", "走丟", "走失",
+        "尋狗", "尋貓", "協尋", "掉毛", "換毛", "洗澡", "剪毛", "剪指甲", "親人", "怕生", "黏人", "黏主人", "訓練", "在叫",
+        "被車", "送醫", "體重", "公斤", "幾歲", "個月大", "月齡", "毛色", "花色", "虎斑", "橘貓", "三花", "玳瑁", "黑貓",
+        "白貓", "柴犬", "貴賓", "黃金獵犬", "拉布拉多", "柯基", "臘腸", "米格魯", "哈士奇", "土狗", "黑狗", "黃狗", "尾巴", "肉球",
+        "取名", "成年", "豬舍", "豬場", "養豬", "養狗", "養貓", "豬農", "畜牧", "牧場", "農場", "場裡", "豬隻", "肉豬",
+        "種豬", "黑豬", "山豬", "野豬", "屠宰", "毛豬", "豬價", "豬肉", "頭數", "在養", "背膘", "淘汰", "更新率", "飼養",
+        "口蹄疫", "藍耳病", "畜舍", "泥巴", "幾隻", "幾頭", "一窩", "校狗", "校園",
     ];
 
-    private const string ANIMAL_MODIFIERS = "(小|大|老|臭|賤|死|騷|淫)*$";
+    // 只會用在人身上的字眼：性暗示、把人當寵物、指責對方的行為
+    private static readonly string[] s_humanCues =
+    [
+        "調教", "發浪", "發騷", "釣男人", "勾引", "媚眼", "床上", "欠幹", "欠操", "搶男人", "換男人", "碰我老公", "碰我男友",
+        "叫主人", "主人的", "主人說", "頂嘴", "修理", "偷吃", "裝乖", "裝可憐", "裝什麼", "骨子裡", "說穿了", "穿這樣",
+        "貓耳", "搖尾巴", "我男友", "我老公", "提告", "罵她", "罵他", "罵我", "罵妳", "罵你",
+    ];
 
-    // 同位語：「你這隻母狗」「妳這母貓」「你媽這隻母狗」——指示詞前面是人稱代詞或稱謂，指的是人
-    private static readonly Regex s_appositive = new(
-        "([你妳您他她]們?|[媽娘爸婆妹姊姐嫂嬸姨女])[這那](個|隻|條|頭|種|群)?" + ANIMAL_MODIFIERS, RegexOptions.CultureInvariant);
+    private const string PERSON = "((你|妳|您|他|她|我)們?|女人|女的|男人|男的|女友|男友|前任|前妻|前夫|老婆|老公|太太|小姐|學妹|學姊|同事|女生|男生|傢伙|[媽娘爸婆妹姊姐嫂嬸姨哥弟])";
+    private const string MODIFIERS = "([^的]{1,6}的)?(小|大|老|臭|賤|死|騷|淫|乖)*$";
+    private const RegexOptions OPTIONS = RegexOptions.CultureInvariant;
 
-    // 判斷句：「她就是母貓」「你根本是一條母狗」——主語是人，動物名稱是述語
+    // 同位語：「你這隻母狗」「妳這隻發情的母狗」「他老婆那隻母狗」——指示詞前面是人，整個名詞組指的是那個人
+    private static readonly Regex s_appositive = new(PERSON + "[這那](個|隻|條|頭|種|群)?" + MODIFIERS, OPTIONS);
+
+    // 判斷句與比擬：「她就是母貓」「他前女友就是條母狗」「那女的根本母貓」——主語是人，動物名稱是述語。
+    // 主語和述語之間不能出現動物或飼養的字（他的貓是母貓、我養的是母貓）
     private static readonly Regex s_predicate = new(
-        "[你妳您他她]們?(就|真的|真|根本|簡直|才|也|都|只|還|不)*(是|當|像|做|變成)一?(個|隻|條|頭)?" + ANIMAL_MODIFIERS, RegexOptions.CultureInvariant);
+        PERSON + "[^貓狗豬犬牠養家隻]{0,6}?(是|像|當|成|叫|罵|根本|不過|跟|如同)(一|個|隻|條|頭)*" + MODIFIERS, OPTIONS);
 
-    // 帶性意味或貶意的修飾語緊接在前：「騷母貓」
-    private static readonly Regex s_lewdModifier = new("(騷|淫|賤|浪)$", RegexOptions.CultureInvariant);
+    // 緊接在前的貶抑或性意味修飾語：「死母貓」「騷母狗」「乖母貓」
+    private static readonly Regex s_pejorativeBefore = new("(死|臭|賤|騷|淫|浪|乖)$", OPTIONS);
 
-    // 量詞或飼主：「一隻母貓」「我家母貓」「養的母狗」——被數、被養的是動物
+    // 扮演：「當母貓」「調教成母狗」「被當成母貓」——動物不會「當」動物，說的是人
+    private static readonly Regex s_roleBefore = new("(當|當成|變成|教成)一?(隻|條|頭)?(小)?$", OPTIONS);
+
+    // 帶貶意的形容詞＋的：「淫蕩的母狗」「不要臉的母豬」
+    private static readonly Regex s_pejorativeAdjective = new("(淫蕩|下賤|不要臉|欠幹|欠操|該死|骯髒|無恥|低賤|噁心|發情|發浪|發騷|養不熟|餵不飽|沒用|沒人要|劈腿|嫁不掉|只會[^的]{1,4})的$", OPTIONS);
+
+    // 處所或所有者＋的：「隔壁的母狗」「阿嬤的母豬」「山上的公狗」——有主人、有地點的是動物
+    private static readonly Regex s_locatedOrPossessed = new("[^的]{1,5}的$", OPTIONS);
+
+    // 呼語：把動物名稱當稱呼，後面接命令或斥責——「母貓，爬過來」「母狗閉嘴」「母貓還敢頂嘴」
+    private static readonly Regex s_vocativeAfter = new("^[，,、！! ]?(閉嘴|滾|去死|跪|爬|趴|叫主人|還敢|少來|給我|不要在那邊|就是欠|就是母|就是公)", OPTIONS);
+
+    // 量詞或飼主，中間可以夾一個形容詞：「一隻母貓」「我家母貓」「養的母狗」「這隻胖胖的母狗」——被數、被養的是動物
     private static readonly Regex s_countedOrOwned = new(
-        "(隻|頭|條|窩|群|家|養)(的|了|裡的|中的)?(小|大|老|白|黑|花|胖|瘦|橘)*$", RegexOptions.CultureInvariant);
+        "(隻|頭|條|窩|群|家|養)(的|了|裡的|中的)?([^的]{1,5}的)?(小|大|老|白|黑|花|胖|瘦|橘)*$", OPTIONS);
 
     /// <summary>
-    /// 「母狗」「公狗」「母豬」「母貓」可以指動物，也可以拿來罵人或作性暗示，依它在句子裡的語法位置判斷指的是人還是動物：
-    /// 同位語（你這隻母狗）、主語是人的判斷句（她就是母貓）指的是人；被量詞修飾、有飼主（一隻母貓、我家母貓）指的是動物。
-    /// 看不出來時，「母狗」「公狗」「母豬」在留言語料中九成以上是罵人，視為罵人；「母貓」平常都是講貓，視為動物。
+    /// 「母狗」「公狗」「母豬」「母貓」可以指動物，也可以拿來罵人或作性暗示。依句子裡的證據判斷指的是人還是動物：
+    /// 一、語法位置：同位語、主語是人的判斷句、呼語、貶抑修飾語指的是人；被量詞修飾或有飼主指的是動物。
+    /// 二、同一段文字裡的用詞：飼養、獸醫、生理的字眼指向動物；性暗示與指責行為的字眼指向人。
+    /// 三、都看不出來時用語料的比例：「母狗」「公狗」「母豬」在留言中九成以上是罵人；「母貓」平常都是講貓。
     /// </summary>
     private static bool IsLiteralAnimal(ReadOnlySpan<char> text, int index, int length)
     {
-        if ((length != 2) || (text[index] is not ('母' or '公')) || (text[index + 1] is not ('狗' or '豬' or '貓')))
+        // 「小母狗」和「母狗」同樣處理
+        var head = ((length == 3) && (text[index] == '小')) ? index + 1 : index;
+        if (((index + length - head) != 2) || (text[head] is not ('母' or '公')) || (text[head + 1] is not ('狗' or '豬' or '貓')))
         {
             return false;
         }
 
-        const int WINDOW = 8;
+        const int CLAUSE = 14;
+        const int CONTEXT = 24;
         var from = index;
-        while ((from > 0) && ((index - from) < WINDOW) && !ConstructionPattern.IsBoundary(text, from - 1))
+        while ((from > 0) && ((index - from) < CLAUSE) && !ConstructionPattern.IsBoundary(text, from - 1))
         {
             from--;
         }
 
+        var end = index + length;
         var before = text.Slice(from, index - from).ToString();
-        if (s_appositive.IsMatch(before) || s_predicate.IsMatch(before) || s_lewdModifier.IsMatch(before))
+        var after = text.Slice(end, Math.Min(6, text.Length - end)).ToString();
+        var contextFrom = Math.Max(0, index - CONTEXT);
+        var contextBefore = text.Slice(contextFrom, index - contextFrom);
+        var contextAfter = text.Slice(end, Math.Min(CONTEXT, text.Length - end));
+        var hasAnimalCue = ContainsAny(contextBefore, contextAfter, s_animalCues);
+
+        if (s_predicate.IsMatch(before) || s_pejorativeBefore.IsMatch(before) || s_vocativeAfter.IsMatch(after) ||
+            s_roleBefore.IsMatch(before) || s_pejorativeAdjective.IsMatch(before))
         {
             return false;
         }
 
-        if (s_countedOrOwned.IsMatch(before))
+        // 「他這隻母貓」可以是他養的貓，也可以是在罵他；後文在講飼養時是前者
+        if (s_appositive.IsMatch(before))
+        {
+            return hasAnimalCue;
+        }
+
+        if (ContainsAny(contextBefore, contextAfter, s_humanCues))
+        {
+            return false;
+        }
+
+        if (hasAnimalCue || s_countedOrOwned.IsMatch(before) || s_locatedOrPossessed.IsMatch(before))
         {
             return true;
         }
 
-        var wideFrom = Math.Max(0, index - WINDOW);
-        var wideBefore = text.Slice(wideFrom, index - wideFrom);
-        var afterStart = index + length;
-        var after = text.Slice(afterStart, Math.Min(WINDOW, text.Length - afterStart));
-        foreach (var cue in s_animalCues)
+        return text[head + 1] == '貓';
+    }
+
+    private static bool ContainsAny(ReadOnlySpan<char> before, ReadOnlySpan<char> after, string[] cues)
+    {
+        foreach (var cue in cues)
         {
-            if ((wideBefore.IndexOf(cue.AsSpan()) >= 0) || (after.IndexOf(cue.AsSpan()) >= 0))
+            if ((before.IndexOf(cue.AsSpan()) >= 0) || (after.IndexOf(cue.AsSpan()) >= 0))
             {
                 return true;
             }
         }
 
-        return text[index + 1] == '貓';
+        return false;
     }
 
     private static bool Overlaps(List<(int index, int length)> existing, (int index, int length) candidate)
