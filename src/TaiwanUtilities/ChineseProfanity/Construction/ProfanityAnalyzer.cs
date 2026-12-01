@@ -343,20 +343,20 @@ internal static class ProfanityAnalyzer
     // 飼養、獸醫、生理、畜牧這個語意範圍的詞：同一段文字裡出現，表示在講動物。
     // 「母狗」「公狗」本身有歧義，不能當成線索，否則連罵兩句會互相抵銷
     private static readonly string[] s_animalCues = (
-        "飼料 罐頭 貓砂 貓草 逗貓棒 貓抓板 貓跳台 牽繩 外出籠 寵物 毛孩 毛小孩 飼主 認養 領養 送養 棄養 中途 收容所 浪浪 流浪 浪貓 " +
+        "飼料 罐頭 貓砂 貓草 逗貓棒 貓抓板 貓跳台 牽繩 外出籠 寵物 毛孩 毛小孩 飼主 認養 領養 送養 棄養 收容所 浪浪 浪貓 " +
         "浪犬 米克斯 品種 血統 混種 幼犬 幼貓 成犬 成貓 老犬 老貓 狗狗 貓咪 貓貓 小狗 小貓 小豬 公貓 公豬 牠 TNR 獸醫 " +
-        "動物醫院 結紮 絕育 節育 疫苗 驅蟲 跳蚤 壁蝨 心絲蟲 晶片 狂犬病 貓瘟 犬瘟 腸炎 腎衰 麻醉 手術 回診 血檢 健檢 健康檢查 子宮蓄膿 " +
-        "乳腺 乳房 前列腺 陰部 生理期 發情期 發情會 發情時 發情要 發情一 發情的味道 懷孕 受孕 配種 繁殖 生產 難產 分娩 哺乳 餵奶 奶水 一胎 " +
-        "這胎 產仔 產後 流產 斷奶 幼崽 仔豬 豬仔 生了 可以生 流血 滴血 肥大 尿尿 便便 亂尿 抬腳 抬腿 散步 遛狗 吠 汪汪 " +
-        "呼嚕 抓老鼠 抓沙發 咬人 咬傷 咬爛 咬破 咬了 護食 護崽 看門 打架 走丟 走失 尋狗 尋貓 協尋 掉毛 換毛 洗澡 剪毛 剪指甲 " +
-        "親人 怕生 黏人 黏主人 訓練 在叫 被車 送醫 體重 公斤 幾歲 個月大 月齡 毛色 花色 虎斑 橘貓 三花 玳瑁 黑貓 白貓 柴犬 " +
-        "貴賓 黃金獵犬 拉布拉多 柯基 臘腸 米格魯 哈士奇 土狗 黑狗 黃狗 尾巴 肉球 取名 成年 豬舍 豬場 養豬 養狗 養貓 豬農 畜牧 牧場 " +
-        "農場 場裡 豬隻 肉豬 種豬 黑豬 山豬 野豬 屠宰 毛豬 豬價 豬肉 頭數 在養 背膘 淘汰 更新率 飼養 口蹄疫 藍耳病 畜舍 泥巴 " +
-        "幾隻 幾頭 一窩 校狗 校園").Split(' ');
+        "動物醫院 結紮 絕育 節育 疫苗 驅蟲 跳蚤 壁蝨 心絲蟲 晶片 狂犬病 貓瘟 犬瘟 腸炎 腎衰 子宮蓄膿 " +
+        "乳腺 前列腺 陰部 發情期 發情會 發情時 發情要 發情一 發情的味道 配種 " +
+        "產仔 斷奶 幼崽 仔豬 豬仔 亂尿 抬腳 抬腿 遛狗 吠 汪汪 " +
+        "呼嚕 抓老鼠 抓沙發 咬爛 咬破 護食 護崽 看門 尋狗 尋貓 協尋 掉毛 換毛 剪毛 剪指甲 " +
+        "黏主人 個月大 月齡 毛色 花色 虎斑 橘貓 三花 玳瑁 黑貓 白貓 柴犬 " +
+        "貴賓 黃金獵犬 拉布拉多 柯基 臘腸 米格魯 哈士奇 土狗 黑狗 黃狗 尾巴 肉球 豬舍 豬場 養豬 養狗 養貓 豬農 畜牧 牧場 " +
+        "農場 場裡 豬隻 肉豬 種豬 黑豬 山豬 野豬 屠宰 毛豬 豬價 豬肉 頭數 在養 背膘 更新率 飼養 口蹄疫 藍耳病 畜舍 " +
+        "幾隻 幾頭 一窩 校狗").Split(' ');
 
     // 只會用在人身上的詞：性暗示、把人當寵物、指責對方的行為
     private static readonly string[] s_humanCues = (
-        "調教 發浪 發騷 釣男人 勾引 媚眼 床上 欠幹 欠操 搶男人 換男人 碰我老公 碰我男友 叫主人 主人的 主人說 頂嘴 " +
+        "調教 發浪 發騷 釣男人 勾引 媚眼 欠幹 欠操 搶男人 換男人 碰我老公 碰我男友 叫主人 主人的 主人說 頂嘴 " +
         "裝乖 裝可憐 裝什麼 骨子裡 說穿了 穿這樣 貓耳 提告 罵她 罵他 罵我 罵妳 罵你").Split(' ');
 
     private const string PERSON =
@@ -365,19 +365,35 @@ internal static class ProfanityAnalyzer
     private const string MODIFIERS = "([^的]{1,6}的)?(小|大|老|臭|賤|死|騷|淫|乖)*$";
     private const RegexOptions OPTIONS = RegexOptions.CultureInvariant;
 
-    // 同位語：「你這隻母狗」「妳這隻發情的母狗」「他老婆那隻母狗」——指示詞前面是人，整個名詞組指的是那個人
-    private static readonly Regex s_appositive = new(PERSON + "[這那](個|隻|條|頭|種|群)?" + MODIFIERS, OPTIONS);
+    // 同位語：「你這隻母狗」「妳媽這隻母狗」「你們這些母豬」——當面對著人說，整個名詞組指的是那個人。
+    // 「我那隻母貓」「他那隻母狗」是我養的、他養的，所以第一、三人稱只認不會用來數動物的「個、種、群、些」
+    private static readonly Regex s_appositive = new(
+        "([你妳](們|媽|娘|爸|老婆|老公|女友|男友)?[這那](個|隻|條|頭|種|群|些)?|" + PERSON + "[這那](個|種|群|些))" + MODIFIERS,
+        OPTIONS);
 
     // 判斷句與比擬：「她就是母貓」「他前女友就是條母狗」「那女的根本母貓」——主語是人，動物名稱是述語。
     // 主語和述語之間不能有「的」或買、養這類動詞（我買的是母貓、我養的是母貓）
     private static readonly Regex s_predicate = new(
-        PERSON + "[^的買養領帶撿抱]{0,6}?(是|像|當|成|叫|罵|根本|不過|跟|如同)(一|個|隻|條|頭)*" + MODIFIERS, OPTIONS);
+        PERSON + "(真的|[^的買養領帶撿抱]){0,6}?(是|像|當|成|叫|罵|根本|不過|跟|如同)(一|個|隻|條|頭)*" + MODIFIERS, OPTIONS);
 
-    // 緊接在前的貶抑或性意味修飾語：「死母貓」「騷母狗」「乖母貓」
-    private static readonly Regex s_pejorativeBefore = new("(死|臭|賤|騷|淫|浪|乖)$", OPTIONS);
+    // 緊接在前的貶抑或性意味修飾語：「臭母貓」「騷母狗」。「乖」「死」也會用在動物身上，不算
+    private static readonly Regex s_pejorativeBefore = new("(臭|賤|騷|淫|浪)$", OPTIONS);
+
+    // 「死母狗」是罵人；「那隻死母貓」「死母豬的處理方式」講的是動物
+    private static readonly Regex s_deadBefore = new("(?<![隻頭條群窩])死$", OPTIONS);
+
+    // 評價副詞直接接動物名稱：「標準公狗」「典型母豬」「根本母貓」——在下評語，不是在描述動物
+    private static readonly Regex s_evaluativeBefore = new("(標準|典型|根本|簡直|十足|活像)(一?[隻條頭個])?$", OPTIONS);
+
+    // 稱呼動詞：「罵她母狗」「被叫母狗」「叫她母豬」——被這樣叫的是人
+    private static readonly Regex s_namingBefore = new(
+        "(罵[^，,]{0,4}|被叫|被罵|[叫喊稱][你妳他她我]們?為?)(是)?$", OPTIONS);
+
+    // 動物名稱＋樣貌或人的評價：「公狗相」「母狗樣」「母豬沒資格挑」「公狗改不了偷吃」
+    private static readonly Regex s_traitAfter = new("^(相|樣|嘴臉|腰|沒資格|不配|改不了|就該|就是愛)", OPTIONS);
 
     // 扮演：「當母貓」「調教成母狗」「被當成母貓」——動物不會「當」動物，說的是人
-    private static readonly Regex s_roleBefore = new("(當|當成|變成|教成)一?(隻|條|頭)?(小)?$", OPTIONS);
+    private static readonly Regex s_roleBefore = new("(當|當成|變成|教成)([你妳他她我]們?的|主人的|別人的)?一?(隻|條|頭)?(小)?$", OPTIONS);
 
     // 帶貶意的形容詞＋的：「淫蕩的母狗」「不要臉的母豬」
     private static readonly Regex s_pejorativeAdjective = new(
@@ -386,7 +402,7 @@ internal static class ProfanityAnalyzer
 
     // 呼語：把動物名稱當稱呼，後面接命令或斥責——「母貓，爬過來」「母狗閉嘴」「母貓還敢頂嘴」
     private static readonly Regex s_vocativeAfter = new(
-        "^[，,、！! ]?(閉嘴|滾|去死|跪下|爬過來|趴好|趴下|叫主人|還敢|少來|給我|不要在那邊|就是欠|就是母|就是公)", OPTIONS);
+        "^[，,、！! ]?(閉嘴|滾|去死|跪下|爬過來|叫主人|還敢|少來|給我|不要在那邊|就是欠|就是母|就是公)", OPTIONS);
 
     // 量詞或飼主，中間可以夾一個形容詞：「一隻母貓」「我家母貓」「養的母狗」「這隻胖胖的母狗」——被數、被養的是動物
     private static readonly Regex s_countedOrOwned = new(
@@ -407,7 +423,7 @@ internal static class ProfanityAnalyzer
     /// 「母狗」「公狗」「母豬」「母貓」可以指動物，也可以拿來罵人或作性暗示。依句子裡的證據判斷指的是人還是動物：
     /// 一、語法位置：主語是人的判斷句、呼語、貶抑修飾語、扮演指的是人；被量詞修飾、有飼主或處所指的是動物。
     /// 二、同一段文字裡的用詞：飼養、獸醫、生理的詞指向動物；性暗示與指責行為的詞指向人。
-    /// 三、都看不出來時用語料的比例：「母狗」「公狗」「母豬」在留言中九成以上是罵人；「母貓」平常都是講貓。
+    /// 三、都看不出來時當成動物，寧可漏掉也不誤遮；只有整段文字就是這個詞（「母狗！」）時才當成罵人。
     /// </summary>
     private static bool IsLiteralAnimal(ReadOnlySpan<char> text, int index, int length)
     {
@@ -435,10 +451,33 @@ internal static class ProfanityAnalyzer
         var contextFrom = Math.Max(0, index - CONTEXT);
         var contextBefore = text.Slice(contextFrom, index - contextFrom);
         var contextAfter = text.Slice(end, Math.Min(CONTEXT, text.Length - end));
+
+        // 線索只在同一句裡找，別的句子講的是別的事
+        var sentenceStart = contextBefore.LastIndexOfAny(s_sentenceEnds);
+        contextBefore = contextBefore.Slice(sentenceStart + 1);
+        var sentenceEnd = contextAfter.IndexOfAny(s_sentenceEnds);
+        if (sentenceEnd >= 0)
+        {
+            contextAfter = contextAfter.Slice(0, sentenceEnd);
+        }
+
         var hasAnimalCue = ContainsAny(contextBefore, contextAfter, s_animalCues);
 
         if (s_pejorativeBefore.IsMatch(before) || s_vocativeAfter.IsMatch(after) ||
-            s_roleBefore.IsMatch(before) || s_pejorativeAdjective.IsMatch(before))
+            s_roleBefore.IsMatch(before) || s_pejorativeAdjective.IsMatch(before) ||
+            s_evaluativeBefore.IsMatch(before) || s_namingBefore.IsMatch(before) || s_traitAfter.IsMatch(after))
+        {
+            return false;
+        }
+
+        if (s_deadBefore.IsMatch(before) && !after.StartsWith("的", StringComparison.Ordinal) && !hasAnimalCue)
+        {
+            return false;
+        }
+
+        // 對著人說話時，動物名稱自己成一個子句：「妳算什麼東西，母狗」
+        var isOwnClause = (before.Length == 0) && ConstructionPattern.IsBoundary(text, end);
+        if (isOwnClause && !hasAnimalCue && (contextBefore.IndexOfAny('你', '妳') >= 0))
         {
             return false;
         }
@@ -467,7 +506,24 @@ internal static class ProfanityAnalyzer
             return false;
         }
 
-        return text[head + 1] == '貓';
+        return (text[head + 1] == '貓') || !IsWholeUtterance(text, index, length);
+    }
+
+    private static readonly char[] s_sentenceEnds = ['。', '！', '？', '!', '?', '\n'];
+
+    // 整段文字除了這個詞只剩標點與語助詞：「母狗！」「母狗，母狗」「公狗啦」
+    private static bool IsWholeUtterance(ReadOnlySpan<char> text, int index, int length)
+    {
+        var rest = text.ToString().Replace(text.Slice(index, length).ToString(), string.Empty);
+        for (var i = 0; i < rest.Length; i++)
+        {
+            if (!ConstructionPattern.IsBoundary(rest.AsSpan(), i) && ("啊喔啦吧耶欸".IndexOf(rest[i]) < 0))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private static readonly char[] s_animalCharacters = "牠貓狗豬犬".ToCharArray();
