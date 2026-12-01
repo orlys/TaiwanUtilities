@@ -141,8 +141,17 @@ PostalAddressValidation v = addr.ValidateComponents();
 ```csharp
 public string GetFullNumber()     // "1之2號"
 public string GetBaseAddress()    // "臺北市信義區市府路"
+public string? ToEnglish()        // 中華郵政格式的英文地址，轉不出來時為 null
 public override string ToString()
 ```
+
+```csharp
+var addr = PostalAddress.Parse("臺北市中正區忠孝東路一段1號5樓");
+string? english = addr.ToEnglish();
+// "5F., No. 1, Sec. 1, Zhongxiao E. Rd., Zhongzheng Dist., Taipei City"
+```
+
+缺縣市、行政區或路名，或查不到官方英文路名時，`ToEnglish()` 回傳 `null`。
 
 ---
 

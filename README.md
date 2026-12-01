@@ -56,7 +56,7 @@ PostalAddress addr = PostalAddress.Parse("台北市信義區市府路1號5樓之
 // addr.SubFloor: 3
 
 // 英文地址（中華郵政格式）
-string? english = ZipCode.ToEnglishAddress("臺北市中正區忠孝東路一段1號5樓");
+string? english = PostalAddress.Parse("臺北市中正區忠孝東路一段1號5樓").ToEnglish();
 // "5F., No. 1, Sec. 1, Zhongxiao E. Rd., Zhongzheng Dist., Taipei City"
 
 // 自動完成建議

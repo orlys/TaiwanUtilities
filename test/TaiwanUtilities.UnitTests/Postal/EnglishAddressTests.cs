@@ -4,7 +4,7 @@ using Xunit;
 
 /// <summary>
 /// 中文地址 → 官方格式英文地址轉換測試
-/// 涵蓋 PostalAddress.ToEnglish() 與 ZipCode.ToEnglishAddress() 兩個公開 API。
+/// 涵蓋 PostalAddress.ToEnglish()。
 /// </summary>
 public class EnglishAddressTests
 {
@@ -202,7 +202,7 @@ public class EnglishAddressTests
     public void HistoricalSpelling_Tamsui_NotDanshui()
     {
         // 淡水 → Tamsui（官方歷史拼法），不得出現 Danshui
-        var result = ZipCode.ToEnglishAddress("新北市淡水區中正路1號");
+        var result = ToEnglishAddress("新北市淡水區中正路1號");
 
         Assert.NotNull(result);
         Assert.Contains("Tamsui", result);
@@ -213,7 +213,7 @@ public class EnglishAddressTests
     public void HistoricalSpelling_Keelung_NotJilong()
     {
         // 基隆 → Keelung（官方歷史拼法），不得出現 Jilong
-        var result = ZipCode.ToEnglishAddress("基隆市仁愛區愛一路1號");
+        var result = ToEnglishAddress("基隆市仁愛區愛一路1號");
 
         Assert.NotNull(result);
         Assert.Contains("Keelung", result);
@@ -224,7 +224,7 @@ public class EnglishAddressTests
     public void HistoricalSpelling_Kinmen_NotJinmen()
     {
         // 金門 → Kinmen（官方歷史拼法），不得出現 Jinmen
-        var result = ZipCode.ToEnglishAddress("金門縣金城鎮民生路1號");
+        var result = ToEnglishAddress("金門縣金城鎮民生路1號");
 
         Assert.NotNull(result);
         Assert.Contains("Kinmen", result);
@@ -240,7 +240,7 @@ public class EnglishAddressTests
     {
         // 臺北市大安區忠孝東路三段217巷3弄1之2號5樓之3
         // 期望順序：5F.-3, No. 1-2, Aly. 3, Ln. 217, Sec. 3 ..., Da'an Dist., Taipei City
-        var result = ZipCode.ToEnglishAddress("臺北市大安區忠孝東路三段217巷3弄1之2號5樓之3");
+        var result = ToEnglishAddress("臺北市大安區忠孝東路三段217巷3弄1之2號5樓之3");
 
         Assert.NotNull(result);
         var parts = result!.Split(", ");
@@ -267,7 +267,7 @@ public class EnglishAddressTests
     public void ComponentOrder_WithoutLaneAlley_RoadBeforeDistBeforeCity()
     {
         // 無巷弄時：No. → Road → Dist. → City
-        var result = ZipCode.ToEnglishAddress("臺北市中正區忠孝東路一段1號5樓");
+        var result = ToEnglishAddress("臺北市中正區忠孝東路一段1號5樓");
 
         Assert.NotNull(result);
         var parts = result!.Split(", ");
@@ -286,7 +286,7 @@ public class EnglishAddressTests
     public void ComponentOrder_CommaDelimited_EachPartSeparated()
     {
         // 輸出使用 ", " 分隔，不得有多餘空格或缺少逗號
-        var result = ZipCode.ToEnglishAddress("臺北市中正區忠孝東路一段1號5樓");
+        var result = ToEnglishAddress("臺北市中正區忠孝東路一段1號5樓");
 
         Assert.NotNull(result);
         // 不以逗號開頭或結尾
@@ -307,7 +307,7 @@ public class EnglishAddressTests
     [InlineData("1234567890")]
     public void ToEnglishAddress_NonAddress_ReturnsNull(string input)
     {
-        var result = ZipCode.ToEnglishAddress(input);
+        var result = ToEnglishAddress(input);
         Assert.Null(result);
     }
 
@@ -317,7 +317,7 @@ public class EnglishAddressTests
     [InlineData("   ")]
     public void ToEnglishAddress_NullOrWhitespace_ReturnsNull(string? input)
     {
-        var result = ZipCode.ToEnglishAddress(input!);
+        var result = ToEnglishAddress(input!);
         Assert.Null(result);
     }
 
@@ -356,32 +356,9 @@ public class EnglishAddressTests
 
         foreach (var input in inputs)
         {
-            var ex = Record.Exception(() => ZipCode.ToEnglishAddress(input));
+            var ex = Record.Exception(() => ToEnglishAddress(input));
             Assert.Null(ex);
         }
-    }
-
-    // =========================================================================
-    // §6 兩個 API 一致性
-    // =========================================================================
-
-    [Theory]
-    [InlineData("臺北市中正區忠孝東路一段1號5樓")]
-    [InlineData("臺北市大安區忠孝東路三段217巷3弄1之2號5樓之3")]
-    [InlineData("新北市淡水區中正路1號")]
-    [InlineData("基隆市仁愛區愛一路1號")]
-    [InlineData("高雄市苓雅區四維3路6號")]
-    [InlineData("臺中市西屯區臺灣大道三段99號")]
-    [InlineData("金門縣金城鎮民生路1號")]
-    [InlineData("這不是地址")]
-    [InlineData("")]
-    public void BothApis_SameInput_ReturnSameResult(string address)
-    {
-        // 解析後呼叫 ToEnglish() 與 ZipCode.ToEnglishAddress(s) 結果一致；解析不出來時兩者皆為 null
-        var viaParseAndToEnglish = PostalAddress.TryParse(address, out var parsed) ? parsed.ToEnglish() : null;
-        var viaStaticHelper      = ZipCode.ToEnglishAddress(address);
-
-        Assert.Equal(viaParseAndToEnglish, viaStaticHelper);
     }
 
     // =========================================================================
@@ -393,8 +370,8 @@ public class EnglishAddressTests
     {
         // 四維3路 → ArabicToChineseInRoad → 四維三路 → 查 EROAD
         // 高雄市苓雅區四維3路6號 已在 smoke cases 驗證；此測試明確驗證路名正規化路徑
-        var result1 = ZipCode.ToEnglishAddress("高雄市苓雅區四維3路6號");    // 阿拉伯數字
-        var result2 = ZipCode.ToEnglishAddress("高雄市苓雅區四維三路6號");   // 中文數字
+        var result1 = ToEnglishAddress("高雄市苓雅區四維3路6號");    // 阿拉伯數字
+        var result2 = ToEnglishAddress("高雄市苓雅區四維三路6號");   // 中文數字
 
         Assert.NotNull(result1);
         Assert.NotNull(result2);
@@ -426,5 +403,11 @@ public class EnglishAddressTests
                 return i;
         }
         return -1;
+    }
+
+    // 字串直接轉英文：解析不出來時為 null
+    private static string ToEnglishAddress(string address)
+    {
+        return PostalAddress.TryParse(address, out var parsed) ? parsed.ToEnglish() : null;
     }
 }

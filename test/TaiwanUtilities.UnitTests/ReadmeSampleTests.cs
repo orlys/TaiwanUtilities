@@ -14,7 +14,7 @@ public sealed class ReadmeSampleTests
         // Act
         var result = ZipCode.Find("台北市信義區市府路1號");
         var address = PostalAddress.Parse("台北市信義區市府路1號5樓之3");
-        var english = ZipCode.ToEnglishAddress("臺北市中正區忠孝東路一段1號5樓");
+        var english = PostalAddress.Parse("臺北市中正區忠孝東路一段1號5樓").ToEnglish();
         var validation = ZipCode.ValidateAddress("台北市信義區市府路1號");
         var suggestions = ZipCode.GetSuggestions("台北市信義區市府", maxResults: 5);
 
