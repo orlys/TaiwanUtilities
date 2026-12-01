@@ -112,7 +112,6 @@ public sealed class ChineseProfanityFalsePositiveTests
     [InlineData("獸醫記錄母豬腰圍")]
     [InlineData("標準公狗品種介紹")]
     [InlineData("別罵那隻母狗，牠只是餓了")]
-    [InlineData("請問你想選哪種，母貓？")]
     [InlineData("我家養了一隻母狗！給我一個建議")]
     [InlineData("穀賤傷農，米賤則農困")]
     [InlineData("早上做操這件事很重要")]
@@ -124,13 +123,11 @@ public sealed class ChineseProfanityFalsePositiveTests
     [InlineData("撿到一隻小母貓")]
     [InlineData("我家母貓剛結紮")]
     [InlineData("我家母貓很黏人")]
-    [InlineData("母貓很黏人")]
     [InlineData("那隻母貓又來了")]
     [InlineData("朋友養的母狗很乖")]
     [InlineData("我家母狗很黏人")]
     [InlineData("他的貓是母貓")]
     [InlineData("牠媽媽是母貓")]
-    [InlineData("我買的是母貓")]
     [InlineData("我家母貓搖尾巴")]
     [InlineData("我家母貓偷吃飼料")]
     [InlineData("我家發情的母貓需要結紮")]
@@ -314,8 +311,6 @@ public sealed class ChineseProfanityFalsePositiveTests
     [InlineData("他老婆那隻母狗", "他老婆那隻母狗")]
     [InlineData("我那隻母貓很黏人", "我那隻母貓很黏人")]
     [InlineData("你這隻母狗。我的貓明天要結紮", "你這隻**。我的貓明天要結紮")]
-    [InlineData("乖母貓", "乖母貓")]
-    [InlineData("母狗趴下", "母狗趴下")]
     [InlineData("那隻母狗懷孕了", "那隻母狗懷孕了")]
     [InlineData("母狗！", "**！")]
     [InlineData("你這隻母狗.我去看獸醫", "你這隻**.我去看獸醫")]
@@ -329,7 +324,7 @@ public sealed class ChineseProfanityFalsePositiveTests
     [InlineData("欠操", "**")]
     [InlineData("妳就是欠人操", "妳就是***")]
     [InlineData("主人的母狗", "主人的**")]
-    [InlineData("你這隻母狗，公狗", "你這隻**，公狗")]
+    [InlineData("你這隻母狗，公狗", "你這隻**，**")]
     [InlineData("母狗，母狗", "**，**")]
     [InlineData("王小明是可恥的母狗", "王小明是可恥的**")]
     [InlineData("幹你娘的車", "***的車")]
@@ -359,5 +354,53 @@ public sealed class ChineseProfanityFalsePositiveTests
 
         // Assert
         Assert.Equal(expected, masked);
+    }
+
+    [Theory]
+    // 有歧義的用語：嚴格模式遮，寬鬆模式放過
+    // 這一句同時是 README 的範例
+    [InlineData("母狗趴下", "**趴下", "母狗趴下")]
+    [InlineData("我買的是母貓", "我買的是**", "我買的是母貓")]
+    [InlineData("母貓很黏人", "**很黏人", "母貓很黏人")]
+    [InlineData("請問你想選哪種，母貓？", "請問你想選哪種，**？", "請問你想選哪種，母貓？")]
+    [InlineData("乖母貓", "乖**", "乖母貓")]
+    [InlineData("你這隻母狗，公狗", "你這隻**，**", "你這隻**，公狗")]
+    [InlineData("公狗上司利用職權", "**上司利用職權", "公狗上司利用職權")]
+    [InlineData("這件事誰來幹", "這件事誰來*", "這件事誰來幹")]
+    [InlineData("榴槤賤得像不用錢", "榴槤*得像不用錢", "榴槤賤得像不用錢")]
+    // 明確的髒話與明確的一般用法：兩種模式相同
+    [InlineData("幹，好煩", "*，好煩", "*，好煩")]
+    [InlineData("幹你娘", "***", "***")]
+    [InlineData("你這個賤人", "你這個**", "你這個**")]
+    [InlineData("你這隻母狗", "你這隻**", "你這隻**")]
+    [InlineData("母狗！", "**！", "**！")]
+    [InlineData("我家母狗剛結紮", "我家母狗剛結紮", "我家母狗剛結紮")]
+    [InlineData("我家母貓很黏人", "我家母貓很黏人", "我家母貓很黏人")]
+    [InlineData("幹部開會", "幹部開會", "幹部開會")]
+    public void Replace_AmbiguousWord_FollowsTheMode(string text, string strict, string lenient)
+    {
+        // Act
+        var maskedStrict = ChineseProfanity.Replace(text, '*', ChineseProfanityMode.Strict);
+        var maskedLenient = ChineseProfanity.Replace(text, '*', ChineseProfanityMode.Lenient);
+
+        // Assert
+        Assert.Equal(strict, maskedStrict);
+        Assert.Equal(lenient, maskedLenient);
+        Assert.Equal(strict, ChineseProfanity.Replace(text, '*'));
+        Assert.Equal(strict != text, ChineseProfanity.Contains(text, ChineseProfanityMode.Strict));
+        Assert.Equal(lenient != text, ChineseProfanity.Contains(text, ChineseProfanityMode.Lenient));
+    }
+
+    [Fact]
+    public void Contains_UndefinedMode_Throws()
+    {
+        // Arrange
+        var mode = (ChineseProfanityMode)2;
+
+        // Act
+        Action act = () => ChineseProfanity.Contains("文字", mode);
+
+        // Assert
+        Assert.Throws<ArgumentOutOfRangeException>(act);
     }
 }

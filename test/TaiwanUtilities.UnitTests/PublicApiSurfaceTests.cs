@@ -22,6 +22,7 @@ public sealed class PublicApiSurfaceTests
 
             // 髒話偵測
             "TaiwanUtilities.ChineseProfanity",
+            "TaiwanUtilities.ChineseProfanityMode",
             "TaiwanUtilities.ProfanityReplacementCharacters",
 
             // 驗證器

@@ -205,6 +205,10 @@ string? masked = ChineseProfanity.Replace("幹你娘都是說說的而已", '*')
 // 語境理解（不誤判）
 bool safe1 = ChineseProfanity.Contains("今天在操場跑步三圈"); // false
 bool safe2 = ChineseProfanity.Contains("程式寫這樣乾脆別寫了"); // false
+
+// 有歧義的用語：預設（Strict）寧可錯殺；Lenient 要有證據才遮
+bool strict = ChineseProfanity.Contains("母狗趴下"); // true
+bool lenient = ChineseProfanity.Contains("母狗趴下", ChineseProfanityMode.Lenient); // false
 ```
 
 ---

@@ -345,6 +345,14 @@ internal sealed class BodyPartPattern : ConstructionPattern
 /// </summary>
 internal sealed class IsolatedExpletivePattern : ConstructionPattern
 {
+    private readonly bool _isBareCharacterProfane;
+
+    /// <param name="isBareCharacterProfane">單獨的「幹」「賤」不必前後都是標點就算髒話</param>
+    internal IsolatedExpletivePattern(bool isBareCharacterProfane)
+    {
+        _isBareCharacterProfane = isBareCharacterProfane;
+    }
+
     internal override (int start, int length)? TryMatch(
         List<ProfanityAnalyzer.AnalyzedToken> tokens, int startIndex,
         ReadOnlySpan<char> originalText)
@@ -363,7 +371,8 @@ internal sealed class IsolatedExpletivePattern : ConstructionPattern
 
         // 「幹」「賤」在留言語料中八到九成是髒話，一般用法（幹部、貴賤…）都已列為安全詞，所以不要求前後是標點；
         // 其他單字（操、靠、滾…）仍須前後都是標點，避免命中「熱身操」這類一般詞
-        var isUnbounded = (token.Length == 1) && (originalText[token.Index] is '幹' or '賤');
+        var isUnbounded = _isBareCharacterProfane && (token.Length == 1) &&
+            (originalText[token.Index] is '幹' or '賤');
         if (!isUnbounded &&
             !HasCategory(token, WordCategory.ProfaneVerb) &&
             !HasCategory(token, WordCategory.MildExpletive))

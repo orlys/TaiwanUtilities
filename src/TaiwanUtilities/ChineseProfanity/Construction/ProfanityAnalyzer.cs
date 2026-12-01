@@ -21,22 +21,33 @@ internal static class ProfanityAnalyzer
         new PrefixedSlurPattern(),
         new StandaloneSlurPattern(),
         new BodyPartPattern(),
-        new IsolatedExpletivePattern(),
+        new IsolatedExpletivePattern(isBareCharacterProfane: true),
+    ];
+
+    // 寬鬆模式：單獨的「幹」「賤」和其他單字一樣，前後都是標點才算
+    private static readonly ConstructionPattern[] s_lenientPatterns =
+    [
+        new VerbKinshipPattern(),
+        new ExclamatoryPattern(),
+        new PrefixedSlurPattern(),
+        new StandaloneSlurPattern(),
+        new BodyPartPattern(),
+        new IsolatedExpletivePattern(isBareCharacterProfane: false),
     ];
 
     /// <summary>
     /// 掃描文字，回傳所有髒話匹配的範圍。
     /// </summary>
-    internal static List<(int index, int length)> Analyze(ReadOnlySpan<char> text)
+    internal static List<(int index, int length)> Analyze(ReadOnlySpan<char> text, ChineseProfanityMode mode)
     {
         var normalized = ProfanityNormalizer.Normalize(text);
         var normalizedText = normalized.AsSpan();
         var matches = new List<(int index, int length)>();
         var covered = new bool[normalizedText.Length];
-        var tokens = Tokenize(normalizedText, covered, matches);
+        var tokens = Tokenize(normalizedText, covered, matches, mode);
 
         // Phase 3: Apply construction patterns
-        var patternMatches = ApplyPatterns(tokens, normalizedText);
+        var patternMatches = ApplyPatterns(tokens, normalizedText, mode);
 
         // Merge compound and pattern matches, avoiding overlaps
         foreach (var m in patternMatches)
@@ -63,7 +74,8 @@ internal static class ProfanityAnalyzer
     private static List<AnalyzedToken> Tokenize(
         ReadOnlySpan<char> text,
         bool[] covered,
-        List<(int index, int length)> matches)
+        List<(int index, int length)> matches,
+        ChineseProfanityMode mode)
     {
         var tokens = new List<AnalyzedToken>();
 
@@ -114,7 +126,7 @@ internal static class ProfanityAnalyzer
             var (category, length) = ProfanityLexicon.Classify(text, i);
             var isWord = (category != WordCategory.None) && (length > 0) &&
                 !TailBelongsToSafeWord(text, i, length) && !IsPlainNumber(text, i, length) &&
-                !IsInsideLatinWord(text, i, length) && !IsLiteralAnimal(text, i, length);
+                !IsInsideLatinWord(text, i, length) && !IsLiteralAnimal(text, i, length, mode);
             if (isWord)
             {
                 tokens.Add(new AnalyzedToken
@@ -169,9 +181,11 @@ internal static class ProfanityAnalyzer
         return hasDigitBefore || isAfterDecimalPoint || isBeforeDecimalPoint || hasDigitOrUnitAfter;
     }
 
-    private static List<(int index, int length)> ApplyPatterns(List<AnalyzedToken> tokens, ReadOnlySpan<char> originalText)
+    private static List<(int index, int length)> ApplyPatterns(
+        List<AnalyzedToken> tokens, ReadOnlySpan<char> originalText, ChineseProfanityMode mode)
     {
         var matches = new List<(int index, int length)>();
+        var patterns = (mode == ChineseProfanityMode.Lenient) ? s_lenientPatterns : s_patterns;
 
         for (var i = 0; i < tokens.Count; i++)
         {
@@ -182,7 +196,7 @@ internal static class ProfanityAnalyzer
 
             (int start, int length)? bestMatch = null;
 
-            foreach (var pattern in s_patterns)
+            foreach (var pattern in patterns)
             {
                 var match = pattern.TryMatch(tokens, i, originalText);
                 if (match.HasValue)
@@ -343,7 +357,7 @@ internal static class ProfanityAnalyzer
     // 飼養、獸醫、生理、畜牧這個語意範圍的詞：同一段文字裡出現，表示在講動物。
     // 「母狗」「公狗」本身有歧義，不能當成線索，否則連罵兩句會互相抵銷
     private static readonly string[] s_animalCues = (
-        "飼料 罐頭 貓砂 貓草 逗貓棒 貓抓板 貓跳台 牽繩 外出籠 寵物 毛孩 毛小孩 飼主 認養 領養 送養 棄養 收容所 浪浪 浪貓 " +
+        "飼料 罐頭 貓砂 貓草 逗貓棒 貓抓板 貓跳台 牽繩 外出籠 寵物 毛孩 毛小孩 飼主 認養 領養 送養 棄養 收容所 浪浪 流浪 浪貓 " +
         "浪犬 米克斯 品種 血統 混種 幼犬 幼貓 成犬 成貓 老犬 老貓 狗狗 貓咪 貓貓 小狗 小貓 小豬 公貓 公豬 牠 TNR 獸醫 " +
         "動物醫院 結紮 絕育 節育 疫苗 驅蟲 跳蚤 壁蝨 心絲蟲 晶片 狂犬病 貓瘟 犬瘟 腸炎 腎衰 子宮蓄膿 " +
         "乳腺 前列腺 陰部 發情期 發情會 發情時 發情要 發情一 發情的味道 配種 " +
@@ -428,9 +442,10 @@ internal static class ProfanityAnalyzer
     /// 「母狗」「公狗」「母豬」「母貓」可以指動物，也可以拿來罵人或作性暗示。依句子裡的證據判斷指的是人還是動物：
     /// 一、語法位置：主語是人的判斷句、呼語、貶抑修飾語、扮演指的是人；被量詞修飾、有飼主或處所指的是動物。
     /// 二、同一段文字裡的用詞：飼養、獸醫、生理的詞指向動物；性暗示與指責行為的詞指向人。
-    /// 三、都看不出來時當成動物，寧可漏掉也不誤遮；只有整段文字就是這個詞（「母狗！」）時才當成罵人。
+    /// 三、都看不出來時依模式決定：嚴格模式當成罵人，寬鬆模式當成動物。
     /// </summary>
-    private static bool IsLiteralAnimal(ReadOnlySpan<char> text, int index, int length)
+    private static bool IsLiteralAnimal(
+        ReadOnlySpan<char> text, int index, int length, ChineseProfanityMode mode)
     {
         const int CLAUSE = 14;
         const int CONTEXT = 24;
@@ -475,7 +490,8 @@ internal static class ProfanityAnalyzer
         }
 
         // 評語、稱呼、樣貌這幾種證據比較弱，句子裡有動物的證據時不採用（「標準公狗品種介紹」「別罵那隻母狗」）
-        var hasAnimalEvidence = hasAnimalCue || s_countedOrOwned.IsMatch(before) ||
+        var mentionsAnimal = before.IndexOfAny(s_animalCharacters) >= 0;
+        var hasAnimalEvidence = hasAnimalCue || mentionsAnimal || s_countedOrOwned.IsMatch(before) ||
             s_locatedOrPossessed.IsMatch(before) || s_coordinatedBefore.IsMatch(before) ||
             s_coordinatedAfter.IsMatch(after);
         var isJudgedAsPerson = s_evaluativeBefore.IsMatch(before) || s_namingBefore.IsMatch(before) ||
@@ -487,7 +503,6 @@ internal static class ProfanityAnalyzer
         }
 
         // 同一個子句前面已經提到動物（牠媽媽是母貓、他的貓是母貓），後面的「人」不是真正的主語
-        var mentionsAnimal = before.IndexOfAny(s_animalCharacters) >= 0;
         if (!mentionsAnimal && s_predicate.IsMatch(before))
         {
             return false;
@@ -509,7 +524,10 @@ internal static class ProfanityAnalyzer
             return false;
         }
 
-        return (text[head + 1] == '貓') || !IsWholeUtterance(text, index, length);
+        // 都看不出來：嚴格模式當成罵人；寬鬆模式當成動物，只有整段文字就是這個詞（「母狗！」）才算罵人，
+        // 「母貓」連這個例外也不適用
+        return (mode == ChineseProfanityMode.Lenient) &&
+            ((text[head + 1] == '貓') || !IsWholeUtterance(text, index, length));
     }
 
     private static readonly char[] s_sentenceEnds = ['。', '！', '？', '!', '?', '.', '\n', '\r'];
