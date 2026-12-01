@@ -69,7 +69,7 @@ public class PostalBenchmarks
     [Benchmark]
     public string? ToEnglishAddress()
     {
-        return ZipCode.ToEnglishAddress("臺北市中正區忠孝東路一段1號5樓");
+        return PostalAddress.Parse("臺北市中正區忠孝東路一段1號5樓").ToEnglish();
     }
 
     [Benchmark]
