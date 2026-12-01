@@ -20,14 +20,14 @@ using TaiwanUtilities.Internals;
 /// 規則以 Struct-of-Arrays (SoA) 格式儲存，支援 SIMD 比對。
 /// </para>
 /// </remarks>
-public static class PostalRulesEngine
+internal static class PostalRulesEngine
 {
     /// <summary>
     /// 查詢郵遞區號
     /// </summary>
     /// <param name="addr">結構化地址</param>
     /// <returns>郵遞區號查詢結果，若無匹配規則則返回 null</returns>
-    public static ZipCodeResult? Find(PostalAddress addr)
+    internal static ZipCodeFoundResult? Find(PostalAddress addr)
     {
         if (string.IsNullOrEmpty(addr.City) ||
             string.IsNullOrEmpty(addr.District) ||
@@ -37,8 +37,10 @@ public static class PostalRulesEngine
         }
 
         var road = addr.Road ?? string.Empty;
-        if (!string.IsNullOrEmpty(addr.Section))
-            road = road + ToChineseSection(addr.Section);
+        if (addr.Section is { Length: > 0 } addressSection)
+        {
+            road = road + ToChineseSection(addressSection);
+        }
 
         // 零配置查詢：三層二分搜尋（不串接鍵、不算 hash、不配置字串）
         // 複合路名鍵（如 中正路一段篤行三村）以完整原生鍵查詢，Road/Section/Locality
@@ -72,8 +74,8 @@ public static class PostalRulesEngine
 
         if (!found) return null;
 
-        int lane      = ParseNumericPrefix(addr.Lane);
-        int alley     = ParseNumericPrefix(addr.Alley);
+        int lane      = addr.LaneNumber ?? 0;
+        int alley     = addr.AlleyNumber ?? 0;
         int subNumber = (addr.SubNumbers != null && addr.SubNumbers.Count > 0)
                         ? addr.SubNumbers[0] : 0;
 
@@ -87,10 +89,12 @@ public static class PostalRulesEngine
         var scope   = scopeIdx > 0 ? PostalData.Scopes[scopeIdx] : null;
         var ruleDescription = BuildRuleDescription(addr, scope);
 
-        var result = ZipCodeResult.ExactMatch(addr.NormalizedAddress, zipCode, ruleDescription);
-        result.Department = deptIdx > 0 ? PostalData.Departments[deptIdx] : null;
-        result.Office     = officeIdx > 0 ? PostalData.Offices[officeIdx] : null;
-        return result;
+        return ZipCodeResult.Found(
+            addr,
+            zipCode,
+            ruleDescription,
+            department: deptIdx > 0 ? PostalData.Departments[deptIdx] : null,
+            office: officeIdx > 0 ? PostalData.Offices[officeIdx] : null);
     }
 
     internal static bool CityExists(string city)
@@ -105,8 +109,10 @@ public static class PostalRulesEngine
     internal static bool RoadExists(string city, string district, string road, string? section)
     {
         var r = road;
-        if (!string.IsNullOrEmpty(section))
-            r = r + ToChineseSection(section);
+        if (section is { Length: > 0 } sectionText)
+        {
+            r = r + ToChineseSection(sectionText);
+        }
 
         if (PostalLookup.FindGroup(city, district, r) >= 0) return true;
 
@@ -236,19 +242,9 @@ public static class PostalRulesEngine
     }
 
     /// <summary>
-    /// 取得當前資料版本資訊
-    /// </summary>
-    public static PostalDatabaseVersionInfo CurrentVersion { get; } = new()
-    {
-        Version = PostalData.GeneratedDate,
-        RecordCount = PostalData.RecordCount,
-        BuilderVersion = "2.0.0"
-    };
-
-    /// <summary>
     /// 取得引擎統計資訊（除錯用）
     /// </summary>
-    public static (int TotalKeys, int TotalRules, long MemoryBytes) GetStats()
+    internal static (int TotalKeys, int TotalRules, long MemoryBytes) GetStats()
     {
         int keys  = PostalLookup.GroupCount;
         int rules = PostalData.RecordCount;
@@ -268,7 +264,4 @@ public record PostalDatabaseVersionInfo
 
     /// <summary>記錄數量</summary>
     public int RecordCount { get; internal set; }
-
-    /// <summary>建置工具版本</summary>
-    public string BuilderVersion { get; internal set; } = string.Empty;
 }

@@ -14,12 +14,14 @@ partial class PostalAddress
     {
         public override void Write(Utf8JsonWriter writer, PostalAddress value, JsonSerializerOptions options)
         {
-            if (value is null)
+            if ((value is null) || (value.ToAddressString() is not { Length: > 0 } text))
             {
+                // 空地址寫成 null，與讀取端「空字串讀成 null」對稱
                 writer.WriteNullValue();
                 return;
             }
-            writer.WriteStringValue(value.ToAddressString());
+
+            writer.WriteStringValue(text);
         }
 
         public override PostalAddress? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
@@ -36,25 +38,15 @@ partial class PostalAddress
                 {
                     return null;
                 }
-                return Parse(str);
+
+                if (TryParse(str, out var address))
+                {
+                    return address;
+                }
             }
 
-            return null;
+            throw new JsonException($"The JSON value could not be converted to {nameof(PostalAddress)}.");
         }
-    }
-
-    public static implicit operator string?(PostalAddress? address)
-    {
-        return address?.ToAddressString();
-    }
-
-    public static implicit operator PostalAddress?(string? address)
-    {
-        if (string.IsNullOrWhiteSpace(address))
-        {
-            return null;
-        }
-        return Parse(address);
     }
 
     private sealed class PostalAddressTypeConverter : System.ComponentModel.TypeConverter
@@ -84,11 +76,12 @@ partial class PostalAddress
             return base.CanConvertTo(context, destinationType);
         }
 
-        public override object? ConvertFrom(ITypeDescriptorContext? context, CultureInfo? culture, object? value)
+        public override object? ConvertFrom(ITypeDescriptorContext? context, CultureInfo? culture, object value)
         {
             return value switch
             {
                 PostalAddress pa => pa,
+                string str when string.IsNullOrWhiteSpace(str) => null,
                 string str => Parse(str),
                 _ => base.ConvertFrom(context, culture, value)
             };

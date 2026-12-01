@@ -17,6 +17,18 @@ using TaiwanUtilities.Internals;
 public static class ZipCode
 {
     /// <summary>
+    /// 套件內嵌的中華郵政資料版本
+    /// </summary>
+    /// <remarks>
+    /// 資料每季由 CI 依中華郵政公布的檔案自動更新並隨套件發佈，執行期不會變動
+    /// </remarks>
+    public static PostalDatabaseVersionInfo DataVersion { get; } = new()
+    {
+        Version = PostalData.GeneratedDate,
+        RecordCount = PostalData.RecordCount,
+    };
+
+    /// <summary>
     /// 將中文地址轉換為官方格式英文地址；無法解析或查無官方英文路名時回傳 null。
     /// </summary>
     public static string? ToEnglishAddress(string address)
@@ -28,7 +40,7 @@ public static class ZipCode
 
         try
         {
-            return PostalAddress.Parse(address).ToEnglish();
+            return PostalAddress.ParseLenient(address).ToEnglish();
         }
         catch
         {
@@ -40,19 +52,28 @@ public static class ZipCode
     /// 查詢地址的郵遞區號
     /// </summary>
     /// <param name="address">台灣地址字串</param>
-    /// <returns>完整的查詢結果，包含郵遞區號、地址組件、匹配規則等資訊</returns>
+    /// <returns>查到時為 <see cref="ZipCodeFoundResult"/>，查不到時為 <see cref="ZipCodeNotFoundResult"/></returns>
     public static ZipCodeResult Find(string address)
     {
+        var addr = PostalAddress.ParseLenient(address);
         if (string.IsNullOrWhiteSpace(address))
         {
-            return ZipCodeResult.NotFound(address ?? string.Empty);
+            return ZipCodeResult.NotFound(addr);
         }
 
-        var addr = PostalAddress.Parse(address);
-        var result = PostalRulesEngine.Find(addr);
-        if (result == null && !string.IsNullOrEmpty(addr.NormalizedAddress))
-            result = FindByExactTextMatch(addr.NormalizedAddress);
-        return result ?? ZipCodeResult.NotFound(address);
+        var found = PostalRulesEngine.Find(addr);
+        if ((found is null) && (addr.NormalizedAddress is { Length: > 0 }))
+        {
+            found = FindByExactTextMatch(addr);
+        }
+
+        if (found is null)
+        {
+            // 規則與特殊地區的完整比對都沒有命中
+            return ZipCodeResult.NotFound(addr);
+        }
+
+        return found;
     }
 
     /// <summary>
@@ -62,7 +83,7 @@ public static class ZipCode
     /// <returns>驗證結果，包含是否有效、郵遞區號、錯誤訊息等</returns>
     public static PostalValidationResult ValidateAddress(string address)
     {
-        var addr = PostalAddress.Parse(address);
+        var addr = PostalAddress.ParseLenient(address);
         var normalized = addr?.NormalizedAddress ?? address;
 
         if (addr == null || string.IsNullOrEmpty(addr.City))
@@ -73,8 +94,10 @@ public static class ZipCode
 
         // Build key with section (same logic as PostalRulesEngine.Find)
         var road = addr.Road ?? string.Empty;
-        if (!string.IsNullOrEmpty(addr.Section))
-            road = road + PostalRulesEngine.ToChineseSection(addr.Section);
+        if (addr.Section is { Length: > 0 } addressSection)
+        {
+            road = road + PostalRulesEngine.ToChineseSection(addressSection);
+        }
 
         // 複合路名鍵以完整原生鍵優先查詢（未拆解時 RoadKey == road，行為不變）
         PostalRuleSet ruleSet = default;
@@ -106,7 +129,7 @@ public static class ZipCode
                 return Fail(PostalValidationFailureReason.AddressNotFound, normalized, "找不到此地址");
             if (!string.IsNullOrEmpty(addr.District) && !PostalRulesEngine.DistrictExists(addr.City!, addr.District!))
                 return Fail(PostalValidationFailureReason.DistrictNotFound, normalized, "找不到此行政區");
-            return Fail(PostalValidationFailureReason.StreetNotFound, normalized, "找不到此街道");
+            return Fail(PostalValidationFailureReason.RoadNotFound, normalized, "找不到此街道");
         }
 
         if (!addr.Number.HasValue)
@@ -114,8 +137,8 @@ public static class ZipCode
             return Fail(PostalValidationFailureReason.NumberRuleMismatch, normalized, "地址缺少門牌號碼");
         }
 
-        int lane      = PostalRulesEngine.ParseNumericPrefix(addr.Lane);
-        int alley     = PostalRulesEngine.ParseNumericPrefix(addr.Alley);
+        int lane      = addr.LaneNumber ?? 0;
+        int alley     = addr.AlleyNumber ?? 0;
         int subNumber = (addr.SubNumbers != null && addr.SubNumbers.Count > 0)
                         ? addr.SubNumbers[0] : 0;
 
@@ -139,9 +162,9 @@ public static class ZipCode
     /// </summary>
     /// <param name="address">地址字串</param>
     /// <returns>郵遞區號和投遞規則的清單</returns>
-    public static List<ZipCodeDeliveryRule> GetDeliveryRules(string address)
+    internal static IReadOnlyList<ZipCodeDeliveryRule> GetDeliveryRules(string address)
     {
-        var addr = PostalAddress.Parse(address);
+        var addr = PostalAddress.ParseLenient(address);
         if (addr == null || (string.IsNullOrEmpty(addr.Road) && string.IsNullOrEmpty(addr.RoadKey)))
         {
             return new List<ZipCodeDeliveryRule>();
@@ -208,7 +231,7 @@ public static class ZipCode
     /// <param name="partialAddress">部分地址</param>
     /// <param name="maxResults">最大返回數量（預設 10）</param>
     /// <returns>候選地址清單（包含郵遞區號和組件）</returns>
-    public static List<PostalAddressSuggestion> GetSuggestions(string partialAddress, int maxResults = 10)
+    public static IReadOnlyList<PostalAddressSuggestion> GetSuggestions(string partialAddress, int maxResults = 10)
     {
         if (string.IsNullOrWhiteSpace(partialAddress))
         {
@@ -216,42 +239,36 @@ public static class ZipCode
         }
 
         var normalized = AddressTokenizer.Normalize(partialAddress);
-        var results = new List<PostalAddressSuggestion>();
+        var matches = new List<(int City, int District, int Group)>();
+        PostalLookup.CollectPrefixMatches(normalized, maxResults, matches);
 
-        foreach (var (city, district, road, group) in PostalLookup.EnumerateGroups())
+        var results = new List<PostalAddressSuggestion>(matches.Count);
+        foreach (var (city, district, group) in matches)
         {
-            if (results.Count >= maxResults)
-            {
-                break;
-            }
-
-            var fullAddr = city + district + road;
-            if (fullAddr.StartsWith(normalized, StringComparison.Ordinal) ||
-                normalized.StartsWith(fullAddr, StringComparison.Ordinal))
-            {
-                var zipCode = PostalData.ZipCodePool[PostalLookup.GetRuleSet(group).ZipCodeIndex(0)];
-                results.Add(new PostalAddressSuggestion(fullAddr, zipCode, PostalAddress.Parse(fullAddr)));
-            }
+            // 命中才組出完整地址字串
+            var fullAddress = string.Concat(
+                PostalData.CityNames[city],
+                PostalData.DistrictNames[district],
+                PostalLookup.GetRoad(group));
+            var zipCode = PostalData.ZipCodePool[PostalLookup.GetRuleSet(group).ZipCodeIndex(0)];
+            results.Add(new PostalAddressSuggestion(fullAddress, zipCode, PostalAddress.ParseLenient(fullAddress)));
         }
 
         return results;
     }
 
-    // Handles special territories (南海諸, 釣魚臺) where the tokenizer can't parse
-    // City|District|Road from text like "南海諸東沙東沙". Returns match only when
-    // the concatenated key address exactly equals the normalized input.
-    private static ZipCodeResult? FindByExactTextMatch(string normalized)
+    // 處理斷詞器切不出縣市／行政區／路名的特殊地區（南海諸島、釣魚臺），例如「南海諸東沙東沙」
+    // 只有串接後的鍵與正規化後的輸入完全相同才算命中
+    private static ZipCodeFoundResult? FindByExactTextMatch(PostalAddress address)
     {
-        foreach (var (city, district, road, group) in PostalLookup.EnumerateGroups())
+        var group = PostalLookup.FindGroupByFullText(address.NormalizedAddress);
+        if (group < 0)
         {
-            var fullAddr = city + district + road;
-            if (string.Equals(fullAddr, normalized, StringComparison.Ordinal))
-            {
-                var zipCode = PostalData.ZipCodePool[PostalLookup.GetRuleSet(group).ZipCodeIndex(0)];
-                return ZipCodeResult.ExactMatch(normalized, zipCode, fullAddr);
-            }
+            return null;
         }
-        return null;
+
+        var zipCode = PostalData.ZipCodePool[PostalLookup.GetRuleSet(group).ZipCodeIndex(0)];
+        return ZipCodeResult.Found(address, zipCode, address.NormalizedAddress);
     }
 
     private static PostalValidationResult Fail(PostalValidationFailureReason reason, string normalized, string message)

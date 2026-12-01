@@ -1,211 +1,111 @@
 namespace TaiwanUtilities.UnitTests;
 
+using System.Reflection;
+
+using TaiwanUtilities;
+
 using Xunit;
 
-public class ZipCodeResultTests
+// ZipCode.Find 的結果是封閉的兩種狀態：查到（ZipCodeFoundResult）與查不到（ZipCodeNotFoundResult）
+[Trait("Category", "Unit")]
+public sealed class ZipCodeResultTests
 {
     [Fact]
-    public void NotFound_CreatesCorrectResult()
+    public void Find_KnownAddress_ReturnsFoundResultWithZipCodeAndScope()
     {
         // Arrange
-        var address = "臺北市不存在區某某路1號";
+        const string TEXT = "台北市信義區市府路1號";
 
         // Act
-        var result = ZipCodeResult.NotFound(address);
+        var result = ZipCode.Find(TEXT);
 
         // Assert
-        Assert.Equal(ZipCodeResultType.NotFound, result.ResultType);
-        Assert.Equal(address, result.OriginalAddress);
-        Assert.Equal(string.Empty, result.ZipCode);
-        Assert.False(result.IsValid);
-        Assert.False(result.IsExactMatch);
-        Assert.NotEmpty(result.Messages);
+        var found = Assert.IsType<ZipCodeFoundResult>(result);
+        Assert.Equal(6, found.ZipCode.Length);
+        Assert.StartsWith("110", found.ZipCode);
+        Assert.Equal("110", found.ZipCode3);
+        Assert.NotEmpty(found.MatchedScope);
     }
 
     [Fact]
-    public void PartialMatch_CreatesCorrectResult()
+    public void Find_AnyAddress_KeepsOriginalAndNormalizedText()
     {
         // Arrange
-        var address = "臺北市信義區";
-        var zipcode = "110";
-        var scope = "臺北市信義區";
+        const string TEXT = "台北市信義區市府路１號";
 
         // Act
-        var result = ZipCodeResult.PartialMatch(address, zipcode, scope);
+        var result = ZipCode.Find(TEXT);
 
         // Assert
-        Assert.Equal(ZipCodeResultType.PartialMatch, result.ResultType);
-        Assert.Equal(zipcode, result.ZipCode);
-        Assert.Equal(address, result.OriginalAddress);
-        Assert.Equal(scope, result.MatchedScope);
-        Assert.True(result.IsValid);
-        Assert.False(result.IsExactMatch);
-    }
-
-    [Fact]
-    public void ExactMatch_CreatesCorrectResult()
-    {
-        // Arrange
-        var address = "臺北市信義區市府路1號";
-        var zipcode = "110204";
-        var ruleStr = "臺北市信義區市府路1號至45號";
-
-        // Act
-        var result = ZipCodeResult.ExactMatch(address, zipcode, ruleStr);
-
-        // Assert
-        Assert.Equal(ZipCodeResultType.ExactMatch, result.ResultType);
-        Assert.Equal(zipcode, result.ZipCode);
-        Assert.Equal(address, result.OriginalAddress);
-        Assert.True(result.IsValid);
-        Assert.True(result.IsExactMatch);
-        Assert.NotNull(result.MatchedRule);
-    }
-
-    [Fact]
-    public void ZipCode3_Returns3DigitZipCode()
-    {
-        // Arrange
-        var result = ZipCodeResult.ExactMatch("臺北市信義區市府路1號", "110204", "test");
-
-        // Act
-        var zipcode3 = result.ZipCode3;
-
-        // Assert
-        Assert.Equal("110", zipcode3);
-    }
-
-    [Fact]
-    public void ZipCode5_Returns5DigitZipCodeWhenAvailable()
-    {
-        // Arrange
-        var result = ZipCodeResult.ExactMatch("臺北市信義區市府路1號", "110204", "test");
-
-        // Act
-        var zipcode5 = result.ZipCode5;
-
-        // Assert
-        Assert.Equal("110204", zipcode5);
-    }
-
-    [Fact]
-    public void ZipCode5_ReturnsNullWhen3DigitOnly()
-    {
-        // Arrange
-        var result = ZipCodeResult.PartialMatch("臺北市信義區", "110", "臺北市信義區");
-
-        // Act
-        var zipcode5 = result.ZipCode5;
-
-        // Assert
-        Assert.Null(zipcode5);
-    }
-
-    [Fact]
-    public void Components_AreParsedCorrectly()
-    {
-        // Arrange & Act
-        var result = ZipCodeResult.ExactMatch("臺北市信義區市府路1號", "110204", "test");
-
-        // Assert
-        Assert.NotNull(result.Address);
+        Assert.Equal(TEXT, result.OriginalAddress);
+        Assert.Equal("臺北市信義區市府路1號", result.NormalizedAddress);
         Assert.Equal("臺北市", result.Address.City);
         Assert.Equal("信義區", result.Address.District);
         Assert.Equal("市府路", result.Address.Road);
         Assert.Equal(1, result.Address.Number);
     }
 
-    [Fact]
-    public void NormalizedAddress_IsStored()
+    [Theory]
+    [InlineData("臺北市不存在區某某路1號")]
+    [InlineData("這不是地址")]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Find_UnknownOrBlankAddress_ReturnsNotFoundResult(string text)
     {
-        // Arrange
-        var address = "台北市 信義區 市府路１號";
-
         // Act
-        var result = ZipCodeResult.ExactMatch(address, "110204", "test");
+        var result = ZipCode.Find(text);
 
         // Assert
-        Assert.Equal("臺北市信義區市府路1號", result.NormalizedAddress);
+        Assert.IsType<ZipCodeNotFoundResult>(result);
+        Assert.Equal(text, result.OriginalAddress);
+        Assert.NotNull(result.Address);
     }
 
     [Fact]
-    public void IsValid_ReturnsTrueWhenZipCodeExists()
+    public void Find_Null_ReturnsNotFoundResultWithEmptyText()
     {
-        // Arrange
-        var result = ZipCodeResult.ExactMatch("臺北市信義區市府路1號", "110204", "test");
-
-        // Act & Assert
-        Assert.True(result.IsValid);
-    }
-
-    [Fact]
-    public void IsValid_ReturnsFalseWhenNoZipCode()
-    {
-        // Arrange
-        var result = ZipCodeResult.NotFound("臺北市不存在區某某路1號");
-
-        // Act & Assert
-        Assert.False(result.IsValid);
-    }
-
-    [Fact]
-    public void IsExactMatch_ReturnsTrueForExactMatch()
-    {
-        // Arrange
-        var result = ZipCodeResult.ExactMatch("臺北市信義區市府路1號", "110204", "test");
-
-        // Act & Assert
-        Assert.True(result.IsExactMatch);
-    }
-
-    [Fact]
-    public void IsExactMatch_ReturnsFalseForPartialMatch()
-    {
-        // Arrange
-        var result = ZipCodeResult.PartialMatch("臺北市信義區", "110", "scope");
-
-        // Act & Assert
-        Assert.False(result.IsExactMatch);
-    }
-
-    [Fact]
-    public void Messages_CanBeModified()
-    {
-        // Arrange
-        var result = ZipCodeResult.NotFound("test");
-
         // Act
-        result.Messages.Add("Custom message");
+        var result = ZipCode.Find(null!);
 
         // Assert
-        Assert.Contains("Custom message", result.Messages);
+        Assert.IsType<ZipCodeNotFoundResult>(result);
+        Assert.Equal(string.Empty, result.OriginalAddress);
     }
 
     [Fact]
-    public void Suggestions_CanBeAdded()
+    public void ParseMatchedRule_FoundResult_ReturnsRuleForItsScope()
     {
         // Arrange
-        var result = ZipCodeResult.NotFound("test");
+        var found = ZipCode.Find("臺北市信義區市府路1號").ShouldBeFound();
 
         // Act
-        result.Suggestions.Add("Suggestion 1");
-        result.Suggestions.Add("Suggestion 2");
+        var rule = found.ParseMatchedRule();
 
         // Assert
-        Assert.Equal(2, result.Suggestions.Count);
+        Assert.NotNull(rule);
+        Assert.Equal(found.MatchedScope, rule.RawRule);
     }
 
     [Fact]
-    public void ToString_ReturnsFormattedString()
+    public void ResultHierarchy_PublicSubtypes_AreExactlyFoundAndNotFound()
     {
         // Arrange
-        var result = ZipCodeResult.ExactMatch("臺北市信義區市府路1號", "110204", "test");
+        const BindingFlags ALL_INSTANCE = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
 
         // Act
-        var str = result.ToString();
+        var subtypes = typeof(ZipCodeResult)
+            .Assembly
+            .GetExportedTypes()
+            .Where(type => type.IsSubclassOf(typeof(ZipCodeResult)))
+            .Select(type => type.Name)
+            .OrderBy(name => name, StringComparer.Ordinal);
+        var inheritableConstructors = typeof(ZipCodeResult)
+            .GetConstructors(ALL_INSTANCE)
+            .Where(constructor => constructor.IsPublic || constructor.IsFamily || constructor.IsFamilyOrAssembly);
 
         // Assert
-        Assert.Contains("ZipCodeResult", str);
-        Assert.Contains("110204", str);
+        Assert.Equal(["ZipCodeFoundResult", "ZipCodeNotFoundResult"], subtypes);
+        Assert.True(typeof(ZipCodeResult).IsAbstract);
+        Assert.Empty(inheritableConstructors);
     }
 }

@@ -7,7 +7,6 @@ using Xunit;
 /// 曾被 regex 的非貪婪 name 在第一個單位字切斷，如「鐵路街」切成
 /// Road=鐵路、Locality=街。修法改以資料庫的路名清單為準剝離最長路名。
 /// </summary>
-[Collection("DatabaseSingleton")]
 public class RoadSegmentationTests
 {
     [Theory]
@@ -43,8 +42,8 @@ public class RoadSegmentationTests
     {
         var result = ZipCode.Find(address);
 
-        Assert.Equal(ZipCodeResultType.ExactMatch, result.ResultType);
-        Assert.NotEmpty(result.ZipCode);
+        Assert.IsType<ZipCodeFoundResult>(result);
+        Assert.NotEmpty(result.ShouldBeFound().ZipCode);
     }
 
     [Theory]

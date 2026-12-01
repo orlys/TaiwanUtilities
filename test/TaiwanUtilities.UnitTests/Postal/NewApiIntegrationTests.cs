@@ -7,7 +7,6 @@ using System.Linq;
 /// <summary>
 /// 新 API 整合測試
 /// </summary>
-[Collection("DatabaseSingleton")]
 public class NewApiIntegrationTests
 {
     [Fact]
@@ -20,47 +19,9 @@ public class NewApiIntegrationTests
 
         // Assert
         Assert.NotNull(result);
-        Assert.NotEmpty(result.ZipCode);
+        Assert.NotEmpty(result.ShouldBeFound().ZipCode);
         Assert.NotNull(result.Address);
         Assert.Equal("臺北市", result.Address.City);
-    }
-
-    [Fact]
-    public void FindDetailed_InvalidAddress_ReturnsNotFoundResult()
-    {
-        // Arrange
-        
-        // Act
-        var result = ZipCode.Find("火星市不存在區某某路1號");
-
-        // Assert
-        Assert.Equal(ZipCodeResultType.NotFound, result.ResultType);
-        Assert.Empty(result.ZipCode);
-        Assert.False(result.IsValid);
-    }
-
-    [Fact]
-    public void FindDetailed_PartialAddress_ReturnsPartialMatch()
-    {
-        // 靜態引擎需要完整地址，部分地址（無路名門牌）回傳 NotFound
-        var result = ZipCode.Find("臺北市信義區市府路1號");
-
-        Assert.NotEmpty(result.ZipCode);
-        Assert.True(result.IsValid);
-    }
-
-    [Fact]
-    public void FindDetailed_ConsistentWithOldFind()
-    {
-        // Arrange
-                var address = "臺北市中正區";
-
-        // Act
-        var oldResult = ZipCode.Find(address).ZipCode;
-        var newResult = ZipCode.Find(address);
-
-        // Assert
-        Assert.Equal(oldResult, newResult.ZipCode);
     }
 
     [Fact]
@@ -111,13 +72,11 @@ public class NewApiIntegrationTests
         var rules = ZipCode.GetDeliveryRules("臺北市中正區杭州南路1段");
 
         // Assert
-        if (rules.Count > 0)
-        {
-            var item = rules[0];
-            Assert.NotEmpty(item.ZipCode);
-            Assert.NotNull(item.Rule);
-            Assert.NotEmpty(item.Rule.RawRule);
-        }
+        Assert.NotEmpty(rules);
+        var item = rules[0];
+        Assert.NotEmpty(item.ZipCode);
+        Assert.NotNull(item.Rule);
+        Assert.NotEmpty(item.Rule.RawRule);
     }
 
     [Fact]
@@ -142,15 +101,13 @@ public class NewApiIntegrationTests
         var suggestions = ZipCode.GetSuggestions("臺北市中", 5);
 
         // Assert
-        if (suggestions.Count > 0)
+        Assert.NotEmpty(suggestions);
+        Assert.All(suggestions, s =>
         {
-            Assert.All(suggestions, s =>
-            {
-                Assert.NotEmpty(s.AddressText);
-                Assert.NotEmpty(s.ZipCode);
-                Assert.NotNull(s.Address);
-            });
-        }
+            Assert.NotEmpty(s.AddressText);
+            Assert.NotEmpty(s.ZipCode);
+            Assert.NotNull(s.Address);
+        });
     }
 
     [Fact]
@@ -162,7 +119,7 @@ public class NewApiIntegrationTests
         var result = ZipCode.Find("");
 
         // Assert
-        Assert.Equal(ZipCodeResultType.NotFound, result.ResultType);
+        Assert.IsType<ZipCodeNotFoundResult>(result);
     }
 
     [Fact]
@@ -174,18 +131,18 @@ public class NewApiIntegrationTests
         var result = ZipCode.Find((string)null!);
 
         // Assert
-        Assert.Equal(ZipCodeResultType.NotFound, result.ResultType);
+        Assert.IsType<ZipCodeNotFoundResult>(result);
     }
 
     [Fact]
-    public void ParseAddress_EmptyAddress_ReturnsEmptyComponents()
+    public void TryParse_EmptyAddress_ReturnsFalse()
     {
-        // Arrange & Act
-        var comp = PostalAddress.Parse("");
+        // Act
+        var parsed = PostalAddress.TryParse("", out var address);
 
         // Assert
-        Assert.Null(comp.City);
-        Assert.Null(comp.District);
+        Assert.False(parsed);
+        Assert.Null(address);
     }
 
     [Fact]
@@ -201,17 +158,6 @@ public class NewApiIntegrationTests
     }
 
     [Fact]
-    public void ZipCodeResult_HasCorrectProperties()
-    {
-        var result = ZipCode.Find("臺北市信義區市府路1號");
-
-        Assert.NotEmpty(result.OriginalAddress);
-        Assert.NotEmpty(result.NormalizedAddress);
-        Assert.NotNull(result.Address);
-        Assert.NotEmpty(result.ZipCode3);
-    }
-
-    [Fact]
     public void PostalAddressSuggestion_HasAllRequiredProperties()
     {
         // Arrange
@@ -220,29 +166,11 @@ public class NewApiIntegrationTests
         var suggestions = ZipCode.GetSuggestions("臺北市", 1);
 
         // Assert
-        if (suggestions.Count > 0)
-        {
-            var s = suggestions[0];
-            Assert.NotNull(s.Address);
-            Assert.NotNull(s.ZipCode);
-            Assert.NotNull(s.Address);
-        }
+        Assert.NotEmpty(suggestions);
+        var s = suggestions[0];
+        Assert.NotNull(s.Address);
+        Assert.NotNull(s.ZipCode);
+        Assert.NotNull(s.Address);
     }
 
-    [Fact]
-    public void BackwardCompatibility_OldAPIStillWorks()
-    {
-        // Act & Assert - All old methods should still work
-        var zipcode = ZipCode.Find("臺北市信義區市府路1號").ZipCode;
-        Assert.NotEmpty(zipcode);
-
-        var normalized = AddressTokenizer.Normalize("台北市信義區");
-        Assert.NotEmpty(normalized);
-
-        var validation = ZipCode.ValidateAddress("臺北市中正區杭州南路1段1號");
-        Assert.NotNull(validation);
-
-        var suggestions = ZipCode.GetSuggestions("臺北市中", 5);
-        Assert.NotNull(suggestions);
-    }
 }

@@ -13,7 +13,7 @@ using System.Linq;
 /// <summary>
 /// 郵遞投遞規則類型
 /// </summary>
-public enum PostalRuleType
+internal enum PostalRuleType
 {
     /// <summary>
     /// 全部門牌
@@ -74,62 +74,57 @@ public enum PostalRuleType
 /// <summary>
 /// 代表郵遞投遞規則
 /// </summary>
-public class PostalDeliveryRule
+internal sealed class PostalDeliveryRule
 {
     /// <summary>
     /// 規則類型
     /// </summary>
-    public PostalRuleType Type { get; set; }
+    public PostalRuleType Type { get; internal set; }
 
     /// <summary>
     /// 起始號碼
     /// </summary>
-    public int? StartNumber { get; set; }
+    public int? StartNumber { get; internal set; }
 
     /// <summary>
     /// 結束號碼
     /// </summary>
-    public int? EndNumber { get; set; }
+    public int? EndNumber { get; internal set; }
 
     /// <summary>
     /// 指定號碼
     /// </summary>
-    public int? SpecificNumber { get; set; }
+    public int? SpecificNumber { get; internal set; }
 
     /// <summary>
     /// 指定附號
     /// </summary>
-    public int? SpecificSubNumber { get; set; }
+    public int? SpecificSubNumber { get; internal set; }
 
     /// <summary>
     /// 巷（起）；null 表示規則不限定巷
     /// </summary>
-    public int? LaneStart { get; set; }
+    public int? LaneStart { get; internal set; }
 
     /// <summary>
     /// 巷（迄）；單一巷時與 <see cref="LaneStart"/> 相同
     /// </summary>
-    public int? LaneEnd { get; set; }
+    public int? LaneEnd { get; internal set; }
 
     /// <summary>
     /// 弄（起）；null 表示規則不限定弄
     /// </summary>
-    public int? AlleyStart { get; set; }
+    public int? AlleyStart { get; internal set; }
 
     /// <summary>
     /// 弄（迄）；單一弄時與 <see cref="AlleyStart"/> 相同
     /// </summary>
-    public int? AlleyEnd { get; set; }
+    public int? AlleyEnd { get; internal set; }
 
     /// <summary>
     /// 原始規則字串
     /// </summary>
-    public string RawRule { get; set; } = string.Empty;
-
-    /// <summary>
-    /// 內部規則物件
-    /// </summary>
-    private DeliveryRuleMatcher? _internalRule;
+    public string RawRule { get; internal set; } = string.Empty;
 
     /// <summary>
     /// 從規則字串解析投遞規則
@@ -155,7 +150,6 @@ public class PostalDeliveryRule
         var deliveryRule = new PostalDeliveryRule
         {
             RawRule = fullRuleString,
-            _internalRule = rule
         };
 
         // 解析規則 tokens
@@ -253,30 +247,6 @@ public class PostalDeliveryRule
         }
 
         return deliveryRule;
-    }
-
-    /// <summary>
-    /// 檢查地址是否符合規則
-    /// </summary>
-    /// <param name="components">地址組件</param>
-    /// <returns>是否符合規則</returns>
-    /// <example>
-    /// <code>
-    /// var rule = PostalDeliveryRule.Parse("臺北市中正區三元街單147號以下");
-    /// var addr = PostalAddress.Parse("臺北市中正區三元街145號");
-    /// Console.WriteLine(rule.Matches(addr)); // true（145是單號且小於147）
-    /// </code>
-    /// </example>
-    public bool Matches(PostalAddress components)
-    {
-        if (_internalRule == null)
-        {
-            return false;
-        }
-
-        // 使用內部規則進行匹配
-        var addr = new AddressTokenizer(components.NormalizedAddress);
-        return _internalRule.Match(addr);
     }
 
     /// <summary>
@@ -413,6 +383,7 @@ public class PostalDeliveryRule
         return parts.Count > 0 ? string.Join("，", parts) : "無特殊規則";
     }
 
+    /// <inheritdoc/>
     public override string ToString()
     {
         return $"PostalDeliveryRule({GetDescription()})";

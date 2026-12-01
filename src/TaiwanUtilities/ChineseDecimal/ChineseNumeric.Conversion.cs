@@ -18,22 +18,33 @@ partial struct ChineseNumeric : ISerializable
     {
         public override void Write(Utf8JsonWriter writer, ChineseNumeric value, JsonSerializerOptions options)
         {
-            writer.WriteStringValue(value.ToString());
+            // 固定用 InvariantCulture，避免小數點隨執行環境的文化設定變成逗號
+            writer.WriteStringValue(value.GetRawValue().ToString(CultureInfo.InvariantCulture));
         }
 
         public override ChineseNumeric Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
         {
+            if ((reader.TokenType is JsonTokenType.Number) && reader.TryGetDecimal(out var jsonNumber))
+            {
+                return jsonNumber;
+            }
+
             if (reader.TokenType is JsonTokenType.String)
             {
-                return reader.GetString() is string v ? decimal.Parse(v) : 0m;
+                var text = reader.GetString();
+                if (decimal.TryParse(text, NumberStyles.Number, CultureInfo.InvariantCulture, out var number))
+                {
+                    return number;
+                }
+
+                if (TryParse(text, out var parsed))
+                {
+                    return parsed;
+                }
             }
 
-            if (reader.TokenType is JsonTokenType.Number)
-            {
-                return reader.GetDecimal();
-            }
-
-            return default;
+            // 不可回傳 default：錯誤資料會被當成 0
+            throw new JsonException($"The JSON value could not be converted to {nameof(ChineseNumeric)}.");
         }
     }
 
@@ -67,12 +78,14 @@ partial struct ChineseNumeric : ISerializable
             return base.CanConvertTo(context, destinationType);
         }
 
-        public override object? ConvertFrom(ITypeDescriptorContext? context, CultureInfo? culture, object? value)
+        public override object? ConvertFrom(ITypeDescriptorContext? context, CultureInfo? culture, object value)
         {
             return value switch
             {
                 ChineseNumeric cn => cn,
                 decimal dec => new ChineseNumeric(dec),
+                string str when decimal.TryParse(str, NumberStyles.Number, CultureInfo.InvariantCulture, out var invariant)
+                    => new ChineseNumeric(invariant),
                 string str => Parse(str),
                 _ => base.ConvertFrom(context, culture, value)
             };
@@ -89,7 +102,8 @@ partial struct ChineseNumeric : ISerializable
 
                 if (destinationType == s_stringType)
                 {
-                    return sd.ToString();
+                    // 固定用 InvariantCulture 的十進位字串，才能不失真地轉回來
+                    return sd.GetRawValue().ToString(CultureInfo.InvariantCulture);
                 }
 
                 if (destinationType == s_decimalType)

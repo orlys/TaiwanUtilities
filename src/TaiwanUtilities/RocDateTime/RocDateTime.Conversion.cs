@@ -19,7 +19,8 @@ partial struct RocDateTime : ISerializable, IConvertible
     {
         public override void Write(Utf8JsonWriter writer, RocDateTime value, JsonSerializerOptions options)
         {
-            writer.WriteStringValue(value.ToString());
+            // 固定格式，不跟著 SetDefaultFormat 變動，否則可能寫出自己讀不回來的字串
+            writer.WriteStringValue(value.ToString(RocDateTimeFormats.LongGeneral));
         }
 
         public override RocDateTime Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
@@ -42,7 +43,8 @@ partial struct RocDateTime : ISerializable, IConvertible
                 }
             }
 
-            return default;
+            // 不可回傳 default：default 會被解讀為民國元年，錯誤資料會被當成有效日期
+            throw new JsonException($"The JSON value could not be converted to {nameof(RocDateTime)}.");
         }
     }
 
@@ -80,7 +82,7 @@ partial struct RocDateTime : ISerializable, IConvertible
             return base.CanConvertTo(context, destinationType);
         }
 
-        public override object? ConvertFrom(ITypeDescriptorContext? context, CultureInfo? culture, object? value)
+        public override object? ConvertFrom(ITypeDescriptorContext? context, CultureInfo? culture, object value)
         {
             return value switch
             {
@@ -128,6 +130,7 @@ partial struct RocDateTime : ISerializable, IConvertible
     {
     }
 
+    /// <inheritdoc/>
     public TypeCode GetTypeCode() => TypeCode.DateTime;
 
     bool IConvertible.ToBoolean(IFormatProvider? provider) => throw InvalidCast(nameof(RocDateTime), nameof(Boolean));

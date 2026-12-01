@@ -35,16 +35,30 @@ public class ChineseCurrencyTest
     [InlineData("零")]
     public void 不含元的字串應拋出例外(string input)
     {
-        Assert.Throws<FormatException>(() => ChineseCurrency.Parse(input));
+        Assert.Throws<FormatException>(delegate
+        {
+            ChineseCurrency.Parse(input);
+        });
+    }
+
+    [Fact]
+    public void Null應拋出ArgumentNullException()
+    {
+        Assert.Throws<ArgumentNullException>(delegate
+        {
+            ChineseCurrency.Parse((string)null!);
+        });
     }
 
     [Theory]
-    [InlineData(null)]
     [InlineData("")]
     [InlineData(" ")]
-    public void 空字串應拋出例外(string input)
+    public void 空字串應拋出FormatException(string input)
     {
-        Assert.Throws<ArgumentNullException>(() => ChineseCurrency.Parse(input));
+        Assert.Throws<FormatException>(delegate
+        {
+            ChineseCurrency.Parse(input);
+        });
     }
 
     [Theory]
@@ -93,14 +107,14 @@ public class ChineseCurrencyTest
     }
 
     [Theory]
-    [InlineData(1234.56, "壹仟貳佰參拾伍元整")]
+    [InlineData(1234.56, "壹仟貳佰參拾肆元整")]
     [InlineData(1234, "壹仟貳佰參拾肆元整")]
     [InlineData(0, "零元整")]
-    [InlineData(-1234.56, "負壹仟貳佰參拾伍元整")]
+    [InlineData(-1234.56, "負壹仟貳佰參拾肆元整")]
     [InlineData(100000000, "壹億元整")]
     [InlineData(10.05, "壹拾元整")]
     [InlineData(1000, "壹仟元整")]
-    [InlineData(0.50, "壹元整")]
+    [InlineData(0.50, "零元整")]
     [InlineData(0.49, "零元整")]
     public void 支票貨幣格式化(double feed, string expected)
     {

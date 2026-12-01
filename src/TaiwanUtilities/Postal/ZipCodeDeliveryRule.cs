@@ -11,7 +11,7 @@ namespace TaiwanUtilities;
 /// </summary>
 /// <param name="ZipCode">郵遞區號</param>
 /// <param name="Rule">投遞規則</param>
-public record ZipCodeDeliveryRule(
+internal sealed record ZipCodeDeliveryRule(
     string ZipCode,
     PostalDeliveryRule Rule
 );

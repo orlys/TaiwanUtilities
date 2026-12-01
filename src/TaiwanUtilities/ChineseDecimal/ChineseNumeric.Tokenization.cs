@@ -48,7 +48,7 @@ partial struct ChineseNumeric
             {
                 if (throwError)
                 {
-                    throw new ArgumentNullException(nameof(str));
+                    throw new FormatException("Input string is empty or whitespace.");
                 }
                 else
                 {
@@ -99,52 +99,45 @@ partial struct ChineseNumeric
         }
 
 
-        public Token Previous { get; internal set; }
+        public Token? Previous { get; internal set; }
 
-        public Token Next { get; internal set; }
+        public Token? Next { get; internal set; }
 
         /// <summary>
         /// 判斷是否為未知。
-        /// </summary> 
-        /// <returns></returns>
+        /// </summary>
         public bool IsUnknown => Character.IsKindOf(CharacterKind.Unknown);
 
         /// <summary>
         /// 判斷是否為零。
-        /// </summary> 
-        /// <returns></returns>
+        /// </summary>
         public bool IsZero => Character.IsKindOf(CharacterKind.Zero);
 
         /// <summary>
         /// 判斷是否為零到九(不包含零)。
-        /// </summary> 
-        /// <returns></returns>
+        /// </summary>
         public bool IsDigit => Character.IsKindOf(CharacterKind.Digit);
 
         /// <summary>
         /// 判斷是否為一到九。
-        /// </summary> 
-        /// <returns></returns>
+        /// </summary>
         public bool IsUnit => Character.IsKindOf(CharacterKind.Unit);
 
 
         /// <summary>
         /// 判斷是否為複合字。
-        /// </summary> 
-        /// <returns></returns>
+        /// </summary>
         public bool IsDuplex => Character.IsKindOf(CharacterKind.Duplex);
 
 
         /// <summary>
         /// 判斷是否為十百千。
-        /// </summary> 
-        /// <returns></returns>
+        /// </summary>
         public bool IsTinyMultipler => Character.IsKindOf(CharacterKind.GroupTinyMultipler);
 
         /// <summary>
         /// 判斷是否為萬億兆京垓秭穰。
         /// </summary>
-        /// <returns></returns>
         public bool IsLargeMultiplier => Character.IsKindOf(CharacterKind.GroupMultipler);
 
         /// <summary>
@@ -270,6 +263,10 @@ partial struct ChineseNumeric
             Thousandth = new(CharacterKind.DecimalMultiplier, 0.001m, '毫');
             TenThousandth = new(CharacterKind.DecimalMultiplier, 0.0001m, '絲', '丝');
             HundredThousandth = new(CharacterKind.DecimalMultiplier, 0.00001m, '忽');
+            Millionth = new(CharacterKind.DecimalMultiplier, 0.000001m, '微');
+            TenMillionth = new(CharacterKind.DecimalMultiplier, 0.0000001m, '纖', '纤');
+            HundredMillionth = new(CharacterKind.DecimalMultiplier, 0.00000001m, '沙');
+            Billionth = new(CharacterKind.DecimalMultiplier, 0.000000001m, '塵', '尘');
 
             NegativeSign = new(CharacterKind.Negative, 0m, '負', '负');
 
@@ -358,6 +355,10 @@ partial struct ChineseNumeric
                 Thousandth,
                 TenThousandth,
                 HundredThousandth,
+                Millionth,
+                TenMillionth,
+                HundredMillionth,
+                Billionth,
                 NegativeSign,
                 Yuan,
                 Jiao,
@@ -510,6 +511,26 @@ partial struct ChineseNumeric
         public static Character HundredThousandth { get; }
 
         /// <summary>
+        /// 微（百萬分之一）
+        /// </summary>
+        public static Character Millionth { get; }
+
+        /// <summary>
+        /// 纖（千萬分之一）
+        /// </summary>
+        public static Character TenMillionth { get; }
+
+        /// <summary>
+        /// 沙（億分之一）
+        /// </summary>
+        public static Character HundredMillionth { get; }
+
+        /// <summary>
+        /// 塵（十億分之一）
+        /// </summary>
+        public static Character Billionth { get; }
+
+        /// <summary>
         /// 負號
         /// </summary>
         public static Character NegativeSign { get; }
@@ -549,9 +570,9 @@ partial struct ChineseNumeric
             Value = value;
         }
 
-        public Character Next { get; private set; }
+        public Character? Next { get; private set; }
 
-        public Character Previous { get; private set; }
+        public Character? Previous { get; private set; }
 
         public CharacterKind Kind { get; }
         public char[] CandidateList { get; }
@@ -625,7 +646,7 @@ partial struct ChineseNumeric
     }
 
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
-    public static IReadOnlyList<char> CharSet
+    internal static IReadOnlyList<char> CharSet
     {
         get
         {

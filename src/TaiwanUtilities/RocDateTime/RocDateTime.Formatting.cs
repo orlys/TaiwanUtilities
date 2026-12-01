@@ -11,33 +11,47 @@ partial struct RocDateTime : IFormattable
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     private static readonly IFormatProvider s_formatProvider = new FormatProvider();
 
+    /// <inheritdoc/>
     public override string ToString()
     {
         return ToStringCore(null, s_formatProvider);
     }
-    public string ToString(string format)
+    /// <summary>
+    /// 以指定格式輸出
+    /// </summary>
+    /// <param name="format">格式字串，見 <see cref="RocDateTimeFormats"/>；<see langword="null"/> 表示使用 <see cref="DefaultFormat"/></param>
+    /// <returns>格式化後的字串</returns>
+    public string ToString(string? format)
     {
         return ToStringCore(format, s_formatProvider);
     }
-    public string ToString(IFormatProvider formatProvider)
+    /// <summary>
+    /// 以預設格式輸出
+    /// </summary>
+    /// <param name="formatProvider">格式提供者；輸出固定為民國紀年，不受文化設定影響</param>
+    /// <returns>格式化後的字串</returns>
+    public string ToString(IFormatProvider? formatProvider)
     {
         return ToStringCore(null, formatProvider ?? s_formatProvider);
     }
-    public string ToString(string format, IFormatProvider formatProvider)
+    /// <inheritdoc/>
+    public string ToString(string? format, IFormatProvider? formatProvider)
     {
         return ToStringCore(format, formatProvider ?? s_formatProvider);
     }
 
-    private string ToStringCore(string format, IFormatProvider formatProvider)
+    private string ToStringCore(string? format, IFormatProvider formatProvider)
     {
-        var str = (ICustomFormatter)formatProvider.GetFormat(typeof(ICustomFormatter));
-        return str.Format(format, this, formatProvider);
+        // 外來 provider（如 CultureInfo）不提供自訂格式器時，改用內建格式器
+        var formatter = formatProvider.GetFormat(typeof(ICustomFormatter)) as ICustomFormatter
+            ?? (ICustomFormatter)s_formatProvider;
+        return formatter.Format(format, this, formatProvider);
     }
 
 
     private partial class FormatProvider : IFormatProvider, ICustomFormatter
     {
-        public string Format(string format, object arg, IFormatProvider fp)
+        public string Format(string? format, object? arg, IFormatProvider? fp)
         {
             return arg switch
             {
@@ -45,7 +59,7 @@ partial struct RocDateTime : IFormattable
                 RocDateTime rdt => FormatCore(format, rdt, fp),
                 IFormattable fmt => fmt.ToString(format, fp),
                 string s => s,
-                var o => o.ToString()
+                var o => o.ToString() ?? string.Empty,
             };
         }
 
@@ -71,19 +85,19 @@ partial struct RocDateTime : IFormattable
 #endif
 
 
-        static string FormatCore(string format, RocDateTime rdt, IFormatProvider fp)
+        static string FormatCore(string? format, RocDateTime rdt, IFormatProvider? fp)
         {
             format ??= DefaultFormat;
 
             return format switch
             {
-                RocDateTimeFormats.EraYear => rdt.BeforeEra
-                    ? $"民國前{ChineseNumeric.ToString(rdt.Year, ChineseNumericFormats.TraditionalLowercase)}年"
-                    : $"民國{ChineseNumeric.ToString(rdt.Year, ChineseNumericFormats.TraditionalLowercase)}年",
+                RocDateTimeFormats.EraYear => rdt.IsBeforeEra
+                    ? $"民國前{ChineseNumeric.ToString(rdt.YearMagnitude, ChineseNumericFormats.TraditionalLowercase)}年"
+                    : $"民國{ChineseNumeric.ToString(rdt.YearMagnitude, ChineseNumericFormats.TraditionalLowercase)}年",
 
-                RocDateTimeFormats.Year => rdt.BeforeEra
-                    ? $"民前{ChineseNumeric.ToString(rdt.Year, ChineseNumericFormats.TraditionalLowercase)}年"
-                    : $"{ChineseNumeric.ToString(rdt.Year, ChineseNumericFormats.TraditionalLowercase)}年",
+                RocDateTimeFormats.Year => rdt.IsBeforeEra
+                    ? $"民前{ChineseNumeric.ToString(rdt.YearMagnitude, ChineseNumericFormats.TraditionalLowercase)}年"
+                    : $"{ChineseNumeric.ToString(rdt.YearMagnitude, ChineseNumericFormats.TraditionalLowercase)}年",
 
                 RocDateTimeFormats.Month => $"{ChineseNumeric.ToString(rdt.Month, ChineseNumericFormats.TraditionalLowercase)}月",
                 RocDateTimeFormats.Hour => $"{ChineseNumeric.ToString(rdt.Hour, ChineseNumericFormats.TraditionalLowercase)}時",
@@ -91,9 +105,9 @@ partial struct RocDateTime : IFormattable
                 RocDateTimeFormats.Minute => $"{ChineseNumeric.ToString(rdt.Minute, ChineseNumericFormats.TraditionalLowercase)}分",
                 RocDateTimeFormats.Second => $"{ChineseNumeric.ToString(rdt.Second, ChineseNumericFormats.TraditionalLowercase)}秒",
 
-                "yyy" or "year" => rdt.BeforeEra
-                    ? $"{BEFORE_ERA_SYMBOL}{rdt.Year:D3}"
-                    : $"{rdt.Year:D3}",
+                "yyy" or "year" => rdt.IsBeforeEra
+                    ? $"{BEFORE_ERA_SYMBOL}{rdt.YearMagnitude:D3}"
+                    : $"{rdt.YearMagnitude:D3}",
 
                 "MM" or "month" => rdt.Month.ToString("D2"),
                 "dd" or "day" => rdt.Day.ToString("D2"),
@@ -102,15 +116,15 @@ partial struct RocDateTime : IFormattable
                 "ss" or "sec" or "second" => rdt.Second.ToString("D2"),
 
                 // 年月模式
-                RocDateTimeFormats.ShortYearMonth => $"{(rdt.BeforeEra ? BEFORE_ERA_SYMBOL : null)}{rdt.Year:D}/{rdt.Month:D2}",
+                RocDateTimeFormats.ShortYearMonth => $"{(rdt.IsBeforeEra ? BEFORE_ERA_SYMBOL : null)}{rdt.YearMagnitude:D}/{rdt.Month:D2}",
                 // 年月模式
-                RocDateTimeFormats.LongYearMonth => $"{(rdt.BeforeEra ? BEFORE_ERA_SYMBOL : null)}{rdt.Year:D}年{rdt.Month:D2}月",
+                RocDateTimeFormats.LongYearMonth => $"{(rdt.IsBeforeEra ? BEFORE_ERA_SYMBOL : null)}{rdt.YearMagnitude:D}年{rdt.Month:D2}月",
 
                 // 簡短日期模式
-                RocDateTimeFormats.ShortDate or "date" => $"{(rdt.BeforeEra ? BEFORE_ERA_SYMBOL : null)}{rdt.Year:D}/{rdt.Month:D2}/{rdt.Day:D2}",
+                RocDateTimeFormats.ShortDate or "date" => $"{(rdt.IsBeforeEra ? BEFORE_ERA_SYMBOL : null)}{rdt.YearMagnitude:D}/{rdt.Month:D2}/{rdt.Day:D2}",
 
                 // 完整日期模式
-                RocDateTimeFormats.LongDate or "DATE" => $"{(rdt.BeforeEra ? "民前" : null)}{rdt.Year:D}年{rdt.Month:D}月{rdt.Day:D}日",
+                RocDateTimeFormats.LongDate or "DATE" => $"{(rdt.IsBeforeEra ? "民前" : null)}{rdt.YearMagnitude:D}年{rdt.Month:D}月{rdt.Day:D}日",
 
                 // 簡短時間模式
                 RocDateTimeFormats.ShortTime or "time" => $"{rdt.Hour:D2}:{rdt.Minute:D2}:{rdt.Second:D2}",
@@ -125,14 +139,14 @@ partial struct RocDateTime : IFormattable
                 RocDateTimeFormats.LongFull or "FULL" => string.Format(fp, "{0:DATE}{0:TIME}", rdt),
 
                 // 簡短通用模式
-                RocDateTimeFormats.ShortGeneral => (rdt.Year, rdt.Month, rdt.Day, rdt.Hour, rdt.Minute, rdt.Second) switch
+                RocDateTimeFormats.ShortGeneral => (rdt.YearMagnitude, rdt.Month, rdt.Day, rdt.Hour, rdt.Minute, rdt.Second) switch
                 {
                     (_, _, _, 0, 0, 0) => string.Format(fp, "{0:date}", rdt),
                     _ => string.Format(fp, "{0:date} {0:time}", rdt)
                 },
 
                 // 完整通用模式
-                RocDateTimeFormats.LongGeneral => (rdt.Year, rdt.Month, rdt.Day, rdt.Hour, rdt.Minute, rdt.Second) switch
+                RocDateTimeFormats.LongGeneral => (rdt.YearMagnitude, rdt.Month, rdt.Day, rdt.Hour, rdt.Minute, rdt.Second) switch
                 {
                     (_, _, _, 0, 0, 0) => string.Format(fp, "{0:DATE}", rdt),
                     _ => string.Format(fp, "{0:DATE} {0:TIME}", rdt)
@@ -146,15 +160,16 @@ partial struct RocDateTime : IFormattable
                 //    .Matches(formats) is { Count: > 0 } m
                 //=> string.Join(null, m.Cast<Match>().Select(m => FormatCore(m.Groups["FORMAT"].Value, rdt, fp))),
 
-                var formats when !string.IsNullOrWhiteSpace(formats)
+                // 自訂組合格式（如 yyy/MM/dd）；完全沒有可辨識的片段（如 Q）就不是格式
+                var formats when !string.IsNullOrWhiteSpace(formats) && GetFormatPattern().IsMatch(formats)
                     => GetFormatPattern().Replace(formats, x => FormatCore(x.Groups["FORMAT"].Value, rdt, fp)),
 
 
-                _ => throw new NotSupportedException($"Format '{format}' is not supported.")
+                _ => throw new FormatException($"Unknown format '{format}'. See {nameof(RocDateTimeFormats)}."),
             };
         }
 
-        object IFormatProvider.GetFormat(Type formatType)
+        object? IFormatProvider.GetFormat(Type? formatType)
         {
             if (typeof(ICustomFormatter) == formatType)
             {

@@ -91,14 +91,19 @@ partial class ChineseNumericTest
             actual: ChineseNumeric.Parse(input));
     }
 
+    [Fact]
+    public static void Null字串()
+    {
+        Assert.Throws<ArgumentNullException>(delegate { ChineseNumeric.Parse((string)null!); });
+    }
+
     [Theory]
-    [InlineData(null)]
     [InlineData("")]
     [InlineData(" ")]
     [InlineData(" \t")]
     public static void 空字串(string emptyString)
     {
-        Assert.Throws<ArgumentNullException>(delegate { ChineseNumeric.Parse(emptyString); });
+        Assert.Throws<FormatException>(delegate { ChineseNumeric.Parse(emptyString); });
     }
 
 

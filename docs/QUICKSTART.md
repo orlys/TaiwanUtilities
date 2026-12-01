@@ -15,15 +15,17 @@ dotnet add package TaiwanUtilities
 ```csharp
 using TaiwanUtilities;
 
-// 查詢郵遞區號
+// 查詢郵遞區號：查到是 ZipCodeFoundResult，查不到是 ZipCodeNotFoundResult
 ZipCodeResult result = ZipCode.Find("臺北市信義區市府路1號");
-Console.WriteLine(result.ZipCode);      // 110204
-Console.WriteLine(result.ResultType);   // ExactMatch
+if (result is ZipCodeFoundResult found)
+{
+    Console.WriteLine(found.ZipCode);   // 110204
+    Console.WriteLine(found.ZipCode3);  // 110
+}
 
-// 漸進式查詢（地址不完整也能查）
-ZipCodeResult r1 = ZipCode.Find("臺北市");           // ZipCode: "1"
-ZipCodeResult r2 = ZipCode.Find("臺北市信義區");      // ZipCode: "110"
-ZipCodeResult r3 = ZipCode.Find("臺北市信義區市府路"); // ZipCode: "110204"
+// 只有縣市或行政區、沒有門牌時查不到；要列出候選地址請用 ZipCode.GetSuggestions
+ZipCodeResult partial = ZipCode.Find("臺北市信義區");
+Console.WriteLine(partial is ZipCodeNotFoundResult);  // True
 ```
 
 ## 地址解析
@@ -111,7 +113,7 @@ await RocHolidayDataSet.UpdateFromAsync("holidays.csv");
 using TaiwanUtilities;
 
 NationalIdentificationCardNumber.Validate("Y190290172");          // 身分證
-BusinessAdministrationNumber.Validate("12345675");                // 統編
+UnifiedBusinessNumber.Validate("12345675");                // 統編
 CitizenDigitalCertificateNumber.Validate("AB12345678901234");     // 自然人憑證
 ElectronicInvoiceMobileBarCode.Validate("/ABC1234");              // 手機條碼
 ElectronicInvoiceDonateCode.Validate("2134567");                  // 捐贈碼
@@ -125,14 +127,14 @@ ElectronicInvoiceDonateCode.Validate("2134567");                  // 捐贈碼
 using TaiwanUtilities;
 
 // 偵測
-ChineseProfanity.Censor("幹你娘都是說說的而已");  // true
+ChineseProfanity.Contains("幹你娘都是說說的而已");  // true
 
 // 取代
 ChineseProfanity.Replace("幹你娘都是說說的而已", '*');
 // "***都是說說的而已"
 
 // 不誤判
-ChineseProfanity.Censor("程式寫這樣乾脆別寫了");  // false
+ChineseProfanity.Contains("程式寫這樣乾脆別寫了");  // false
 ```
 
 ---

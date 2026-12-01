@@ -29,7 +29,29 @@ using TaiwanUtilities.Internals;
 /// </example>
 public class PostalAddressGenerator
 {
-    private readonly Random _random = new Random();
+    private readonly Random _random;
+
+    /// <summary>
+    /// 建立每次執行結果都不同的地址產生器
+    /// </summary>
+    public PostalAddressGenerator()
+        : this(new Random())
+    {
+    }
+
+    /// <summary>
+    /// 建立以固定種子產生地址的產生器，相同種子會產生相同的地址序列
+    /// </summary>
+    /// <param name="seed">亂數種子</param>
+    public PostalAddressGenerator(int seed)
+        : this(new Random(seed))
+    {
+    }
+
+    private PostalAddressGenerator(Random random)
+    {
+        _random = random;
+    }
 
     /// <summary>
     /// 生成指定數量的隨機地址
@@ -37,7 +59,7 @@ public class PostalAddressGenerator
     /// <param name="count">要生成的地址數量</param>
     /// <param name="progressCallback">進度回調函數（已生成數量, 總數量）</param>
     /// <returns>生成的地址清單</returns>
-    public List<GeneratedPostalAddress> Generate(int count, Action<int, int>? progressCallback = null)
+    public IReadOnlyList<GeneratedPostalAddress> Generate(int count, Action<int, int>? progressCallback = null)
     {
         var addresses = new List<GeneratedPostalAddress>();
 
@@ -84,7 +106,7 @@ public class PostalAddressGenerator
                 {
                     ZipCode    = PostalData.ZipCodePool[ruleSet.ZipCodeIndex(i)],
                     City       = city,
-                    Area       = area,
+                    District   = area,
                     Road       = road,
                     LaneStart  = ruleSet.HasLane(i)  ? ruleSet.LaneStart(i)  : (int?)null,
                     LaneEnd    = ruleSet.HasLane(i)  ? ruleSet.LaneEnd(i)    : (int?)null,
@@ -94,7 +116,7 @@ public class PostalAddressGenerator
                     NumberEnd      = ruleSet.NumberEnd(i) < int.MaxValue ? ruleSet.NumberEnd(i)   : (int?)null,
                     NumberStartSub = ruleSet.SubStart(i) > 0             ? ruleSet.SubStart(i)    : (int?)null,
                     NumberEndSub   = ruleSet.SubEnd(i) < int.MaxValue    ? ruleSet.SubEnd(i)      : (int?)null,
-                    EvenOdd = ruleSet.EvenOdd(i) != 0 ? (int?)ruleSet.EvenOdd(i) : null,
+                    NumberParity = PostalRule.ToNumberParity(ruleSet.EvenOdd(i)),
                 });
             }
         }
@@ -163,7 +185,7 @@ public class PostalAddressGenerator
             var addressParts = new List<string>
             {
                 rule.City,
-                rule.Area,
+                rule.District,
                 rule.Road
             };
 
@@ -182,7 +204,7 @@ public class PostalAddressGenerator
             }
 
             // 生成門牌號碼（考慮單雙號規則）
-            var number = GenerateNumberInRange(rule.NumberStart, rule.NumberEnd, rule.EvenOdd);
+            var number = GenerateNumberInRange(rule.NumberStart, rule.NumberEnd, rule.NumberParity);
             if (number.HasValue)
             {
                 addressParts.Add($"{number}號");
@@ -205,7 +227,7 @@ public class PostalAddressGenerator
             var postalAddress = new PostalAddress
             {
                 City = rule.City,
-                District = rule.Area,
+                District = rule.District,
                 Road = rule.Road,
                 Lane = lane.HasValue ? lane.ToString() : null,
                 Alley = alley.HasValue ? alley.ToString() : null,
@@ -218,8 +240,7 @@ public class PostalAddressGenerator
             };
 
             // 驗證生成的地址是否有效
-            var result = ZipCode.Find(fullAddress);
-            if (result.ZipCode != rule.ZipCode)
+            if ((ZipCode.Find(fullAddress) is not ZipCodeFoundResult found) || (found.ZipCode != rule.ZipCode))
             {
                 // 生成的地址郵遞區號不符，返回 null
                 return null;
@@ -262,8 +283,7 @@ public class PostalAddressGenerator
                     break;
                 }
 
-                var result = ZipCode.Find(query);
-                if (!string.IsNullOrEmpty(result.ZipCode))
+                if (ZipCode.Find(query) is ZipCodeFoundResult)
                 {
                     // 取得該地址的所有投遞規則
                     var rules = ZipCode.GetDeliveryRules(query);
@@ -283,10 +303,16 @@ public class PostalAddressGenerator
                             if (deliveryRule.Rule.StartNumber.HasValue && deliveryRule.Rule.EndNumber.HasValue)
                             {
                                 // 如果有範圍，從範圍中隨機選擇
-                                var evenOdd = deliveryRule.Rule.Type == PostalRuleType.Odd ? 1 :
-                                            deliveryRule.Rule.Type == PostalRuleType.Even ? 2 : 0;
-                                number = GenerateNumberInRange(deliveryRule.Rule.StartNumber,
-                                                             deliveryRule.Rule.EndNumber, evenOdd);
+                                var parity = deliveryRule.Rule.Type switch
+                                {
+                                    PostalRuleType.Odd => PostalNumberParity.Odd,
+                                    PostalRuleType.Even => PostalNumberParity.Even,
+                                    _ => default(PostalNumberParity?),
+                                };
+                                number = GenerateNumberInRange(
+                                    deliveryRule.Rule.StartNumber,
+                                    deliveryRule.Rule.EndNumber,
+                                    parity);
                             }
                             else if (deliveryRule.Rule.SpecificNumber.HasValue)
                             {
@@ -302,7 +328,7 @@ public class PostalAddressGenerator
                             // 從原始規則字串中提取地址前綴（移除規則部分）
                             var addressPrefix = ExtractAddressPrefix(deliveryRule.Rule.RawRule);
                             var testAddress = addressPrefix + number + "號";
-                            var postalAddress = PostalAddress.Parse(testAddress);
+                            var postalAddress = PostalAddress.ParseLenient(testAddress);
                             var fullAddress = BuildFullAddress(postalAddress);
 
                             addresses.Add(new GeneratedPostalAddress
@@ -402,7 +428,7 @@ public class PostalAddressGenerator
     /// <summary>
     /// 在範圍內生成隨機數字（考慮單雙號規則）
     /// </summary>
-    private int? GenerateNumberInRange(int? start, int? end, int? evenOdd = null)
+    private int? GenerateNumberInRange(int? start, int? end, PostalNumberParity? parity = null)
     {
         if (!start.HasValue)
         {
@@ -422,9 +448,9 @@ public class PostalAddressGenerator
         }
 
         // 如果有單雙號規則
-        if (evenOdd.HasValue && evenOdd.Value != 0)
+        if (parity.HasValue)
         {
-            var isEven = evenOdd.Value == 2;
+            var isEven = parity.Value is PostalNumberParity.Even;
             var candidates = new List<int>();
 
             for (int i = start.Value; i <= max && candidates.Count < 100; i++)
@@ -508,7 +534,7 @@ public class PostalAddressGenerator
 /// <summary>
 /// 地址生成來源
 /// </summary>
-public enum PostalGenerationSource
+internal enum PostalGenerationSource
 {
     /// <summary>
     /// 從 postal_rules 資料表生成（結構化規則）
@@ -544,20 +570,19 @@ public class GeneratedPostalAddress
     /// <summary>
     /// 匹配的投遞規則（如果有）
     /// </summary>
-    public PostalRule? Rule { get; set; }
+    internal PostalRule? Rule { get; set; }
 
     /// <summary>
     /// 生成來源
     /// </summary>
-    public PostalGenerationSource Source { get; set; }
+    internal PostalGenerationSource Source { get; set; }
 
     /// <summary>
     /// 驗證地址是否正確（使用 ZipCode.Find 查詢並比對）
     /// </summary>
     public bool Validate()
     {
-        var result = TaiwanUtilities.ZipCode.Find(FullAddress);
-        return result.ZipCode == this.ZipCode;
+        return (TaiwanUtilities.ZipCode.Find(FullAddress) is ZipCodeFoundResult found) && (found.ZipCode == ZipCode);
     }
 
     /// <summary>
@@ -565,7 +590,7 @@ public class GeneratedPostalAddress
     /// </summary>
     public PostalAddressValidation GetValidation()
     {
-        return PostalAddress.Validate(Address);
+        return Address.ValidateComponents();
     }
 
     /// <summary>

@@ -5,7 +5,6 @@ using Xunit;
 /// <summary>
 /// 測試多層附號和鄰號解析
 /// </summary>
-[Collection("DatabaseSingleton")]
 public class MultiSubNumberTests
 {
     [Fact]
@@ -92,8 +91,8 @@ public class MultiSubNumberTests
     {
                 var result = ZipCode.Find("台中市中區光復里第30鄰平等街150之1之1之1號");
 
-        Assert.Equal(ZipCodeResultType.ExactMatch, result.ResultType);
-        Assert.Equal("400620", result.ZipCode);
+        Assert.IsType<ZipCodeFoundResult>(result);
+        Assert.Equal("400620", result.ShouldBeFound().ZipCode);
         Assert.NotNull(result.Address);
         Assert.Equal(150, result.Address.Number);
         Assert.Equal(3, result.Address.SubNumbers?.Count);
@@ -108,7 +107,7 @@ public class MultiSubNumberTests
     public void Find_VariousSubNumberLevels_ReturnsCorrectZipCode(string address, string expectedZip)
     {
         
-        var zipcode = ZipCode.Find(address).ZipCode;
+        var zipcode = ZipCode.Find(address).ShouldBeFound().ZipCode;
 
         Assert.Equal(expectedZip, zipcode);
     }

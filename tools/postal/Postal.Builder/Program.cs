@@ -655,28 +655,18 @@ class Program
             sw.WriteLine($"    internal static readonly int RecordCount = {rules.Count};");
             sw.WriteLine();
 
-            // ZipCodePool
-            sw.Write("    internal static readonly string[] ZipCodePool = new[] { ");
-            sw.Write(string.Join(", ", zipCodePool.Select(z => $"\"{EscapeString(z)}\"")));
-            sw.WriteLine(" };");
-            sw.WriteLine();
+            // 字串池以「換行分隔的單一字串常值」輸出，執行期切分一次。
+            // 若寫成 new[] { "a", "b", ... }，四個池共約 4.9 萬個字串常值會全部落在靜態建構式裡，
+            // 光是 JIT 那個巨大方法就要兩百多毫秒。
+            WriteStringPool(sw, "ZipCodePool", zipCodePool);
+            WriteStringPool(sw, "Departments", departments);
+            WriteStringPool(sw, "Offices", offices);
+            WriteStringPool(sw, "Scopes", scopes);
 
-            // Departments
-            sw.Write("    internal static readonly string[] Departments = new[] { ");
-            sw.Write(string.Join(", ", departments.Select(d => d.Length == 0 ? "string.Empty" : $"\"{EscapeString(d)}\"")));
-            sw.WriteLine(" };");
-            sw.WriteLine();
-
-            // Offices
-            sw.Write("    internal static readonly string[] Offices = new[] { ");
-            sw.Write(string.Join(", ", offices.Select(o => o.Length == 0 ? "string.Empty" : $"\"{EscapeString(o)}\"")));
-            sw.WriteLine(" };");
-            sw.WriteLine();
-
-            // Scopes
-            sw.Write("    internal static readonly string[] Scopes = new[] { ");
-            sw.Write(string.Join(", ", scopes.Select(s => s.Length == 0 ? "string.Empty" : $"\"{EscapeString(s)}\"")));
-            sw.WriteLine(" };");
+            sw.WriteLine("    private static string[] SplitPool(string pool)");
+            sw.WriteLine("    {");
+            sw.WriteLine("        return pool.Split('\\n');");
+            sw.WriteLine("    }");
             sw.WriteLine();
 
             // SpecialRoadNames
@@ -820,6 +810,32 @@ class Program
             sw.WriteLine("        " + string.Join(", ", values.Skip(i).Take(end - i).Select(v => $"\"{EscapeString(v)}\"")) + ",");
         }
         sw.WriteLine("    };");
+        sw.WriteLine();
+    }
+
+    static void WriteStringPool(StreamWriter sw, string name, IEnumerable<string> values)
+    {
+        const char SEPARATOR = '\n';
+        var list = values.ToList();
+        if (list.Any(value => value.Contains(SEPARATOR)))
+        {
+            // 分隔字元出現在資料裡會讓切分後的索引全部錯位
+            throw new InvalidDataException($"{name} 的資料含有換行字元，無法以換行分隔輸出。");
+        }
+
+        var pool = string.Join(SEPARATOR, list);
+        const int CHUNK = 4000;
+        sw.WriteLine($"    internal static readonly string[] {name} = SplitPool(");
+        int i = 0;
+        while (true)
+        {
+            int len = Math.Min(CHUNK, pool.Length - i);
+            if (i + len < pool.Length && char.IsHighSurrogate(pool[i + len - 1])) len++;
+            var piece = pool.Substring(i, len);
+            i += len;
+            sw.WriteLine($"        \"{EscapeString(piece)}\"{(i < pool.Length ? " +" : ");")}");
+            if (i >= pool.Length) break;
+        }
         sw.WriteLine();
     }
 

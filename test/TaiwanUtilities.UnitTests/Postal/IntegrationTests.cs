@@ -7,18 +7,17 @@ using Xunit;
 /// <summary>
 /// 整合測試（靜態資料，無外部相依）
 /// </summary>
-[Collection("DatabaseSingleton")]
 public class IntegrationTests
 {
     [Fact]
     public void TestProgressiveQuery_Taipei()
     {
         // 靜態引擎需要完整地址（含路名和門牌），不支援純縣市/行政區查詢
-        var zip1 = ZipCode.Find("臺北市信義區市府路1號").ZipCode;
+        var zip1 = ZipCode.Find("臺北市信義區市府路1號").ShouldBeFound().ZipCode;
         Assert.NotEmpty(zip1);
         Assert.StartsWith("1", zip1);
 
-        var zip2 = ZipCode.Find("臺北市信義區市府路1號").ZipCode;
+        var zip2 = ZipCode.Find("臺北市信義區市府路1號").ShouldBeFound().ZipCode;
         Assert.NotEmpty(zip2);
         Assert.StartsWith("110", zip2);
     }
@@ -30,7 +29,7 @@ public class IntegrationTests
     [InlineData("臺北市 信義區 市府路 1 號")]      // 空格
     public void TestVariousFormats_SameResult(string address)
     {
-        var zipcode = ZipCode.Find(address).ZipCode;
+        var zipcode = ZipCode.Find(address).ShouldBeFound().ZipCode;
 
         Assert.NotEmpty(zipcode);
         Assert.StartsWith("110", zipcode);
@@ -44,7 +43,7 @@ public class IntegrationTests
     [InlineData("臺中市中區中山路1號", "4")]
     public void TestDifferentCities(string address, string expectedPrefix)
     {
-        var zipcode = ZipCode.Find(address).ZipCode;
+        var zipcode = ZipCode.Find(address).ShouldBeFound().ZipCode;
 
         Assert.NotEmpty(zipcode);
         Assert.StartsWith(expectedPrefix, zipcode);
@@ -58,37 +57,11 @@ public class IntegrationTests
         Assert.Equal("信義路一段", normalized);
 
         // 測試查詢
-        var zip1 = ZipCode.Find("臺北市中正區信義路一段").ZipCode;
-        var zip2 = ZipCode.Find("臺北市中正區信義路1段").ZipCode;
+        var zip1 = ZipCode.Find("臺北市中正區信義路一段").ShouldBeFound().ZipCode;
+        var zip2 = ZipCode.Find("臺北市中正區信義路1段").ShouldBeFound().ZipCode;
 
         // 應該得到相同結果
         Assert.Equal(zip1, zip2);
-    }
-
-    [Fact]
-    public void TestNotFound()
-    {
-        var zipcode = ZipCode.Find("這是一個不存在的地址123456789").ZipCode;
-        Assert.Empty(zipcode);
-    }
-
-    [Fact]
-    public void TestEmptyInput()
-    {
-        Assert.Empty(ZipCode.Find((string)"").ZipCode);
-        Assert.Empty(ZipCode.Find((string)null!).ZipCode);
-        Assert.Empty(ZipCode.Find((string)"   ").ZipCode);
-    }
-
-    [Fact]
-    public void TestKeepAlivePerformance()
-    {
-        // 測試靜態引擎的並發查詢效能
-        for (int i = 0; i < 100; i++)
-        {
-            var zipcode = ZipCode.Find("臺北市信義區市府路1號").ZipCode;
-            Assert.NotEmpty(zipcode);
-        }
     }
 
     [Theory]
@@ -96,7 +69,7 @@ public class IntegrationTests
     [InlineData("臺北市中正區仁愛路１段1號", "100")]    // 實際查詢結果
     public void TestSpecificAddresses(string address, string expectedPrefix)
     {
-        var zipcode = ZipCode.Find(address).ZipCode;
+        var zipcode = ZipCode.Find(address).ShouldBeFound().ZipCode;
 
         Assert.NotEmpty(zipcode);
         Assert.StartsWith(expectedPrefix, zipcode);
@@ -105,8 +78,8 @@ public class IntegrationTests
     [Fact]
     public void TestAddressWithSubNumber()
     {
-        var zip1 = ZipCode.Find("臺北市信義區市府路1號").ZipCode;
-        var zip2 = ZipCode.Find("臺北市信義區市府路1之1號").ZipCode;
+        var zip1 = ZipCode.Find("臺北市信義區市府路1號").ShouldBeFound().ZipCode;
+        var zip2 = ZipCode.Find("臺北市信義區市府路1之1號").ShouldBeFound().ZipCode;
 
         // 附號可能在不同的郵遞區號範圍
         Assert.NotEmpty(zip1);

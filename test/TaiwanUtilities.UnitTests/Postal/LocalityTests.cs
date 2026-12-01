@@ -37,7 +37,7 @@ public class LocalityTests
     }
 
     [Fact]
-    public void ToString_WithLocality_IncludesLocation()
+    public void ToString_WithLocality_IncludesLocality()
     {
         // Arrange
         var comp = PostalAddress.Parse("宜蘭縣大同鄉太平村宜專1線中間1號");
@@ -46,7 +46,7 @@ public class LocalityTests
         var str = comp.ToString();
 
         // Assert
-        Assert.Contains("Locality=中間", str);
+        Assert.Contains("中間", str);
     }
 
     [Fact]
@@ -107,7 +107,7 @@ public class LocalityTests
     {
         var result = ZipCode.Find("南投縣中寮鄉永嘉新村1號");
 
-        Assert.Equal(ZipCodeResultType.ExactMatch, result.ResultType);
-        Assert.NotEmpty(result.ZipCode);
+        Assert.IsType<ZipCodeFoundResult>(result);
+        Assert.NotEmpty(result.ShouldBeFound().ZipCode);
     }
 }

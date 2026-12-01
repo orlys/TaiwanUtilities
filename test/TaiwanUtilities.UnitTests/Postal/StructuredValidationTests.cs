@@ -7,22 +7,17 @@ using System.Collections.Generic;
 /// <summary>
 /// 測試結構化投遞規則驗證（使用 postal_rules 資料表）
 /// </summary>
-[Collection("DatabaseSingleton")]
 public class StructuredValidationTests
 {
     [Theory]
-    [InlineData("彰化縣永靖鄉一村巷1號", "512", true)]
-    public void TestSpecialRoadNames_ShouldNotConvertChineseNumbers(string address, string expectedZipCode, bool shouldBeValid)
+    [InlineData("彰化縣永靖鄉一村巷1號", "512")]
+    public void TestSpecialRoadNames_ShouldNotConvertChineseNumbers(string address, string expectedZipCode)
     {
         // 測試特殊路名（如"一村巷"）不會被轉換為"1村巷"
         // 一村巷位於彰化縣永靖鄉，郵遞區號 512 (3碼) 或 512004 (6碼)
         var result = ZipCode.Find(address);
 
-        if (shouldBeValid)
-        {
-            Assert.True(result.ZipCode.StartsWith(expectedZipCode),
-                $"Expected zip code to start with {expectedZipCode}, but got {result.ZipCode}");
-        }
+        Assert.StartsWith(expectedZipCode, result.ShouldBeFound().ZipCode);
     }
 
     [Fact]
@@ -69,7 +64,7 @@ public class StructuredValidationTests
         {
             NumberStart = 1,
             NumberEnd = 100,
-            EvenOdd = 2 // 雙號
+            NumberParity = PostalNumberParity.Even
         };
 
         Assert.True(evenRule.IsNumberInRange(2));
@@ -83,7 +78,7 @@ public class StructuredValidationTests
         {
             NumberStart = 1,
             NumberEnd = 100,
-            EvenOdd = 1 // 單號
+            NumberParity = PostalNumberParity.Odd
         };
 
         Assert.True(oddRule.IsNumberInRange(1));
@@ -169,33 +164,13 @@ public class StructuredValidationTests
         Assert.DoesNotContain("21路", normalizedAddress);
     }
 
-    [Theory]
-    [InlineData(null, null, true)] // 沒有巷號要求
-    [InlineData(1, 10, true)]      // 有範圍
-    [InlineData(5, 5, true)]       // 單一巷號
-    public void TestPostalRuleValidation_LaneRange_Scenarios(int? laneStart, int? laneEnd, bool hasLaneRequirement)
-    {
-        var rule = new PostalRule
-        {
-            LaneStart = laneStart,
-            LaneEnd = laneEnd
-        };
-
-        if (!hasLaneRequirement)
-        {
-            // 沒有巷號要求，任何巷號都應該通過
-            Assert.True(rule.IsLaneInRange(1));
-            Assert.True(rule.IsLaneInRange(100));
-        }
-    }
-
     [Fact]
     public void TestPostalAddressValidation_WithStructuredRules()
     {
         // 這個測試需要實際的資料庫資料，可能需要 mock
         // 或者使用已知的測試資料
         var address = PostalAddress.Parse("臺北市信義區市府路1號");
-        var validation = PostalAddress.Validate(address);
+        var validation = address.ValidateComponents();
 
         // 基本驗證應該通過
         Assert.True(validation.IsValidCity);
@@ -265,24 +240,4 @@ public class StructuredValidationTests
         Assert.False(validation.IsValid);
     }
 
-    [Theory]
-    [InlineData("臺北市中正區一村巷1號", true, "一村巷")]
-    [InlineData("臺北市中正區二村巷5號", true, "二村巷")]
-    [InlineData("臺北市中正區三村巷10號", true, "三村巷")]
-    [InlineData("臺北市中正區四村巷1號", true, "四村巷")]
-    [InlineData("臺北市中正區五村巷1號", true, "五村巷")]
-    [InlineData("臺北市中正區六村巷1號", true, "六村巷")]
-    [InlineData("臺北市中正區七村巷1號", true, "七村巷")]
-    [InlineData("臺北市中正區八村巷1號", true, "八村巷")]
-    [InlineData("臺北市中正區九村巷1號", true, "九村巷")]
-    public void TestSpecialRoadNames_AllVillageRoads(string address, bool shouldContainChineseNumber, string expectedRoadName)
-    {
-        // 測試所有村巷類型的特殊路名
-        var normalized = AddressTokenizer.Normalize(address);
-
-        if (shouldContainChineseNumber)
-        {
-            Assert.Contains(expectedRoadName, normalized);
-        }
-    }
 }

@@ -31,17 +31,17 @@ public record PostalValidationResult
     /// <summary>
     /// 驗證訊息
     /// </summary>
-    public List<string> Messages { get; internal set; } = new();
+    public IReadOnlyList<string> Messages { get; internal set; } = [];
 
     /// <summary>
     /// 驗證失敗的原因
     /// </summary>
-    public PostalValidationFailureReason FailureReason { get; internal set; } = PostalValidationFailureReason.None;
+    public PostalValidationFailureReason? FailureReason { get; internal set; }
 
     /// <summary>
     /// 建議的正確地址（如果有）
     /// </summary>
-    public List<string> Suggestions { get; internal set; } = new();
+    public IReadOnlyList<string> Suggestions { get; internal set; } = [];
 }
 
 /// <summary>
@@ -50,37 +50,32 @@ public record PostalValidationResult
 public enum PostalValidationFailureReason
 {
     /// <summary>
-    /// 無（驗證通過）
-    /// </summary>
-    None = 0,
-
-    /// <summary>
     /// 地址格式無效
     /// </summary>
-    InvalidFormat = 1,
+    InvalidFormat,
 
     /// <summary>
     /// 找不到地址
     /// </summary>
-    AddressNotFound = 2,
+    AddressNotFound,
 
     /// <summary>
     /// 門牌號碼超出範圍
     /// </summary>
-    NumberOutOfRange = 3,
+    NumberOutOfRange,
 
     /// <summary>
     /// 門牌號碼不符合規則（例如：單雙號）
     /// </summary>
-    NumberRuleMismatch = 4,
+    NumberRuleMismatch,
 
     /// <summary>
     /// 區域不存在
     /// </summary>
-    DistrictNotFound = 5,
+    DistrictNotFound,
 
     /// <summary>
-    /// 街道不存在
+    /// 路街不存在
     /// </summary>
-    StreetNotFound = 6
+    RoadNotFound,
 }

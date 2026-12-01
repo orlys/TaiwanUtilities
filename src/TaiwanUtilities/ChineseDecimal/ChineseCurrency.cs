@@ -10,12 +10,12 @@ using System.Text;
 /// 表示中文貨幣金額的值型別，支援解析與格式化中文貨幣表示法。
 /// <list type="bullet">
 ///   <item><term>Parse</term><description>解析含「元」的中文貨幣字串（如「壹佰貳拾參元壹角整」）</description></item>
-///   <item><term>ToString()</term><description>一般貨幣格式（tw$），自動偵測精度</description></item>
-///   <item><term>ToString("TW$")</term><description>支票模式，遵循中央銀行規範，角分不計</description></item>
+///   <item><term>ToString()</term><description>一般貨幣格式（twd），自動偵測精度</description></item>
+///   <item><term>ToString("TWD")</term><description>支票模式，遵循中央銀行規範，角分不計</description></item>
 /// </list>
 /// </summary>
 [DebuggerDisplay("{ToString(),nc}")]
-public readonly struct ChineseCurrency :
+public readonly partial struct ChineseCurrency :
     IFormattable,
     IEquatable<ChineseCurrency>,
     IComparable<ChineseCurrency>,
@@ -23,14 +23,30 @@ public readonly struct ChineseCurrency :
 {
     private readonly decimal _value;
 
+    /// <summary>
+    /// 以金額建立中文貨幣
+    /// </summary>
+    /// <param name="value">金額（元）</param>
     public ChineseCurrency(decimal value)
     {
         _value = value;
     }
 
+    /// <summary>
+    /// 將 <see cref="ChineseCurrency"/> 隱含轉換為 <see cref="decimal"/>
+    /// </summary>
     public static implicit operator decimal(ChineseCurrency c) => c._value;
+    /// <summary>
+    /// 將 <see cref="decimal"/> 隱含轉換為 <see cref="ChineseCurrency"/>
+    /// </summary>
     public static implicit operator ChineseCurrency(decimal v) => new(v);
+    /// <summary>
+    /// 將 <see cref="ChineseCurrency"/> 隱含轉換為 <see cref="ChineseNumeric"/>
+    /// </summary>
     public static implicit operator ChineseNumeric(ChineseCurrency c) => new(c._value);
+    /// <summary>
+    /// 將 <see cref="ChineseNumeric"/> 隱含轉換為 <see cref="ChineseCurrency"/>
+    /// </summary>
     public static implicit operator ChineseCurrency(ChineseNumeric cn) => new((decimal)cn);
 
     #region Parse
@@ -42,6 +58,7 @@ public readonly struct ChineseCurrency :
     /// <exception cref="FormatException" />
     public static ChineseCurrency Parse(string str)
     {
+        Guard.ThrowIfNull(str);
         if (ParseCore(str.AsSpan(), out var result, throwError: true))
         {
             return result;
@@ -49,11 +66,23 @@ public readonly struct ChineseCurrency :
         throw new FormatException($"Input string '{str}' is not a valid Chinese currency format.");
     }
 
-    public static bool TryParse(string str, out ChineseCurrency value)
+    /// <summary>
+    /// 嘗試解析中文貨幣字串
+    /// </summary>
+    /// <param name="str">含「元」或「圓」的中文貨幣字串</param>
+    /// <param name="value">解析出的金額；失敗時為預設值</param>
+    /// <returns>解析成功時為 <see langword="true"/></returns>
+    public static bool TryParse([NotNullWhen(true)] string? str, out ChineseCurrency value)
     {
         return ParseCore(str.AsSpan(), out value, throwError: false);
     }
 
+    /// <summary>
+    /// 解析中文貨幣字串
+    /// </summary>
+    /// <param name="str">含「元」或「圓」的中文貨幣字串</param>
+    /// <returns>解析出的金額</returns>
+    /// <exception cref="FormatException"><paramref name="str"/> 為空白或不是合法的中文貨幣格式</exception>
     public static ChineseCurrency Parse(ReadOnlySpan<char> str)
     {
         if (ParseCore(str, out var result, throwError: true))
@@ -63,12 +92,37 @@ public readonly struct ChineseCurrency :
         throw new FormatException("Input string is not a valid Chinese currency format.");
     }
 
+    /// <summary>
+    /// 嘗試解析中文貨幣字串
+    /// </summary>
+    /// <param name="str">含「元」或「圓」的中文貨幣字串</param>
+    /// <param name="value">解析出的金額；失敗時為預設值</param>
+    /// <returns>解析成功時為 <see langword="true"/></returns>
     public static bool TryParse(ReadOnlySpan<char> str, out ChineseCurrency value)
     {
         return ParseCore(str, out value, throwError: false);
     }
 
     private static bool ParseCore(ReadOnlySpan<char> str, out ChineseCurrency result, bool throwError)
+    {
+        try
+        {
+            return ParseCoreUnchecked(str, out result, throwError);
+        }
+        catch (OverflowException exception)
+        {
+            // 金額超出 decimal 可表示的範圍
+            result = default;
+            if (throwError)
+            {
+                throw new FormatException("The amount is too large to be represented.", exception);
+            }
+
+            return false;
+        }
+    }
+
+    private static bool ParseCoreUnchecked(ReadOnlySpan<char> str, out ChineseCurrency result, bool throwError)
     {
         result = default;
 
@@ -126,9 +180,33 @@ public readonly struct ChineseCurrency :
             integerPart = (decimal)integerResult;
         }
 
-        // 取「元」之後的 token，濾掉「整」
+        // 取「元」之後的 token；「整」只能出現在最後
         var afterYuan = tokens.GetRange(currencyUnitIndex + 1, tokens.Count - currencyUnitIndex - 1);
+        var misplacedTerminator = afterYuan.FindIndex(t => t.IsCurrencyTerminator);
+        if ((misplacedTerminator >= 0) && (misplacedTerminator != afterYuan.Count - 1))
+        {
+            // 「整」後面還有內容（一百元整五角）
+            if (throwError)
+            {
+                var token = afterYuan[misplacedTerminator];
+                throw new FormatException($"Invalid character '{token.Value}' at index {token.Index}, reason: Invalid unit position");
+            }
+
+            return false;
+        }
+
         afterYuan.RemoveAll(t => t.IsCurrencyTerminator);
+
+        if ((integerTokens is not { Count: > 0 }) && (afterYuan.Count is 0))
+        {
+            // 只有「元」而沒有任何數字
+            if (throwError)
+            {
+                throw new FormatException("Input string does not contain an amount.");
+            }
+
+            return false;
+        }
 
         decimal decimalPart = 0m;
         if (afterYuan.Count > 0)
@@ -224,7 +302,7 @@ public readonly struct ChineseCurrency :
     private static readonly string[] s_currencySubUnits = ["角", "分", "厘", "毫", "絲", "忽", "微", "纖", "沙", "塵"];
 
     /// <summary>
-    /// 以一般貨幣格式（tw$）輸出。
+    /// 以一般貨幣格式（twd）輸出。
     /// </summary>
     public override string ToString()
     {
@@ -238,17 +316,21 @@ public readonly struct ChineseCurrency :
     /// </list>
     /// </summary>
     /// <seealso cref="ChineseCurrencyFormats"/>
-    public string ToString(string format)
+    public string ToString(string? format)
     {
         return ToString(format, null);
     }
 
-    public string ToString(string format, IFormatProvider formatProvider)
+    /// <inheritdoc/>
+    public string ToString(string? format, IFormatProvider? formatProvider)
     {
         return format switch
         {
             ChineseCurrencyFormats.Check => FormatCurrency(_value, checkMode: true),
             ChineseCurrencyFormats.Dollar or null or "" => FormatCurrency(_value, checkMode: false),
+            // 純英文字母的多字元格式（如 Twd、twdx）會被 decimal 當成字面文字原樣輸出，明確擋下
+            { Length: > 1 } when ChineseNumeric.IsLettersOnly(format)
+                => throw new FormatException($"Unknown format '{format}'. Use '{ChineseCurrencyFormats.Dollar}' or '{ChineseCurrencyFormats.Check}' (case-sensitive)."),
             _ => _value.ToString(format, formatProvider),
         };
     }
@@ -260,16 +342,25 @@ public readonly struct ChineseCurrency :
         var sb = new StringBuilder();
 
         var isNegative = value < 0;
-        if (isNegative)
-        {
-            value = -value;
-            sb.Append(profile.NegativeSign);
-        }
+        value = Math.Abs(value);
 
         if (checkMode)
         {
-            // 支票模式：四捨五入到元
-            value = Math.Round(value, 0, MidpointRounding.AwayFromZero);
+            // 支票模式：角分不計，元以下直接捨去（不進位）
+            value = Math.Truncate(value);
+        }
+        else
+        {
+            // 一般模式最小單位是「塵」（小數第十位），更小的部分無法表示，先捨去再決定負號
+            const decimal CHEN_PER_DOLLAR = 10_000_000_000m;
+            var whole = Math.Truncate(value);
+            value = whole + (Math.Truncate((value - whole) * CHEN_PER_DOLLAR) / CHEN_PER_DOLLAR);
+        }
+
+        if (isNegative && (value is not 0m))
+        {
+            // 捨去後為零就不帶負號，避免輸出「負零元整」
+            sb.Append(profile.NegativeSign);
         }
 
         var integerPart = Math.Truncate(value);
@@ -285,7 +376,7 @@ public readonly struct ChineseCurrency :
             var integerStr = new ChineseNumeric.Builder().ToString(integerPart, profile);
 
             // 貨幣格式要求「壹拾」而非「拾」
-            if (integerStr.StartsWith(profile.GroupTinyUnits[1], StringComparison.Ordinal))
+            if ((profile.GroupTinyUnits[1] is { } tenUnit) && integerStr.StartsWith(tenUnit, StringComparison.Ordinal))
             {
                 integerStr = profile.Digits[1] + integerStr;
             }
@@ -323,8 +414,8 @@ public readonly struct ChineseCurrency :
             }
         }
 
-        // 角後無分時補「整」（最後輸出的單位是「角」）
-        if (lastUnitIndex == 0)
+        // 角後無分時補「整」（最後輸出的單位是「角」）；小數小於最小單位「塵」而沒有任何子單位輸出時也補「整」
+        if (lastUnitIndex <= 0)
         {
             sb.Append("整");
         }
@@ -336,27 +427,32 @@ public readonly struct ChineseCurrency :
 
     #region Equality & Comparison
 
+    /// <inheritdoc/>
     public override int GetHashCode()
     {
         return HashCode.Combine(typeof(ChineseCurrency), _value);
     }
 
-    public override bool Equals([NotNullWhen(true)] object obj)
+    /// <inheritdoc/>
+    public override bool Equals([NotNullWhen(true)] object? obj)
     {
         return obj is ChineseCurrency c && Equals(c);
     }
 
+    /// <inheritdoc/>
     public bool Equals(ChineseCurrency other)
     {
         return _value == other._value;
     }
 
+    /// <inheritdoc/>
     public int CompareTo(ChineseCurrency other)
     {
         return _value.CompareTo(other._value);
     }
 
-    public int CompareTo(object obj)
+    /// <inheritdoc/>
+    public int CompareTo(object? obj)
     {
         Guard.ThrowIfNull(obj);
 
@@ -368,11 +464,29 @@ public readonly struct ChineseCurrency :
         return CompareTo(c);
     }
 
+    /// <summary>
+    /// 判斷兩個中文貨幣金額是否相等
+    /// </summary>
     public static bool operator ==(ChineseCurrency left, ChineseCurrency right) => left.Equals(right);
+    /// <summary>
+    /// 判斷兩個中文貨幣金額是否不相等
+    /// </summary>
     public static bool operator !=(ChineseCurrency left, ChineseCurrency right) => !left.Equals(right);
+    /// <summary>
+    /// 判斷左邊的中文貨幣金額是否小於右邊
+    /// </summary>
     public static bool operator <(ChineseCurrency left, ChineseCurrency right) => left._value < right._value;
+    /// <summary>
+    /// 判斷左邊的中文貨幣金額是否大於右邊
+    /// </summary>
     public static bool operator >(ChineseCurrency left, ChineseCurrency right) => left._value > right._value;
+    /// <summary>
+    /// 判斷左邊的中文貨幣金額是否小於或等於右邊
+    /// </summary>
     public static bool operator <=(ChineseCurrency left, ChineseCurrency right) => left._value <= right._value;
+    /// <summary>
+    /// 判斷左邊的中文貨幣金額是否大於或等於右邊
+    /// </summary>
     public static bool operator >=(ChineseCurrency left, ChineseCurrency right) => left._value >= right._value;
 
     #endregion

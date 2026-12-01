@@ -16,10 +16,12 @@ using System.Threading.Tasks;
 /// 台灣國定假日資料集，支援嵌入資料、Runtime 下載與使用者手動增刪。
 /// </summary>
 /// <remarks>
-/// 資料查詢優先順序：使用者手動增刪 → Runtime 下載快取 → T4 嵌入資料。
-/// 此類別的所有公開方法皆為執行緒安全。
+/// 資料查詢優先順序：使用者手動增刪 → Runtime 下載快取 → T4 嵌入資料
+/// 此類別的所有公開方法皆為執行緒安全
+/// 資料是整個行程共用的：<see cref="Add"/>、<see cref="Remove"/>、<see cref="Reload"/> 與各 <c>Update</c> 方法會影響同一行程內所有呼叫端
+/// 年份參數與屬性一律是西元年（與 <see cref="RocDateTime.Year"/> 的民國年不同）
 /// </remarks>
-public sealed partial class RocHolidayDataSet
+public static partial class RocHolidayDataSet
 {
     private static readonly ConcurrentDictionary<DateTime, RocHoliday?> s_overrides = new();
     private static readonly ConcurrentDictionary<int, Dictionary<DateTime, RocHoliday>> s_cache = new();
@@ -74,9 +76,9 @@ public sealed partial class RocHolidayDataSet
     {
         return date.DayOfWeek switch
         {
-            DayOfWeek.Saturday => new RocHoliday(true, HolidayRole.All, "週六"),
-            DayOfWeek.Sunday => new RocHoliday(true, HolidayRole.All, "週日"),
-            _ => new RocHoliday(false, HolidayRole.None, "工作日"),
+            DayOfWeek.Saturday => new RocHoliday(true, RocHolidayRole.All, "週六"),
+            DayOfWeek.Sunday => new RocHoliday(true, RocHolidayRole.All, "週日"),
+            _ => new RocHoliday(false, RocHolidayRole.None, "工作日"),
         };
     }
 
@@ -305,7 +307,7 @@ public sealed partial class RocHolidayDataSet
 
     private readonly struct RoleHolidayRule
     {
-        public RoleHolidayRule(int month, int day, HolidayRole role, int startYear, string defaultDescription)
+        public RoleHolidayRule(int month, int day, RocHolidayRole role, int startYear, string defaultDescription)
         {
             Month = month;
             Day = day;
@@ -318,7 +320,7 @@ public sealed partial class RocHolidayDataSet
 
         public int Day { get; }
 
-        public HolidayRole Role { get; }
+        public RocHolidayRole Role { get; }
 
         public int StartYear { get; }
 
@@ -334,10 +336,10 @@ public sealed partial class RocHolidayDataSet
     [
         // 2025 年《紀念日及節日實施條例》修法後，勞動節與教師節改為全國放假。
         // 迴圈為 first-match，「2025 起 All」須排在「Labor, startYear=1」之前。
-        new RoleHolidayRule(5, 1, HolidayRole.All, 2025, "勞動節"),
-        new RoleHolidayRule(5, 1, HolidayRole.Labor, 1, "勞動節"),
-        new RoleHolidayRule(9, 3, HolidayRole.Soldier, 1, "軍人節"),
-        new RoleHolidayRule(9, 28, HolidayRole.All, 2025, "教師節"),
+        new RoleHolidayRule(5, 1, RocHolidayRole.All, 2025, "勞動節"),
+        new RoleHolidayRule(5, 1, RocHolidayRole.Labor, 1, "勞動節"),
+        new RoleHolidayRule(9, 3, RocHolidayRole.Soldier, 1, "軍人節"),
+        new RoleHolidayRule(9, 28, RocHolidayRole.All, 2025, "教師節"),
     ];
 
     private static async Task<Dictionary<DateTime, RocHoliday>> TryDownloadFromGovAsync(int year, CancellationToken ct)
@@ -383,7 +385,7 @@ public sealed partial class RocHolidayDataSet
     /// <summary>
     /// 從 data.gov.tw 的 dataset metadata API 找到指定年份的 CSV 下載網址
     /// </summary>
-    private static async Task<string> DiscoverGovCsvUrlAsync(int year, CancellationToken ct)
+    private static async Task<string?> DiscoverGovCsvUrlAsync(int year, CancellationToken ct)
     {
         var client = HttpClient;
         var rocYear = year - 1911;
@@ -409,7 +411,7 @@ public sealed partial class RocHolidayDataSet
             .GetProperty("result")
             .GetProperty("distribution");
 
-        string bestUrl = null;
+        var bestUrl = default(string?);
         var isCorrected = false;
 
         foreach (var dist in distributions.EnumerateArray())
@@ -465,7 +467,7 @@ public sealed partial class RocHolidayDataSet
     internal static void ParseGovCsv(string content, Dictionary<DateTime, RocHoliday> target)
     {
         using var reader = new StringReader(content);
-        string line;
+        string? line;
         var isFirstLine = true;
 
         while ((line = reader.ReadLine()) != null)
@@ -522,7 +524,7 @@ public sealed partial class RocHolidayDataSet
             var isHoliday = parts[2].Trim() == "2";
             var description = parts[3].Trim();
 
-            var role = HolidayRole.None;
+            var role = RocHolidayRole.None;
 
             var matchedRoleRule = false;
             foreach (var rule in s_roleHolidayRules)
@@ -545,7 +547,7 @@ public sealed partial class RocHolidayDataSet
 
             if (!matchedRoleRule && isHoliday)
             {
-                role = HolidayRole.All;
+                role = RocHolidayRole.All;
             }
 
             if (string.IsNullOrEmpty(description))
@@ -575,7 +577,7 @@ public sealed partial class RocHolidayDataSet
     internal static void ParseCsv(string content, Dictionary<DateTime, RocHoliday> target)
     {
         using var reader = new StringReader(content);
-        string line;
+        string? line;
         var isFirstLine = true;
 
         while ((line = reader.ReadLine()) != null)
@@ -636,10 +638,10 @@ public sealed partial class RocHolidayDataSet
 
             var role = roleStr switch
             {
-                "labor" => HolidayRole.Labor,
-                "soldier" => HolidayRole.Soldier,
-                "teacher" => HolidayRole.Teacher,
-                _ => isHoliday ? HolidayRole.All : HolidayRole.None,
+                "labor" => RocHolidayRole.Labor,
+                "soldier" => RocHolidayRole.Soldier,
+                "teacher" => RocHolidayRole.Teacher,
+                _ => isHoliday ? RocHolidayRole.All : RocHolidayRole.None,
             };
 
             target[dt] = new RocHoliday(isHoliday, role, description);

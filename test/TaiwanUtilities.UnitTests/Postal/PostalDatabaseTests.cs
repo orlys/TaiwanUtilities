@@ -18,7 +18,6 @@ using Xunit.Abstractions;
 /// 資料已編譯進 binary，無需外部資料庫。
 /// 所有更新相關操作為 no-op。
 /// </remarks>
-[Collection("DatabaseSingleton")]
 public class DatabaseTests
 {
     private readonly ITestOutputHelper _output;
@@ -33,21 +32,10 @@ public class DatabaseTests
     [Fact]
     public void TestCurrentVersion_ShouldReturnVersionInfo()
     {
-        var version = PostalRulesEngine.CurrentVersion;
+        var version = ZipCode.DataVersion;
 
         Assert.NotNull(version);
         Assert.NotEmpty(version.Version);
-    }
-
-    [Fact]
-    public void TestFind_ShouldReturnResult()
-    {
-        // 使用 ZipCode.Find 代替 PostalDatabase.ExecuteQuery
-        var result = ZipCode.Find("臺北市信義區市府路1號");
-
-        Assert.NotNull(result);
-        // ZipCodePool 為空（placeholder），所以未找到是正常的
-        // 只要不拋出例外即通過
     }
 
     #endregion
@@ -68,7 +56,7 @@ public class DatabaseTests
             {
                 for (int j = 0; j < queriesPerThread; j++)
                 {
-                    var zipcode = ZipCode.Find("臺北市信義區市府路1號").ZipCode;
+                    var zipcode = ZipCode.Find("臺北市信義區市府路1號").ShouldBeFound().ZipCode;
                     results.Add(zipcode ?? string.Empty);
                 }
             });
@@ -95,7 +83,7 @@ public class DatabaseTests
 
         for (int i = 0; i < taskCount; i++)
         {
-            tasks.Add(Task.Run(() => ZipCode.Find("臺北市信義區市府路1號").ZipCode ?? string.Empty));
+            tasks.Add(Task.Run(() => ZipCode.Find("臺北市信義區市府路1號").ShouldBeFound().ZipCode ?? string.Empty));
         }
 
         var results = await Task.WhenAll(tasks);
@@ -107,50 +95,6 @@ public class DatabaseTests
     #endregion
 
     #region 效能測試
-
-    [Fact]
-    public void TestPerformance_MultipleQueries()
-    {
-        const int queryCount = 1000;
-        var startTime = DateTime.Now;
-
-        for (int i = 0; i < queryCount; i++)
-        {
-            var result = ZipCode.Find("臺北市信義區市府路1號");
-            Assert.NotNull(result);
-        }
-
-        var elapsed = DateTime.Now - startTime;
-
-        _output.WriteLine($"連續查詢性能測試:");
-        _output.WriteLine($"  查詢數量: {queryCount}");
-        _output.WriteLine($"  總耗時: {elapsed.TotalSeconds:F2} 秒");
-        _output.WriteLine($"  平均每個查詢: {elapsed.TotalMilliseconds / queryCount:F2} 毫秒");
-        _output.WriteLine($"  查詢速率: {queryCount / elapsed.TotalSeconds:F0} 次/秒");
-    }
-
-    [Fact]
-    public async Task TestPerformance_ConcurrentQueries()
-    {
-        const int taskCount = 100;
-        var startTime = DateTime.Now;
-
-        var tasks = Enumerable.Range(0, taskCount).Select(_ =>
-            Task.Run(() => ZipCode.Find("臺北市信義區市府路1號").ZipCode ?? string.Empty)
-        ).ToArray();
-
-        var results = await Task.WhenAll(tasks);
-
-        var elapsed = DateTime.Now - startTime;
-
-        _output.WriteLine($"並發查詢性能測試:");
-        _output.WriteLine($"  任務數量: {taskCount}");
-        _output.WriteLine($"  總耗時: {elapsed.TotalSeconds:F2} 秒");
-        _output.WriteLine($"  平均每個查詢: {elapsed.TotalMilliseconds / taskCount:F2} 毫秒");
-        _output.WriteLine($"  查詢速率: {taskCount / elapsed.TotalSeconds:F0} 次/秒");
-
-        Assert.All(results, r => Assert.Equal(results[0], r));
-    }
 
     #endregion
 }

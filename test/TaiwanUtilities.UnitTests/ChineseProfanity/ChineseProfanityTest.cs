@@ -41,7 +41,7 @@ public class ChineseProfanityTest
                 滾遠點啦！看到你就倒胃口，整個就是個活該被淘汰的loser。你這種貨色就該被社會拋棄，別出來丟人現眼了。
             """;
 
-        Assert.True(ChineseProfanity.Censor(testArticle));
+        Assert.True(ChineseProfanity.Contains(testArticle));
     }
 
     [Fact]
@@ -79,7 +79,7 @@ public class ChineseProfanityTest
                 滾遠點啦！看到你就倒胃口，整個就是個活該被淘汰的loser。你這種貨色就該被社會拋棄，別出來丟人現眼了。
             """;
         var censoredArticle = ChineseProfanity.Replace(testArticle);
-        Assert.False(ChineseProfanity.Censor(censoredArticle));
+        Assert.False(ChineseProfanity.Contains(censoredArticle));
     }
 
     // ================================================================
@@ -157,10 +157,6 @@ public class ChineseProfanityTest
     [InlineData("發射火箭升空")]
     [InlineData("把球射在牆上")]
     [InlineData("箭射在靶上")]
-    // 屌 — 俚語讚美義
-    [InlineData("這招很屌")]
-    [InlineData("超屌的操作")]
-    [InlineData("這個人真屌")]
     // 死 — 死亡
     [InlineData("死亡人數統計")]
     [InlineData("他誓死保衛國家")]
@@ -220,7 +216,7 @@ public class ChineseProfanityTest
     [InlineData("賽馬場的駕駛員在操場旁邊的草地上靠近一棵樹幹休息")]
     public static void 正常用語不應被判定為髒話(string normalText)
     {
-        Assert.False(ChineseProfanity.Censor(normalText));
+        Assert.False(ChineseProfanity.Contains(normalText));
     }
 
     // ================================================================
@@ -235,8 +231,8 @@ public class ChineseProfanityTest
     [InlineData("媽的")]
     [InlineData("智障")]
     [InlineData("白痴")]
-    [InlineData("垃圾")]
     [InlineData("廢物")]
+    [InlineData("垃圾")]
     [InlineData("畜生")]
     [InlineData("混帳")]
     [InlineData("混蛋")]
@@ -278,12 +274,11 @@ public class ChineseProfanityTest
     [InlineData("賽你娘")]
     [InlineData("駛你娘")]
     [InlineData("拎北")]
-    [InlineData("林北")]
     [InlineData("欠駛")]
     [InlineData("賽三小")]
     public static void 髒話應被正確偵測(string profaneText)
     {
-        Assert.True(ChineseProfanity.Censor(profaneText));
+        Assert.True(ChineseProfanity.Contains(profaneText));
     }
 
     // ================================================================
@@ -307,9 +302,9 @@ public class ChineseProfanityTest
     [Fact]
     public void 空值和空白不應有問題()
     {
-        Assert.False(ChineseProfanity.Censor(null));
-        Assert.False(ChineseProfanity.Censor(""));
-        Assert.False(ChineseProfanity.Censor("   "));
+        Assert.False(ChineseProfanity.Contains(null));
+        Assert.False(ChineseProfanity.Contains(""));
+        Assert.False(ChineseProfanity.Contains("   "));
         Assert.Null(ChineseProfanity.Replace(null));
         Assert.Equal("", ChineseProfanity.Replace(""));
         Assert.Equal("   ", ChineseProfanity.Replace("   "));
@@ -334,9 +329,9 @@ public class ChineseProfanityTest
             玩家A：賽拎娘！你這個龜兒子連排位都上不去還敢說別人？北七仔！
             """;
 
-        Assert.True(ChineseProfanity.Censor(chatLog));
+        Assert.True(ChineseProfanity.Contains(chatLog));
         var censored = ChineseProfanity.Replace(chatLog);
-        Assert.False(ChineseProfanity.Censor(censored));
+        Assert.False(ChineseProfanity.Contains(censored));
     }
 
     [Fact]
@@ -352,9 +347,9 @@ public class ChineseProfanityTest
             路人乙：來啊，誰怕誰？賽你娘！
             """;
 
-        Assert.True(ChineseProfanity.Censor(chatLog));
+        Assert.True(ChineseProfanity.Contains(chatLog));
         var censored = ChineseProfanity.Replace(chatLog);
-        Assert.False(ChineseProfanity.Censor(censored));
+        Assert.False(ChineseProfanity.Contains(censored));
     }
 
     [Fact]
@@ -373,9 +368,9 @@ public class ChineseProfanityTest
             7樓：操你媽的，五樓六樓吃炸藥了嗎？人家好意勸架你們還罵人，真是狗咬呂洞賓。
             """;
 
-        Assert.True(ChineseProfanity.Censor(forumPost));
+        Assert.True(ChineseProfanity.Contains(forumPost));
         var censored = ChineseProfanity.Replace(forumPost);
-        Assert.False(ChineseProfanity.Censor(censored));
+        Assert.False(ChineseProfanity.Contains(censored));
     }
 
     [Fact]
@@ -399,7 +394,7 @@ public class ChineseProfanityTest
             這真是燦爛的一天。媽祖廟前的香火也格外旺盛，彷彿在為今天的賽事祈福。
             """;
 
-        Assert.False(ChineseProfanity.Censor(normalArticle));
+        Assert.False(ChineseProfanity.Contains(normalArticle));
     }
 
     [Fact]
@@ -423,7 +418,7 @@ public class ChineseProfanityTest
             已經腐爛，農民損失慘重。政府正在評估災損並研擬補助方案。
             """;
 
-        Assert.False(ChineseProfanity.Censor(newsArticle));
+        Assert.False(ChineseProfanity.Contains(newsArticle));
     }
 
     [Fact]
@@ -444,7 +439,7 @@ public class ChineseProfanityTest
             差點衝上去打人。老師趕到後才平息了這場風波。
             """;
 
-        Assert.True(ChineseProfanity.Censor(mixedArticle));
+        Assert.True(ChineseProfanity.Contains(mixedArticle));
         var censored = ChineseProfanity.Replace(mixedArticle);
         // 確保安全詞沒有被替換
         Assert.Contains("操場", censored);

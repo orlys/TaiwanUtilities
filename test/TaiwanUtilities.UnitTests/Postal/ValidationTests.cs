@@ -7,7 +7,6 @@ using Xunit;
 /// <summary>
 /// 地址驗證功能測試
 /// </summary>
-[Collection("DatabaseSingleton")]
 public class ValidationTests
 {
 
@@ -18,7 +17,7 @@ public class ValidationTests
 
         Assert.True(result.IsValid);
         Assert.NotEmpty(result.ZipCode);
-        Assert.Equal(PostalValidationFailureReason.None, result.FailureReason);
+        Assert.Null(result.FailureReason);
         Assert.Equal("臺北市信義區市府路1號", result.NormalizedAddress);
     }
 
@@ -79,7 +78,7 @@ public class ValidationTests
         Assert.True(
             result.FailureReason == PostalValidationFailureReason.NumberOutOfRange ||
             result.FailureReason == PostalValidationFailureReason.AddressNotFound ||
-            result.FailureReason == PostalValidationFailureReason.StreetNotFound
+            result.FailureReason == PostalValidationFailureReason.RoadNotFound
         );
     }
 

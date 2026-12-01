@@ -8,7 +8,7 @@
     本地建置沿用 VersionPrefix（例：2.0.0），僅 CI 以 -p:Version 覆寫完整版號。
   -->
   <PropertyGroup>
-    <VersionPrefix>2.0</VersionPrefix>
+    <VersionPrefix>3.0</VersionPrefix>
   </PropertyGroup>
 
 </Project>

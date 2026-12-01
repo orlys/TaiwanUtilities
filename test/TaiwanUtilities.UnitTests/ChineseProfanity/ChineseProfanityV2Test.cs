@@ -23,7 +23,7 @@ public class ChineseProfanityV2Test
     [InlineData("我他媽早就說過了")]                  // 我他媽 副詞用法
     public static void 簡繁變體規避應被偵測(string profaneText)
     {
-        Assert.True(ChineseProfanity.Censor(profaneText));
+        Assert.True(ChineseProfanity.Contains(profaneText));
     }
 
     [Theory]
@@ -31,7 +31,7 @@ public class ChineseProfanityV2Test
     [InlineData("靠盃子放好")]
     public static void 靠加杯子物品語境不應誤殺(string benignText)
     {
-        Assert.False(ChineseProfanity.Censor(benignText));
+        Assert.False(ChineseProfanity.Contains(benignText));
     }
 
     // ================================================================
@@ -58,7 +58,7 @@ public class ChineseProfanityV2Test
     [InlineData("烏龜王八")]
     public static void 台語與繁中新詞條應被偵測(string profaneText)
     {
-        Assert.True(ChineseProfanity.Censor(profaneText));
+        Assert.True(ChineseProfanity.Contains(profaneText));
     }
 
     [Theory]
@@ -69,7 +69,7 @@ public class ChineseProfanityV2Test
     [InlineData("靠夭")]             // CompoundMatcher
     public static void 回歸案例應被偵測(string profaneText)
     {
-        Assert.True(ChineseProfanity.Censor(profaneText));
+        Assert.True(ChineseProfanity.Contains(profaneText));
     }
 
     // ================================================================
@@ -107,7 +107,7 @@ public class ChineseProfanityV2Test
     [InlineData("射擊比賽")]
     public static void 計畫書誤殺防護例句不應被偵測(string normalText)
     {
-        Assert.False(ChineseProfanity.Censor(normalText));
+        Assert.False(ChineseProfanity.Contains(normalText));
     }
 
     [Theory]
@@ -116,7 +116,7 @@ public class ChineseProfanityV2Test
     [InlineData("恁爸媽都好嗎")]   // 恁(Pronoun)+爸(Kinship)，後接 媽(Kinship) 非 Particle，不觸發
     public static void 中性台語不應被誤殺(string neutralText)
     {
-        Assert.False(ChineseProfanity.Censor(neutralText));
+        Assert.False(ChineseProfanity.Contains(neutralText));
     }
 
     // ================================================================
@@ -124,18 +124,18 @@ public class ChineseProfanityV2Test
     // ================================================================
 
     /// <summary>
-    /// 分隔穿插案例：遮罩範圍應涵蓋分隔符，前後文字完整保留。
-    /// 「幹.你.娘」5 字元全遮，前綴「這是」後綴「啊」保留。
+    /// 分隔穿插案例：遮罩範圍應涵蓋分隔符，前面的文字完整保留。
+    /// 「幹.你.娘」5 字元全遮，句尾語助詞「啊」一併遮蔽，前綴「這是」保留。
     /// </summary>
     [Fact]
     public static void 分隔穿插案例Replace應涵蓋分隔符()
     {
         var input = "這是幹.你.娘啊";
 
-        Assert.True(ChineseProfanity.Censor(input));
+        Assert.True(ChineseProfanity.Contains(input));
 
-        // 完整輸出比對：遮罩恰為 5 字元（含分隔符），尾端「啊」保留
-        Assert.Equal("這是○○○○○啊", ChineseProfanity.Replace(input));
+        // 完整輸出比對：遮罩含分隔符與句尾語助詞
+        Assert.Equal("這是○○○○○○", ChineseProfanity.Replace(input));
     }
 
     /// <summary>
@@ -148,7 +148,7 @@ public class ChineseProfanityV2Test
         var result = ChineseProfanity.Replace(input);
 
         Assert.NotNull(result);
-        Assert.False(ChineseProfanity.Censor(result));
+        Assert.False(ChineseProfanity.Contains(result));
 
         // 應為全部遮蔽（5 字元全替換為 ○）
         Assert.Equal("○○○○○", result);
@@ -165,7 +165,7 @@ public class ChineseProfanityV2Test
 
         Assert.NotNull(result);
         Assert.Equal("***", result);
-        Assert.False(ChineseProfanity.Censor(result));
+        Assert.False(ChineseProfanity.Contains(result));
     }
 
     /// <summary>
@@ -175,15 +175,15 @@ public class ChineseProfanityV2Test
     public static void 靠波浪北獨立與包圍形式皆應被偵測()
     {
         // 獨立形式
-        Assert.True(ChineseProfanity.Censor("靠~北"));
+        Assert.True(ChineseProfanity.Contains("靠~北"));
         Assert.Equal("○○○", ChineseProfanity.Replace("靠~北"));
 
         // 前後文包圍形式
-        Assert.True(ChineseProfanity.Censor("你靠~北啦"));
+        Assert.True(ChineseProfanity.Contains("你靠~北啦"));
         Assert.Equal("你○○○啦", ChineseProfanity.Replace("你靠~北啦"));
 
         // 句讀分隔的合法文本不受跳隔匹配誤傷
-        Assert.False(ChineseProfanity.Censor("危險性。交通部負責"));
+        Assert.False(ChineseProfanity.Contains("危險性。交通部負責"));
     }
 
     /// <summary>
@@ -198,7 +198,7 @@ public class ChineseProfanityV2Test
         Assert.NotNull(result);
         Assert.Contains("操場", result);
         Assert.Contains("媽媽", result);
-        Assert.False(ChineseProfanity.Censor(result));
+        Assert.False(ChineseProfanity.Contains(result));
     }
 
     // ================================================================

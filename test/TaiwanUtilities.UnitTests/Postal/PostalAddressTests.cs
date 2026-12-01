@@ -2,7 +2,6 @@ namespace TaiwanUtilities.UnitTests;
 
 using Xunit;
 
-[Collection("DatabaseSingleton")]
 public class PostalAddressTests
 {
     [Fact]
@@ -71,16 +70,13 @@ public class PostalAddressTests
     }
 
     [Fact]
-    public void Parse_EmptyAddress_ReturnsEmptyComponents()
+    public void Parse_EmptyAddress_ThrowsFormatException()
     {
-        // Arrange & Act
-        var comp = PostalAddress.Parse("");
-
-        // Assert
-        Assert.Null(comp.City);
-        Assert.Null(comp.District);
-        Assert.Null(comp.Road);
-        Assert.Null(comp.Number);
+        // Act & Assert
+        Assert.Throws<FormatException>(delegate
+        {
+            PostalAddress.Parse("");
+        });
     }
 
     [Fact]
@@ -307,9 +303,9 @@ public class PostalAddressTests
 
         // Assert - 應該能查詢到郵遞區號
         Assert.NotNull(result);
-        Assert.NotEmpty(result.ZipCode);
+        Assert.NotEmpty(result.ShouldBeFound().ZipCode);
         // 和平東路二段96巷在大安區，應該有對應的郵遞區號
-        Assert.StartsWith("106", result.ZipCode);  // 大安區郵遞區號 106xxx
+        Assert.StartsWith("106", result.ShouldBeFound().ZipCode);  // 大安區郵遞區號 106xxx
     }
 
     [Fact]
@@ -339,10 +335,9 @@ public class PostalAddressTests
 
         // 樓層（注意：樓層的附號 "之5" 可能會被包含在 Floor 中，或者被忽略）
         // 目前的解析器會提取包含數字的樓層標記
-        if (!string.IsNullOrEmpty(comp.Floor))
-        {
-            Assert.Contains("樓", comp.Floor);
-        }
+        // 已知限制：空白在斷詞前就被移除，「1號之1 2樓之5」會變成「1號之12樓之5」，樓層被讀成 12 樓。
+        // 這裡釘住目前的行為；修正斷詞器後應改為 "2樓"
+        Assert.Equal("12樓", comp.Floor);
 
         // 原始地址保留
         Assert.Equal("台北市大安區和平東路二段96巷17弄 1號之1 2樓之5 3室", comp.RawAddress);
@@ -367,8 +362,8 @@ public class PostalAddressTests
 
         // Assert - 即使有室號和樓層附號，仍應能查詢到郵遞區號
         Assert.NotNull(result);
-        Assert.NotEmpty(result.ZipCode);
-        Assert.StartsWith("106", result.ZipCode);  // 大安區郵遞區號 106xxx
+        Assert.NotEmpty(result.ShouldBeFound().ZipCode);
+        Assert.StartsWith("106", result.ShouldBeFound().ZipCode);  // 大安區郵遞區號 106xxx
     }
 
     [Fact]
@@ -450,9 +445,9 @@ public class PostalAddressTests
 
         // Assert
         Assert.NotNull(result);
-        Assert.NotEmpty(result.ZipCode);
+        Assert.NotEmpty(result.ShouldBeFound().ZipCode);
         // 桃園市中壢區的郵遞區號應該是 320xxx
-        Assert.StartsWith("320", result.ZipCode);
+        Assert.StartsWith("320", result.ShouldBeFound().ZipCode);
     }
 
     [Fact]

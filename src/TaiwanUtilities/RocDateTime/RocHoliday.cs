@@ -6,7 +6,7 @@ using System;
 /// 假日適用對象
 /// </summary>
 [Flags]
-public enum HolidayRole
+public enum RocHolidayRole
 {
     /// <summary>無（預設值）</summary>
     None = 0,
@@ -27,13 +27,8 @@ public enum HolidayRole
 /// <summary>
 /// 表示台灣國定假日的資訊
 /// </summary>
-public readonly record struct RocHoliday(bool IsHoliday, HolidayRole Role, string Description)
+public readonly record struct RocHoliday(bool IsHoliday, RocHolidayRole Role, string Description)
 {
-    /// <summary>
-    /// 將 <see cref="RocHoliday"/> 隱含轉換為 <see cref="bool"/>，表示是否為假日
-    /// </summary>
-    public static implicit operator bool(RocHoliday h) => h.IsHoliday;
-
     /// <summary>
     /// 表示非假日
     /// </summary>

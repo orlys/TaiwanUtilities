@@ -24,21 +24,27 @@ dotnet add package TaiwanUtilities
 | .NET Standard | 2.0 |
 | .NET Framework | 4.7.2 |
 
-.NET 10 / 8 無執行期第三方相依；舊框架會帶入相容套件（Polyfill、System.Text.Json 等，net472 另含 Lib.Harmony）以提供相同 API。
+.NET 10 / 8 無執行期第三方相依；舊框架會帶入相容套件（Polyfill、System.Text.Json 等）以提供相同的方法。`IParsable<T>` 等泛型解析介面只有 .NET 7 以上才有，舊框架上只能直接呼叫 `Parse`／`TryParse`。
+
+> **.NET Framework 4.7.2 的額外行為**：套件相依 Lib.Harmony，組件載入時會修補整個行程內的 `System.Web.Script.Serialization.JavaScriptSerializer`，讓它把 `ChineseNumeric`、`RocDateTime`、`PostalAddress` 序列化成字串。其他型別的序列化結果不受影響；.NET 10 / 8 與 .NET Standard 2.0 沒有這項修補。
+
+從 2.x 升級請看 [docs/MIGRATION_3_0.md](docs/MIGRATION_3_0.md)。
 
 ---
 
 ## 🏠 郵遞區號 `ZipCode`
 
-內嵌中華郵政全台投遞規則，資料隨套件更新（每季配合中華郵政更新），版本資訊可由 `PostalRulesEngine.CurrentVersion` 取得。
+內嵌中華郵政全台投遞規則，資料隨套件更新（每季配合中華郵政更新），版本資訊可由 `ZipCode.DataVersion` 取得。
 
 ```csharp
 using TaiwanUtilities;
 
-// 查詢郵遞區號
-ZipCodeResult result = ZipCode.Find("台北市信義區市府路1號");
-// result.ZipCode: "110204"
-// result.ResultType: ZipCodeResultType.ExactMatch
+// 查詢郵遞區號：查到是 ZipCodeFoundResult，查不到是 ZipCodeNotFoundResult
+if (ZipCode.Find("台北市信義區市府路1號") is ZipCodeFoundResult found)
+{
+    // found.ZipCode: "110204"
+    // found.ZipCode3: "110"
+}
 
 // 地址解析
 PostalAddress addr = PostalAddress.Parse("台北市信義區市府路1號5樓之3");
@@ -54,14 +60,11 @@ string? english = ZipCode.ToEnglishAddress("臺北市中正區忠孝東路一段
 // "5F., No. 1, Sec. 1, Zhongxiao E. Rd., Zhongzheng Dist., Taipei City"
 
 // 自動完成建議
-List<PostalAddressSuggestion> suggestions = ZipCode.GetSuggestions("台北市信義區市府", maxResults: 5);
+IReadOnlyList<PostalAddressSuggestion> suggestions = ZipCode.GetSuggestions("台北市信義區市府", maxResults: 5);
 
 // 地址驗證
 PostalValidationResult validation = ZipCode.ValidateAddress("台北市信義區市府路1號");
 // validation.IsValid: true
-
-// 取得投遞規則（含結構化巷弄資訊）
-List<ZipCodeDeliveryRule> rules = ZipCode.GetDeliveryRules("台北市信義區市府路");
 ```
 
 ## 🔢 中文數字 `ChineseNumeric` / `ChineseCurrency`
@@ -101,12 +104,12 @@ RocHoliday holiday = a.Holiday;
 
 // 格式化
 string s1 = a.ToString("D");  // 114年10月24日
-string s2 = a.ToString("g");  // 114/10/24 00:00:00
+string s2 = a.ToString("g");  // 114/10/24（時間為午夜時省略時間）
 
 // 手動新增假日
 RocHolidayDataSet.Add(
     new RocDateTime(114, 12, 25),
-    new RocHoliday(true, HolidayRole.All, "聖誕節"));
+    new RocHoliday(true, RocHolidayRole.All, "聖誕節"));
 ```
 
 #### 假日資料更新
@@ -166,13 +169,13 @@ using TaiwanUtilities;
 bool isNationalId = NationalIdentificationCardNumber.Validate("Y190290172"); // true
 
 // 營利事業統一編號
-bool isBan = BusinessAdministrationNumber.Validate("12345675"); // true
+bool isBan = UnifiedBusinessNumber.Validate("12345675"); // true
 
 // 自然人憑證號碼
 bool isCdc = CitizenDigitalCertificateNumber.Validate("AB12345678901234"); // true
 
 // 電子發票手機條碼
-bool isBarcode = ElectronicInvoiceMobileBarCode.Validate("2134567"); // true
+bool isBarcode = ElectronicInvoiceMobileBarCode.Validate("/2134567"); // true
 
 // 電子發票捐贈碼
 bool isDonateCode = ElectronicInvoiceDonateCode.Validate("2134567"); // true
@@ -188,19 +191,24 @@ bool isDonateCode = ElectronicInvoiceDonateCode.Validate("2134567"); // true
 using TaiwanUtilities;
 
 // 偵測
-bool hit = ChineseProfanity.Censor("幹你娘都是說說的而已"); // true
+bool hit = ChineseProfanity.Contains("幹你娘都是說說的而已"); // true
 
 // 規避變體同樣攔截（簡體、穿插分隔符）
-bool hit2 = ChineseProfanity.Censor("干你娘");    // true（干→幹 正規化）
-bool hit3 = ChineseProfanity.Censor("幹.你.娘"); // true（跳過分隔符）
+bool hit2 = ChineseProfanity.Contains("干你娘");    // true（「干你娘」等規避寫法）
+bool hit3 = ChineseProfanity.Contains("幹.你.娘"); // true（跳過分隔符）
+bool hit4 = ChineseProfanity.Contains("靠你媽的北"); // true（詞中間插入「你媽的」）
 
 // 取代（遮罩涵蓋分隔符，其餘文字保留）
 string? masked = ChineseProfanity.Replace("幹你娘都是說說的而已", '*');
 // "***都是說說的而已"
 
 // 語境理解（不誤判）
-bool safe1 = ChineseProfanity.Censor("今天在操場跑步三圈"); // false
-bool safe2 = ChineseProfanity.Censor("程式寫這樣乾脆別寫了"); // false
+bool safe1 = ChineseProfanity.Contains("今天在操場跑步三圈"); // false
+bool safe2 = ChineseProfanity.Contains("程式寫這樣乾脆別寫了"); // false
+
+// 有歧義的用語：預設（Strict）寧可錯殺；Lenient 要有證據才遮
+bool strict = ChineseProfanity.Contains("母狗趴下"); // true
+bool lenient = ChineseProfanity.Contains("母狗趴下", ChineseProfanityMode.Lenient); // false
 ```
 
 ---

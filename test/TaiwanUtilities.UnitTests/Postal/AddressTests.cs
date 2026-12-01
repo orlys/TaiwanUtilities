@@ -2,7 +2,6 @@
 
 namespace TaiwanUtilities.UnitTests;
 
-
 public class AddressTests
 {
     [Fact]
@@ -228,48 +227,5 @@ public class RuleTests
         var rule3 = new DeliveryRuleMatcher("臺北市,中正區,三元街,雙  48號以下");
         Assert.Contains("雙", rule3.RuleTokens);
         Assert.Contains("以下", rule3.RuleTokens);
-    }
-
-    [Fact]
-    public void TestRuleMatch_All()
-    {
-        var rule = new DeliveryRuleMatcher("臺北市,中正區,八德路１段,全");
-        Assert.True(rule.Match(new AddressTokenizer("臺北市中正區八德路１段1號")));
-        Assert.True(rule.Match(new AddressTokenizer("臺北市中正區八德路１段9號")));
-        Assert.False(rule.Match(new AddressTokenizer("臺北市中正區八德路２段1號")));
-    }
-
-    [Fact]
-    public void TestRuleMatch_OddEven()
-    {
-        var addr5 = new AddressTokenizer("臺北市大安區市府路5號");
-
-        Assert.True(new DeliveryRuleMatcher("臺北市大安區市府路全").Match(addr5));
-        Assert.True(new DeliveryRuleMatcher("臺北市大安區市府路單全").Match(addr5));
-        Assert.False(new DeliveryRuleMatcher("臺北市大安區市府路雙全").Match(addr5));
-    }
-
-    [Fact]
-    public void TestRuleMatch_AboveBelow()
-    {
-        var addr5 = new AddressTokenizer("臺北市大安區市府路5號");
-
-        Assert.False(new DeliveryRuleMatcher("臺北市大安區市府路6號以上").Match(addr5));
-        Assert.True(new DeliveryRuleMatcher("臺北市大安區市府路6號以下").Match(addr5));
-        Assert.True(new DeliveryRuleMatcher("臺北市大安區市府路5號以上").Match(addr5));
-        Assert.True(new DeliveryRuleMatcher("臺北市大安區市府路5號以下").Match(addr5));
-        Assert.True(new DeliveryRuleMatcher("臺北市大安區市府路4號以上").Match(addr5));
-        Assert.False(new DeliveryRuleMatcher("臺北市大安區市府路4號以下").Match(addr5));
-    }
-
-    [Fact]
-    public void TestRuleMatch_Range()
-    {
-        var addr5 = new AddressTokenizer("臺北市大安區市府路5號");
-
-        Assert.False(new DeliveryRuleMatcher("臺北市大安區市府路1號至4號").Match(addr5));
-        Assert.True(new DeliveryRuleMatcher("臺北市大安區市府路1號至5號").Match(addr5));
-        Assert.True(new DeliveryRuleMatcher("臺北市大安區市府路5號至9號").Match(addr5));
-        Assert.False(new DeliveryRuleMatcher("臺北市大安區市府路6號至9號").Match(addr5));
     }
 }

@@ -24,6 +24,25 @@ partial struct ChineseNumeric
 
     private static bool ParseCore(ReadOnlySpan<char> str, out ChineseNumeric result, bool throwError)
     {
+        try
+        {
+            return ParseCoreUnchecked(str, out result, throwError);
+        }
+        catch (OverflowException exception)
+        {
+            // 數值超出 decimal 可表示的範圍（如「八穰」）
+            result = Zero;
+            if (throwError)
+            {
+                throw new FormatException("The number is too large to be represented.", exception);
+            }
+
+            return false;
+        }
+    }
+
+    private static bool ParseCoreUnchecked(ReadOnlySpan<char> str, out ChineseNumeric result, bool throwError)
+    {
         result = Zero;
 
         if (Token.Tokenize(str, throwError) is not { } tokens)
@@ -305,7 +324,26 @@ partial struct ChineseNumeric
             // 千百十
             if (token.IsTinyMultipler)
             {
-                var log10 = (int)Log10((int)token.Character.Value) - 1;
+                if ((token.Previous is { IsTinyMultipler: true } adjacent) &&
+                    (adjacent.Character.Value <= token.Character.Value))
+                {
+                    // 同級或更大的位數單位相連（一千千、十十）不是合法的數字；遞減的連寫（千百十）仍然接受
+                    if (throwError)
+                    {
+                        throw InvalidToken.InvalidUnitPosition(token, token.Index);
+                    }
+
+                    return false;
+                }
+
+                // 十、百、千在一個四位數區段裡的位置（0、1、2）。
+                // 原本用 decimal 的級數展開算 log10，每個單位字都要花數微秒，是解析的主要耗時來源
+                var log10 = token.Character.Value switch
+                {
+                    10m => 0,
+                    100m => 1,
+                    _ => 2,
+                };
                 if (previousUnit < log10)
                 {
                     if (throwError)
@@ -352,6 +390,24 @@ partial struct ChineseNumeric
 
             if (token.IsLargeMultiplier)
             {
+                if (lastLargeMultiplierCharacter is { } previousLarge)
+                {
+                    // 後面的大數單位必須比前面的小；相連的複合單位（萬億、萬萬）不支援，
+                    // 與其算出錯誤的值不如明確拒絕
+                    var isAdjacent = token.Previous is { IsLargeMultiplier: true };
+                    var isNotDescending = token.Character.Value >= previousLarge.Value;
+                    if (isAdjacent || isNotDescending)
+                    {
+                        // 一萬萬、萬億、一萬一萬、一億一萬一億
+                        if (throwError)
+                        {
+                            throw InvalidToken.InvalidUnitPosition(token, token.Index);
+                        }
+
+                        return false;
+                    }
+                }
+
                 lastLargeMultiplierCharacter = token.Character;
                 lastLargeMultiplierToken = token;
                 if (!previousIsZero && digitStack.TryPop(out var digit))
@@ -375,20 +431,27 @@ partial struct ChineseNumeric
                 lastTinyMultiplerCharacter = default(Character);
                 continue;
             }
+
+            // 整數部分只能有數字與單位；其餘（如夾在中間的「負」「點」）不可靜默略過
+            if (throwError)
+            {
+                throw InvalidToken.UnknownCharacter(token.Value, token.Index);
+            }
+
+            return false;
         }
 
         if (digitStack.TryPop(out var digit2))
         {
             if (lastTinyMultiplerCharacter is Character ltm)
             {
-                var prev = ltm.Previous;
-                if (prev.IsUnknown)
+                if (ltm.Previous is { IsUnknown: false } previousMultiplier)
                 {
-                    sumRoot += digit2;
+                    sumRoot += digit2 * previousMultiplier;
                 }
                 else
                 {
-                    sumRoot += digit2 * prev;
+                    sumRoot += digit2;
                 }
 
             }
@@ -401,7 +464,13 @@ partial struct ChineseNumeric
                         if (lastLargeMultiplierToken.Next is { IsZero: true })
                         {
                             // 1000000000
-                            sumRoot += digit2 * lhm.Previous;
+                            if (lhm.Previous is not { } previousLargeMultiplier)
+                            {
+                                // 最小的大數單位沒有前一級；單位表正確時不會發生
+                                throw new InvalidOperationException("Large multiplier has no previous unit.");
+                            }
+
+                            sumRoot += digit2 * previousLargeMultiplier;
                         }
                         else
                         {
@@ -409,7 +478,7 @@ partial struct ChineseNumeric
                             sumRoot += digit2 * (lhm / Character.Ten);
                         }
                     }
-                    else if (lastLargeMultiplierToken.Next is { IsZero: true } nextToken)
+                    else if (lastLargeMultiplierToken?.Next is { IsZero: true } nextToken)
                     {
                         // 找到下個 large multiplier token
                         FindNext:
@@ -456,111 +525,100 @@ partial struct ChineseNumeric
         // assign
         result = sumRoot;
         return true;
-
-
-
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        static decimal Log10(decimal value)
-        {
-            // LICENSE: MIT
-            // SEE: https://github.com/raminrahimzada/CSharp-Helper-Classes/issues/10
-            // SOURCE: https://github.com/raminrahimzada/CSharp-Helper-Classes/blob/master/Math/DecimalMath/DecimalMath.cs
-
-
-            const decimal E_INV = 0.3678794411714423215955237701614608674458111310317678m;
-            const decimal LOG10_INV = 0.434294481903251827651128918916605082294397005803666566114m;
-            const decimal E = 2.7182818284590452353602874713526624977572470936999595749m;
-
-            Guard.ThrowIfLessThanOrEqual(value, decimal.Zero);
-
-            var count = 0;
-            while (value >= decimal.One)
-            {
-                value *= E_INV;
-                count++;
-            }
-            while (value <= E_INV)
-            {
-                value *= E;
-                count--;
-            }
-
-            if (--value is decimal.Zero)
-            {
-                return count;
-            }
-
-            var result = decimal.Zero;
-            var iteration = 0;
-            var y = decimal.One;
-            var cacheResult = result - decimal.One;
-            while (cacheResult != result &&
-                iteration < 100)
-            {
-                iteration++;
-                cacheResult = result;
-                y *= -value;
-                result += y / iteration;
-            }
-
-            return (count - result) * LOG10_INV;
-        }
     }
 
     /// <summary>
-    /// 
+    /// 解析中文數字字串
     /// </summary>
-    /// <param name="str"></param>
-    /// <returns></returns>
-    /// <exception cref="ArgumentNullException" />
-    /// <exception cref="ArgumentOutOfRangeException" />
-    /// <exception cref="FormatException" />
+    /// <param name="str">中文數字字串，如 <c>壹佰貳拾參</c>、<c>一百二十三</c></param>
+    /// <returns>解析出的數值</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="str"/> 為 <see langword="null"/></exception>
+    /// <exception cref="FormatException"><paramref name="str"/> 為空白或不是合法的中文數字</exception>
     public static ChineseNumeric Parse(string str)
     {
         return Parse(str, null);
     }
 
     /// <summary>
-    /// 
+    /// 解析中文數字字串
     /// </summary>
-    /// <param name="str"></param>
-    /// <param name="formatProvider"></param>
-    /// <returns></returns>
-    /// <exception cref="ArgumentNullException" />
-    /// <exception cref="ArgumentOutOfRangeException" />
-    /// <exception cref="FormatException" />
-    public static ChineseNumeric Parse(string str, IFormatProvider formatProvider)
+    /// <param name="str">中文數字字串，如 <c>壹佰貳拾參</c>、<c>一百二十三</c></param>
+    /// <param name="formatProvider">未使用，不影響解析結果</param>
+    /// <returns>解析出的數值</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="str"/> 為 <see langword="null"/></exception>
+    /// <exception cref="FormatException"><paramref name="str"/> 為空白或不是合法的中文數字</exception>
+    public static ChineseNumeric Parse(string str, IFormatProvider? formatProvider)
     {
+        Guard.ThrowIfNull(str);
         _ = ParseCore(str.AsSpan(), out var result, true);
         return result;
     }
 
 
 
-    public static bool TryParse(string str, out ChineseNumeric value)
+    /// <summary>
+    /// 嘗試解析中文數字字串
+    /// </summary>
+    /// <param name="str">中文數字字串</param>
+    /// <param name="value">解析出的數值；失敗時為預設值</param>
+    /// <returns>解析成功時為 <see langword="true"/></returns>
+    public static bool TryParse([NotNullWhen(true)] string? str, out ChineseNumeric value)
     {
         return TryParse(str, null, out value);
     }
-    public static bool TryParse(string str, IFormatProvider formatProvider, out ChineseNumeric value)
+    /// <summary>
+    /// 嘗試解析中文數字字串
+    /// </summary>
+    /// <param name="str">中文數字字串</param>
+    /// <param name="formatProvider">未使用，不影響解析結果</param>
+    /// <param name="value">解析出的數值；失敗時為預設值</param>
+    /// <returns>解析成功時為 <see langword="true"/></returns>
+    public static bool TryParse([NotNullWhen(true)] string? str, IFormatProvider? formatProvider, out ChineseNumeric value)
     {
         return ParseCore(str.AsSpan(), out value, false);
     }
 
+    /// <summary>
+    /// 解析中文數字字串
+    /// </summary>
+    /// <param name="str">中文數字字串</param>
+    /// <returns>解析出的數值</returns>
+    /// <exception cref="FormatException"><paramref name="str"/> 為空白或不是合法的中文數字</exception>
     public static ChineseNumeric Parse(ReadOnlySpan<char> str)
     {
         return Parse(str, null);
     }
-    public static ChineseNumeric Parse(ReadOnlySpan<char> str, IFormatProvider formatProvider)
+    /// <summary>
+    /// 解析中文數字字串
+    /// </summary>
+    /// <param name="str">中文數字字串</param>
+    /// <param name="formatProvider">未使用，不影響解析結果</param>
+    /// <returns>解析出的數值</returns>
+    /// <exception cref="FormatException"><paramref name="str"/> 為空白或不是合法的中文數字</exception>
+    public static ChineseNumeric Parse(ReadOnlySpan<char> str, IFormatProvider? formatProvider)
     {
         _ = ParseCore(str, out var result, true);
         return result;
     }
 
+    /// <summary>
+    /// 嘗試解析中文數字字串
+    /// </summary>
+    /// <param name="str">中文數字字串</param>
+    /// <param name="value">解析出的數值；失敗時為預設值</param>
+    /// <returns>解析成功時為 <see langword="true"/></returns>
     public static bool TryParse(ReadOnlySpan<char> str, out ChineseNumeric value)
     {
         return TryParse(str, null, out value);
     }
-    public static bool TryParse(ReadOnlySpan<char> str, IFormatProvider formatProvider, out ChineseNumeric value)
+    /// <summary>
+    /// 嘗試解析中文數字字串
+    /// </summary>
+    /// <param name="str">中文數字字串</param>
+    /// <param name="formatProvider">未使用，不影響解析結果</param>
+    /// <param name="value">解析出的數值；失敗時為預設值</param>
+    /// <returns>解析成功時為 <see langword="true"/></returns>
+    public static bool TryParse(ReadOnlySpan<char> str, IFormatProvider? formatProvider, out ChineseNumeric value)
     {
         return ParseCore(str, out value, false);
     }

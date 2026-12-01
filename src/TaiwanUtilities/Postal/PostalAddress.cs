@@ -48,7 +48,29 @@ public partial class PostalAddress
     /// <see cref="Locality"/> 為顯示用的拆解結果，而查詢仍以此完整鍵為準。
     /// 未匹配到資料庫路名時為 null。
     /// </summary>
-    internal string? RoadKey { get; set; }
+    internal string? RoadKey
+    {
+        get
+        {
+            // 解析之後只要縣市、行政區、路名、段或地名任何一欄被改過，這個鍵就不再對應目前的地址
+            var isCurrent = _roadKeySource == (City, District, Road, Section, Locality);
+            return isCurrent ? _roadKey : null;
+        }
+
+        set
+        {
+            _roadKey = value;
+        }
+    }
+
+    private string? _roadKey;
+    private (string? City, string? District, string? Road, string? Section, string? Locality) _roadKeySource;
+
+    // 解析完成時呼叫：記下路名鍵對應的欄位值，供之後判斷它是否仍然有效
+    internal void SealRoadKey()
+    {
+        _roadKeySource = (City, District, Road, Section, Locality);
+    }
 
     /// <summary>
     /// 段
@@ -56,14 +78,51 @@ public partial class PostalAddress
     public string? Section { get; set; }
 
     /// <summary>
-    /// 巷
+    /// 巷，含單位字（如 <c>96巷</c>），也可能是具名巷（如 <c>中一巷</c>）
     /// </summary>
+    /// <seealso cref="LaneNumber"/>
     public string? Lane { get; set; }
 
     /// <summary>
-    /// 弄
+    /// 巷的號碼
     /// </summary>
+    /// <remarks>
+    /// 由 <see cref="Lane"/> 開頭的數字得出；沒有巷或是具名巷時為 <see langword="null"/>
+    /// </remarks>
+    public int? LaneNumber
+    {
+        get
+        {
+            return ParseLeadingNumber(Lane);
+        }
+    }
+
+    /// <summary>
+    /// 弄，含單位字（如 <c>17弄</c>），也可能是具名弄
+    /// </summary>
+    /// <seealso cref="AlleyNumber"/>
     public string? Alley { get; set; }
+
+    /// <summary>
+    /// 弄的號碼
+    /// </summary>
+    /// <remarks>
+    /// 由 <see cref="Alley"/> 開頭的數字得出；沒有弄或是具名弄時為 <see langword="null"/>
+    /// </remarks>
+    public int? AlleyNumber
+    {
+        get
+        {
+            return ParseLeadingNumber(Alley);
+        }
+    }
+
+    // 「96巷」→ 96；沒有開頭數字（空值或具名巷弄）時為 null
+    private static int? ParseLeadingNumber(string? field)
+    {
+        var number = PostalRulesEngine.ParseNumericPrefix(field);
+        return number > 0 ? number : null;
+    }
 
     /// <summary>
     /// 衖（弄的下級，如：48衖）
@@ -78,7 +137,7 @@ public partial class PostalAddress
     /// <summary>
     /// 附號（支援多層如：150之1之1之1 → [1, 1, 1]）
     /// </summary>
-    public List<int>? SubNumbers { get; set; }
+    public IReadOnlyList<int>? SubNumbers { get; set; }
 
     /// <summary>
     /// 是否為臨時門牌（如：臨11號）
@@ -176,30 +235,24 @@ public partial class PostalAddress
     /// <summary>
     /// 驗證組件有效性
     /// </summary>
-    /// <param name="address">PostalAddress 物件</param>
     /// <returns>驗證結果</returns>
     /// <example>
     /// <code>
     /// var comp = PostalAddress.Parse("臺北市信義區市府路1號");
-    /// var validation = PostalAddress.Validate(comp);
+    /// var validation = comp.ValidateComponents();
     /// Console.WriteLine(validation.IsValidCity);      // true
     /// Console.WriteLine(validation.IsValidDistrict);  // true
     /// </code>
     /// </example>
-    public static PostalAddressValidation Validate(PostalAddress address)
+    public PostalAddressValidation ValidateComponents()
     {
+        var address = this;
         var validation = new PostalAddressValidation();
-
-        if (address == null)
-        {
-            validation.Messages.Add("地址物件為空");
-            return validation;
-        }
 
         // 如果沒有縣市或行政區，無法驗證
         if (string.IsNullOrEmpty(address.City) && string.IsNullOrEmpty(address.District))
         {
-            validation.Messages.Add("地址缺少縣市或行政區資訊");
+            validation.MessageList.Add("地址缺少縣市或行政區資訊");
             return validation;
         }
 
@@ -211,7 +264,7 @@ public partial class PostalAddress
                 validation.IsValidCity = PostalRulesEngine.CityExists(address.City!);
                 if (!validation.IsValidCity)
                 {
-                    validation.Messages.Add($"縣市「{address.City}」不存在");
+                    validation.MessageList.Add($"縣市「{address.City}」不存在");
                 }
             }
 
@@ -221,7 +274,7 @@ public partial class PostalAddress
                 validation.IsValidDistrict = PostalRulesEngine.DistrictExists(address.City!, address.District!);
                 if (!validation.IsValidDistrict)
                 {
-                    validation.Messages.Add($"行政區「{address.District}」在「{address.City}」中不存在");
+                    validation.MessageList.Add($"行政區「{address.District}」在「{address.City}」中不存在");
                 }
             }
 
@@ -232,7 +285,7 @@ public partial class PostalAddress
                     address.City!, address.District!, address.Road!, address.Section);
                 if (!validation.IsValidRoad)
                 {
-                    validation.Messages.Add($"路街「{address.Road}」在「{address.City}{address.District}」中不存在");
+                    validation.MessageList.Add($"路街「{address.Road}」在「{address.City}{address.District}」中不存在");
                 }
                 else if (address.Number.HasValue)
                 {
@@ -250,11 +303,11 @@ public partial class PostalAddress
                             !structuredValidation.IsValidLane ||
                             !structuredValidation.IsValidAlley)
                         {
-                            validation.Messages.AddRange(structuredValidation.Messages);
+                            validation.MessageList.AddRange(structuredValidation.Messages);
                         }
                         else
                         {
-                            validation.Messages.Add($"門牌號碼驗證通過（郵遞區號：{structuredValidation.MatchedRule?.ZipCode}）");
+                            validation.MessageList.Add($"門牌號碼驗證通過（郵遞區號：{structuredValidation.MatchedRule?.ZipCode}）");
                         }
                     }
                 }
@@ -263,22 +316,22 @@ public partial class PostalAddress
             // ✨ 驗證地區名稱（部落、眷村、聚落等）
             if (!string.IsNullOrEmpty(address.Locality))
             {
-                var locationResult = ZipCode.Find(address.City! + address.District! + address.Locality!).ZipCode;
-                validation.IsValidLocality = !string.IsNullOrEmpty(locationResult);
+                var locationResult = ZipCode.Find(address.City! + address.District! + address.Locality!);
+                validation.IsValidLocality = locationResult is ZipCodeFoundResult;
 
                 if (validation.IsValidLocality)
                 {
-                    validation.Messages.Add($"「{address.Locality}」在資料庫中存在（可能是眷村、老聚落等歷史地名）");
+                    validation.MessageList.Add($"「{address.Locality}」在資料庫中存在（可能是眷村、老聚落等歷史地名）");
                 }
                 else
                 {
-                    validation.Messages.Add($"「{address.Locality}」在資料庫中不存在");
+                    validation.MessageList.Add($"「{address.Locality}」在資料庫中不存在");
                 }
             }
         }
         catch (Exception ex)
         {
-            validation.Messages.Add($"驗證時發生錯誤：{ex.Message}");
+            validation.MessageList.Add($"驗證時發生錯誤：{ex.Message}");
         }
 
         return validation;
@@ -305,8 +358,18 @@ public partial class PostalAddress
 
         try
         {
-            // 查詢匹配的 postal_rules
-            var rules = PostalLookup.QueryPostalRules(address.City!, address.District!, address.Road!);
+            // 與 ZipCode.Find 相同的路名鍵：優先用資料庫的完整原生鍵，否則是「路名＋段」
+            var road = address.Road!;
+            if (address.Section is { Length: > 0 } section)
+            {
+                road = road + PostalRulesEngine.ToChineseSection(section);
+            }
+
+            var rules = PostalLookup.QueryPostalRules(address.City!, address.District!, address.RoadKey ?? road);
+            if (rules.Count is 0)
+            {
+                rules = PostalLookup.QueryPostalRules(address.City!, address.District!, road);
+            }
 
             if (rules == null || rules.Count == 0)
             {
@@ -314,19 +377,9 @@ public partial class PostalAddress
                 return null;
             }
 
-            // 解析巷號（從 Lane 字串解析出數字）
-            int? laneNumber = null;
-            if (!string.IsNullOrEmpty(address.Lane) && int.TryParse(address.Lane, out var ln))
-            {
-                laneNumber = ln;
-            }
-
-            // 解析弄號（從 Alley 字串解析出數字）
-            int? alleyNumber = null;
-            if (!string.IsNullOrEmpty(address.Alley) && int.TryParse(address.Alley, out var an))
-            {
-                alleyNumber = an;
-            }
+            // Lane／Alley 帶單位字（96巷），不能直接 int.Parse
+            var laneNumber = address.LaneNumber;
+            var alleyNumber = address.AlleyNumber;
 
             // 解析附號（取第一個附號）
             int? subNumber = null;
@@ -340,18 +393,20 @@ public partial class PostalAddress
             {
                 bool matched = true;
 
-                // 驗證巷號範圍
-                if (laneNumber.HasValue)
+                // 巷號的判準與 ZipCode.Find 使用的 PostalRuleSet 相同：
+                // 規則有巷就必須在範圍內，規則沒有巷就只收沒有巷的地址
+                if (rule.LaneStart.HasValue)
                 {
-                    if (!rule.IsLaneInRange(laneNumber.Value))
+                    if (!laneNumber.HasValue || !rule.IsLaneInRange(laneNumber.Value))
                     {
+                        // 規則要求巷號，但地址沒有或不在範圍內
                         matched = false;
                         continue;
                     }
                 }
-                else if (rule.LaneStart.HasValue)
+                else if (laneNumber.HasValue)
                 {
-                    // 規則要求巷號，但地址沒有
+                    // 地址有巷，但這條規則只涵蓋不在巷內的門牌
                     matched = false;
                     continue;
                 }
@@ -400,12 +455,12 @@ public partial class PostalAddress
 
             if (laneNumber.HasValue && !validation.IsValidLane)
             {
-                validation.Messages.Add($"巷號「{laneNumber}」不在投遞範圍內");
+                validation.MessageList.Add($"巷號「{laneNumber}」不在投遞範圍內");
             }
 
             if (alleyNumber.HasValue && !validation.IsValidAlley)
             {
-                validation.Messages.Add($"弄號「{alleyNumber}」不在投遞範圍內");
+                validation.MessageList.Add($"弄號「{alleyNumber}」不在投遞範圍內");
             }
 
             if (!validation.IsValidNumber && address.Number.HasValue)
@@ -413,7 +468,7 @@ public partial class PostalAddress
                 var numberStr = subNumber.HasValue
                     ? $"{address.Number}之{subNumber}"
                     : address.Number.ToString();
-                validation.Messages.Add($"門牌號碼「{numberStr}號」不在投遞範圍內");
+                validation.MessageList.Add($"門牌號碼「{numberStr}號」不在投遞範圍內");
             }
 
             return validation;
@@ -435,47 +490,56 @@ public record PostalAddressValidation
     /// <summary>
     /// 縣市是否有效
     /// </summary>
-    public bool IsValidCity { get; set; }
+    public bool IsValidCity { get; internal set; }
 
     /// <summary>
     /// 行政區是否有效
     /// </summary>
-    public bool IsValidDistrict { get; set; }
+    public bool IsValidDistrict { get; internal set; }
 
     /// <summary>
     /// 路街是否有效
     /// </summary>
-    public bool IsValidRoad { get; set; }
+    public bool IsValidRoad { get; internal set; }
 
     /// <summary>
     /// 地區名稱是否在資料庫中存在
     /// </summary>
-    public bool IsValidLocality { get; set; }
+    public bool IsValidLocality { get; internal set; }
 
     /// <summary>
     /// 巷號是否有效（使用結構化驗證）
     /// </summary>
-    public bool IsValidLane { get; set; } = true;
+    public bool IsValidLane { get; internal set; } = true;
 
     /// <summary>
     /// 弄號是否有效（使用結構化驗證）
     /// </summary>
-    public bool IsValidAlley { get; set; } = true;
+    public bool IsValidAlley { get; internal set; } = true;
 
     /// <summary>
     /// 門牌號碼是否有效（使用結構化驗證）
     /// </summary>
-    public bool IsValidNumber { get; set; } = true;
+    public bool IsValidNumber { get; internal set; } = true;
 
     /// <summary>
     /// 匹配的投遞規則（如果有）
     /// </summary>
-    public PostalRule? MatchedRule { get; set; }
+    internal PostalRule? MatchedRule { get; set; }
 
     /// <summary>
     /// 驗證訊息
     /// </summary>
-    public List<string> Messages { get; set; } = new();
+    public IReadOnlyList<string> Messages
+    {
+        get
+        {
+            return MessageList;
+        }
+    }
+
+    // 驗證過程中累積訊息用；對外只暴露唯讀的 Messages
+    internal List<string> MessageList { get; } = [];
 
     /// <summary>
     /// 是否全部有效
