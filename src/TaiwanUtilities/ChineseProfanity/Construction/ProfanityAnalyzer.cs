@@ -368,8 +368,9 @@ internal static class ProfanityAnalyzer
     // 同位語：「你這隻母狗」「妳媽這隻母狗」「你們這些母豬」——當面對著人說，整個名詞組指的是那個人。
     // 「我那隻母貓」「他那隻母狗」是我養的、他養的，所以第一、三人稱只認不會用來數動物的「個、種、群、些」
     private static readonly Regex s_appositive = new(
-        "([你妳](們|媽|娘|爸|老婆|老公|女友|男友)?[這那](個|隻|條|頭|種|群|些)?|" + PERSON + "[這那](個|種|群|些))" + MODIFIERS,
-        OPTIONS);
+        pattern: "([你妳](們|媽|娘|爸|老婆|老公|女友|男友)?[這那](個|隻|條|頭|種|群|些)?|" +
+            PERSON + "[這那](個|種|群|些))" + MODIFIERS,
+        options: OPTIONS);
 
     // 判斷句與比擬：「她就是母貓」「他前女友就是條母狗」「那女的根本母貓」——主語是人，動物名稱是述語。
     // 主語和述語之間不能有「的」或買、養這類動詞（我買的是母貓、我養的是母貓）
@@ -387,10 +388,14 @@ internal static class ProfanityAnalyzer
 
     // 稱呼動詞：「罵她母狗」「被叫母狗」「叫她母豬」——被這樣叫的是人
     private static readonly Regex s_namingBefore = new(
-        "(罵[^，,]{0,4}|被叫|被罵|[叫喊稱][你妳他她我]們?為?)(是)?$", OPTIONS);
+        pattern: "(罵[^，,那這隻頭條]{0,4}|被叫|被罵|[叫喊稱][你妳他她我]們?為?)(是)?$",
+        options: OPTIONS);
 
-    // 動物名稱＋樣貌或人的評價：「公狗相」「母狗樣」「母豬沒資格挑」「公狗改不了偷吃」
-    private static readonly Regex s_traitAfter = new("^(相|樣|嘴臉|腰|沒資格|不配|改不了|就該|就是愛)", OPTIONS);
+    // 動物名稱＋樣貌或人的評價：「公狗相」「母狗樣」「母豬沒資格挑」「公狗改不了偷吃」。
+    // 「相」「樣」後面要是句尾、標點或「的」，否則是「相互」「樣本」這種一般詞
+    private static readonly Regex s_traitAfter = new(
+        pattern: "^((相|樣)($|[，,。！!？?、 的啊])|嘴臉|沒資格|不配|改不了|就該|就是愛)",
+        options: OPTIONS);
 
     // 扮演：「當母貓」「調教成母狗」「被當成母貓」——動物不會「當」動物，說的是人
     private static readonly Regex s_roleBefore = new("(當|當成|變成|教成)([你妳他她我]們?的|主人的|別人的)?一?(隻|條|頭)?(小)?$", OPTIONS);
@@ -402,7 +407,7 @@ internal static class ProfanityAnalyzer
 
     // 呼語：把動物名稱當稱呼，後面接命令或斥責——「母貓，爬過來」「母狗閉嘴」「母貓還敢頂嘴」
     private static readonly Regex s_vocativeAfter = new(
-        "^[，,、！! ]?(閉嘴|滾|去死|跪下|爬過來|叫主人|還敢|少來|給我|不要在那邊|就是欠|就是母|就是公)", OPTIONS);
+        "^[，,、！! ]?(閉嘴|滾|去死|跪下|爬過來|叫主人|還敢|少來|給我[滾跪閉爬過趴]|不要在那邊|就是欠|就是母|就是公)", OPTIONS);
 
     // 量詞或飼主，中間可以夾一個形容詞：「一隻母貓」「我家母貓」「養的母狗」「這隻胖胖的母狗」——被數、被養的是動物
     private static readonly Regex s_countedOrOwned = new(
@@ -464,20 +469,19 @@ internal static class ProfanityAnalyzer
         var hasAnimalCue = ContainsAny(contextBefore, contextAfter, s_animalCues);
 
         if (s_pejorativeBefore.IsMatch(before) || s_vocativeAfter.IsMatch(after) ||
-            s_roleBefore.IsMatch(before) || s_pejorativeAdjective.IsMatch(before) ||
-            s_evaluativeBefore.IsMatch(before) || s_namingBefore.IsMatch(before) || s_traitAfter.IsMatch(after))
+            s_roleBefore.IsMatch(before) || s_pejorativeAdjective.IsMatch(before))
         {
             return false;
         }
 
-        if (s_deadBefore.IsMatch(before) && !after.StartsWith("的", StringComparison.Ordinal) && !hasAnimalCue)
-        {
-            return false;
-        }
-
-        // 對著人說話時，動物名稱自己成一個子句：「妳算什麼東西，母狗」
-        var isOwnClause = (before.Length == 0) && ConstructionPattern.IsBoundary(text, end);
-        if (isOwnClause && !hasAnimalCue && (contextBefore.IndexOfAny('你', '妳') >= 0))
+        // 評語、稱呼、樣貌這幾種證據比較弱，句子裡有動物的證據時不採用（「標準公狗品種介紹」「別罵那隻母狗」）
+        var hasAnimalEvidence = hasAnimalCue || s_countedOrOwned.IsMatch(before) ||
+            s_locatedOrPossessed.IsMatch(before) || s_coordinatedBefore.IsMatch(before) ||
+            s_coordinatedAfter.IsMatch(after);
+        var isJudgedAsPerson = s_evaluativeBefore.IsMatch(before) || s_namingBefore.IsMatch(before) ||
+            s_traitAfter.IsMatch(after) ||
+            (s_deadBefore.IsMatch(before) && !after.StartsWith("的", StringComparison.Ordinal));
+        if (!hasAnimalEvidence && isJudgedAsPerson)
         {
             return false;
         }
@@ -495,8 +499,7 @@ internal static class ProfanityAnalyzer
             return hasAnimalCue;
         }
 
-        if (hasAnimalCue || s_countedOrOwned.IsMatch(before) || s_locatedOrPossessed.IsMatch(before) ||
-            s_coordinatedBefore.IsMatch(before) || s_coordinatedAfter.IsMatch(after))
+        if (hasAnimalEvidence)
         {
             return true;
         }
@@ -509,18 +512,34 @@ internal static class ProfanityAnalyzer
         return (text[head + 1] == '貓') || !IsWholeUtterance(text, index, length);
     }
 
-    private static readonly char[] s_sentenceEnds = ['。', '！', '？', '!', '?', '\n'];
+    private static readonly char[] s_sentenceEnds = ['。', '！', '？', '!', '?', '.', '\n', '\r'];
 
     // 整段文字除了這個詞只剩標點與語助詞：「母狗！」「母狗，母狗」「公狗啦」
     private static bool IsWholeUtterance(ReadOnlySpan<char> text, int index, int length)
     {
-        var rest = text.ToString().Replace(text.Slice(index, length).ToString(), string.Empty);
-        for (var i = 0; i < rest.Length; i++)
+        // 這種訊息都很短；設上限也避免長文裡每個候選都掃一次全文
+        const int LONGEST = 32;
+        if (text.Length > LONGEST)
         {
-            if (!ConstructionPattern.IsBoundary(rest.AsSpan(), i) && ("啊喔啦吧耶欸".IndexOf(rest[i]) < 0))
+            return false;
+        }
+
+        var word = text.Slice(index, length);
+        var i = default(int);
+        while (i < text.Length)
+        {
+            if (text.Slice(i).StartsWith(word))
+            {
+                i += length;
+                continue;
+            }
+
+            if (!ConstructionPattern.IsBoundary(text, i) && ("啊喔啦吧耶欸".IndexOf(text[i]) < 0))
             {
                 return false;
             }
+
+            i++;
         }
 
         return true;
