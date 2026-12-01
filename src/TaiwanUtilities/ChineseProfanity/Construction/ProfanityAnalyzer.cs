@@ -377,8 +377,8 @@ internal static class ProfanityAnalyzer
     private static readonly Regex s_predicate = new(
         PERSON + "(真的|[^的買養領帶撿抱]){0,6}?(是|像|當|成|叫|罵|根本|不過|跟|如同)(一|個|隻|條|頭)*" + MODIFIERS, OPTIONS);
 
-    // 緊接在前的貶抑或性意味修飾語：「臭母貓」「騷母狗」。「乖」「死」也會用在動物身上，不算
-    private static readonly Regex s_pejorativeBefore = new("(臭|賤|騷|淫|浪)$", OPTIONS);
+    // 緊接在前的貶抑或性意味修飾語：「臭母貓」「騷母狗」。「乖」「死」也會用在動物身上，不算；「流浪」的浪也不算
+    private static readonly Regex s_pejorativeBefore = new("(臭|賤|騷|淫|(?<!流)浪)$", OPTIONS);
 
     // 「死母狗」是罵人；「那隻死母貓」「死母豬的處理方式」講的是動物
     private static readonly Regex s_deadBefore = new("(?<![隻頭條群窩])死$", OPTIONS);

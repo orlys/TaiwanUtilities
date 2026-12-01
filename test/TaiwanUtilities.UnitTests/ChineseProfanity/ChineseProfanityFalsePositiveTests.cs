@@ -103,6 +103,8 @@ public sealed class ChineseProfanityFalsePositiveTests
     [InlineData("這份工作我不幹了")]
     [InlineData("賤軀尚健，有勞掛念")]
     [InlineData("曹操這個人")]
+    [InlineData("市府公布補助，流浪公狗結紮免費")]
+    [InlineData("最近流浪母狗變多了")]
     [InlineData("熱身操這樣做")]
     [InlineData("健身操這套動作很簡單")]
     [InlineData("兩隻公狗相互追逐")]
