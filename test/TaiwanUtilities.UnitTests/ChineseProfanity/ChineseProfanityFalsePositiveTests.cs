@@ -97,7 +97,6 @@ public sealed class ChineseProfanityFalsePositiveTests
     [InlineData("母狗生了五隻小狗")]
     [InlineData("獸醫說母狗要結紮")]
     [InlineData("牧場的母豬懷孕了")]
-    [InlineData("這句是在自婊")]
     [InlineData("我去你媽媽家吃飯")]
     [InlineData("我操作電腦")]
     [InlineData("幫他爸的忙")]
@@ -243,6 +242,10 @@ public sealed class ChineseProfanityFalsePositiveTests
     [InlineData("哭腰喔", "**喔")]
     [InlineData("媽了個B", "****")]
     [InlineData("那個綠茶婊", "那個綠茶*")]
+    // 「婊」當動詞（挖苦、陰人）不是罵對方，但仍是粗話
+    [InlineData("被婊了", "被*了")]
+    [InlineData("這句是在自婊", "這句是在自*")]
+    [InlineData("兩邊互婊", "兩邊互*")]
     [InlineData("男妓", "男*")]
     [InlineData("你這兔崽仔", "你這***")]
     [InlineData("藝妓表演很精彩", "藝妓表演很精彩")]
