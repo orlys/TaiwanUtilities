@@ -2,51 +2,78 @@
 
 [![CI/CD](https://github.com/Orlys/TaiwanUtilities/actions/workflows/ci.yml/badge.svg)](https://github.com/Orlys/TaiwanUtilities/actions/workflows/ci.yml) [![NuGet Version](https://img.shields.io/nuget/v/TaiwanUtilities)](https://www.nuget.org/packages/TaiwanUtilities) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-台灣專用 .NET 工具庫，涵蓋郵遞區號查詢、中文數字轉換、民國日期、證號驗證與中文髒話過濾。
+處理台灣在地資料的 .NET 程式庫：地址與郵遞區號、中文數字與金額、民國日期與國定假日、證號驗證、中文髒話過濾。資料都編在套件裡，執行期不讀檔也不連線，裝好就能直接呼叫。
 
 ```bash
 dotnet add package TaiwanUtilities
 ```
 
-### ✨ 核心功能
+所有型別都在 `TaiwanUtilities` 命名空間。
 
-- 🏠 **郵遞區號查詢** — 內嵌全台近 8 萬筆投遞規則，執行期不讀檔、不需預熱，支援 3+3 碼查詢、地址解析與英文地址轉換
-- 🔢 **中文數字轉換** — 中文大小寫數字、貨幣與 `decimal` 之間的解析與格式化
-- 📅 **民國日期** — 中文日期時間解析與格式化、國定假日查詢，可隱含轉換為 `DateTime`
-- ✅ **證號驗證** — 身分證、統編、自然人憑證、手機條碼、捐贈碼
-- 🤬 **中文髒話過濾** — 語言學構式分析，支援閩南語與國語、規避變體，低誤判率
+| 要做的事 | 用這個 |
+|---|---|
+| 查郵遞區號（3+3 碼）、驗證地址、地址自動完成 | [`ZipCode`](#郵遞區號-zipcode) |
+| 把地址字串拆成縣市、路、巷、號、樓，或轉成英文地址 | [`PostalAddress`](#地址-postaladdress) |
+| 中文數字、大寫金額與 `decimal` 互轉 | [`ChineseNumeric`、`ChineseCurrency`](#中文數字-chinesenumeric--chinesecurrency) |
+| 民國日期的解析與格式化、查國定假日 | [`RocDateTime`](#民國日期-rocdatetime) |
+| 驗證身分證字號、統一編號、自然人憑證、發票載具與捐贈碼 | [證號驗證](#證號驗證) |
+| 偵測或遮蔽中文髒話 | [`ChineseProfanity`](#中文髒話-chineseprofanity) |
 
-### 🎯 相容性
+## 相容性
 
 | 框架 | 版本 |
 |------|------|
-| .NET | 10 / 8 |
+| .NET | 10、8 |
 | .NET Standard | 2.0 |
 | .NET Framework | 4.7.2 |
 
-.NET 10 / 8 無執行期第三方相依；舊框架會帶入相容套件（Polyfill、System.Text.Json 等）以提供相同的方法。`IParsable<T>` 等泛型解析介面只有 .NET 7 以上才有，舊框架上只能直接呼叫 `Parse`／`TryParse`。
-
-> **.NET Framework 4.7.2 的額外行為**：套件相依 Lib.Harmony，組件載入時會修補整個行程內的 `System.Web.Script.Serialization.JavaScriptSerializer`，讓它把 `ChineseNumeric`、`RocDateTime`、`PostalAddress` 序列化成字串。其他型別的序列化結果不受影響；.NET 10 / 8 與 .NET Standard 2.0 沒有這項修補。
+- .NET 10 與 8 沒有執行期的第三方相依。較舊的框架會帶入相容套件（Polyfill、System.Text.Json 等），提供相同的方法。
+- `IParsable<T>` 這類泛型解析介面只有 .NET 7 以上才有；舊框架請直接呼叫 `Parse`、`TryParse`。
+- **.NET Framework 4.7.2 會修補 `JavaScriptSerializer`**：套件相依 Lib.Harmony，組件載入時修補整個行程內的 `System.Web.Script.Serialization.JavaScriptSerializer`，讓它把 `ChineseNumeric`、`RocDateTime`、`PostalAddress` 序列化成字串。其他型別的序列化結果不變；其他框架沒有這項修補。
 
 從 2.x 升級請看 [docs/MIGRATION_3_0.md](docs/MIGRATION_3_0.md)。
 
 ---
 
-## 🏠 郵遞區號 `ZipCode`
+## 郵遞區號 `ZipCode`
 
-內嵌中華郵政全台投遞規則，資料隨套件更新（每季配合中華郵政更新），版本資訊可由 `ZipCode.DataVersion` 取得。
+內嵌中華郵政全台約 8 萬筆投遞規則，每季隨套件更新；資料版本可由 `ZipCode.DataVersion` 取得。
 
 ```csharp
 using TaiwanUtilities;
 
-// 查詢郵遞區號：查到是 ZipCodeFoundResult，查不到是 ZipCodeNotFoundResult
+// 查郵遞區號：查到是 ZipCodeFoundResult，查不到是 ZipCodeNotFoundResult，不會丟例外
 if (ZipCode.Find("台北市信義區市府路1號") is ZipCodeFoundResult found)
 {
     // found.ZipCode: "110204"
     // found.ZipCode3: "110"
+    // found.NormalizedAddress: "臺北市信義區市府路1號"
 }
 
-// 地址解析
+bool missing = ZipCode.Find("這不是地址") is ZipCodeNotFoundResult; // true
+
+// 驗證地址：失敗時 FailureReason 說明原因
+PostalValidationResult ok = ZipCode.ValidateAddress("台北市信義區市府路1號");
+// ok.IsValid: true
+// ok.ZipCode: "110204"
+
+PostalValidationResult bad = ZipCode.ValidateAddress("台北市信義區不存在路1號");
+// bad.IsValid: false
+// bad.FailureReason: PostalValidationFailureReason.RoadNotFound
+
+// 自動完成：輸入到一半的地址，回傳候選地址與郵遞區號
+IReadOnlyList<PostalAddressSuggestion> suggestions = ZipCode.GetSuggestions("台北市信義區市府", maxResults: 5);
+// suggestions[0].AddressText: "臺北市信義區市府路"
+// suggestions[0].ZipCode: "110204"
+```
+
+## 地址 `PostalAddress`
+
+把地址字串拆成各個部分，並把「台」正規化成「臺」、全形數字轉半形。
+
+```csharp
+using TaiwanUtilities;
+
 PostalAddress addr = PostalAddress.Parse("台北市信義區市府路1號5樓之3");
 // addr.City: "臺北市"
 // addr.District: "信義區"
@@ -54,42 +81,47 @@ PostalAddress addr = PostalAddress.Parse("台北市信義區市府路1號5樓之
 // addr.Number: 1
 // addr.Floor: "5樓"
 // addr.SubFloor: 3
+// addr.NormalizedAddress: "臺北市信義區市府路1號5樓之3"
 
-// 英文地址（中華郵政格式）
+// 英文地址（中華郵政格式，路名用官方英譯）
 string? english = PostalAddress.Parse("臺北市中正區忠孝東路一段1號5樓").ToEnglish();
 // "5F., No. 1, Sec. 1, Zhongxiao E. Rd., Zhongzheng Dist., Taipei City"
 
-// 自動完成建議
-IReadOnlyList<PostalAddressSuggestion> suggestions = ZipCode.GetSuggestions("台北市信義區市府", maxResults: 5);
-
-// 地址驗證
-PostalValidationResult validation = ZipCode.ValidateAddress("台北市信義區市府路1號");
-// validation.IsValid: true
+// 輸入不一定是地址時用 TryParse：字串裡沒有任何地址單位（縣市、路、號、樓…）就回傳 false
+bool parsed = PostalAddress.TryParse("Hello World", out PostalAddress? none); // false
 ```
 
-## 🔢 中文數字 `ChineseNumeric` / `ChineseCurrency`
+- `Parse` 遇到不是地址的字串會丟出 `FormatException`。
+- `ToEnglish()` 在缺少縣市、行政區或路名，或查不到官方英文路名時回傳 `null`。
 
-中文大小寫數字與 `decimal` 之間的解析與格式化，涵蓋繁體/簡體大小寫及全形/半形數字；貨幣以獨立型別 `ChineseCurrency` 處理，遵循中央銀行支票規範。
+## 中文數字 `ChineseNumeric` / `ChineseCurrency`
+
+中文數字與 `decimal` 互轉，繁體、簡體的大小寫和全形、半形數字都認得。金額另外用 `ChineseCurrency`，支票寫法照中央銀行的規範。
 
 ```csharp
 using TaiwanUtilities;
 
-// 解析中文數字
+// 解析：大小寫混用、省略單位都可以
 ChineseNumeric value = ChineseNumeric.Parse("貳千參陸九"); // 2369
+decimal number = (decimal)value;                          // 2369
 
-// 格式化為中文大寫 / 小寫
-string upper = value.ToString("TW"); // 貳仟參佰陸拾玖
-string lower = value.ToString("tw"); // 二千三百六十九
+// 格式化
+string upper = value.ToString("TW");      // 貳仟參佰陸拾玖（繁體大寫）
+string lower = value.ToString("tw");      // 二千三百六十九（繁體小寫）
+string simplified = value.ToString("CN"); // 贰仟参佰陆拾玖（簡體大寫）
+string fullWidth = value.ToString("FW");  // ２３６９（全形數字）
 
-// 貨幣：與 decimal 雙向轉換
+// 金額
 ChineseCurrency price = (ChineseCurrency)123.45m;
-string twd = price.ToString("twd"); // 壹佰貳拾參元肆角伍分
+string twd = price.ToString("twd");   // 壹佰貳拾參元肆角伍分
+string check = price.ToString("TWD"); // 壹佰貳拾參元整（支票寫法：角、分不計）
 ```
 
-## 📅 民國日期 `RocDateTime`
+格式字串也可以用常數：`ChineseNumericFormats.TraditionalUppercase`、`ChineseCurrencyFormats.Check` 等。
 
-支援中文日期時間解析，可隱含轉換為 `DateTime` / `DateTimeOffset`，支援民國前紀年。
-內嵌行政院公告之國定假日資料（民國 87 年至今），可於執行時更新最新行事曆。
+## 民國日期 `RocDateTime`
+
+民國紀年的日期時間，和 `DateTime`、`DateTimeOffset` 之間可以隱含轉換，民國前的日期也能用。國定假日查的是行政院公告的資料，從民國 87 年起。
 
 ```csharp
 using TaiwanUtilities;
@@ -97,70 +129,73 @@ using TaiwanUtilities;
 RocDateTime a = new DateTime(2025, 10, 24);  // 114年10月24日
 RocDateTime b = new DateTime(1908, 6, 9);    // 民前4年6月9日
 
-// 國定假日查詢
+// 解析
+RocDateTime c = RocDateTime.Parse("民國114年10月24日");
+DateTime gregorian = c; // 2025-10-24
+
+// 格式化
+string s1 = a.ToString("D");        // 114年10月24日
+string s2 = a.ToString("g");        // 114/10/24（時間是午夜時省略時間）
+string s3 = a.ToString("民國日期"); // 民國一百一十四年十月二十四日
+
+// 國定假日
 RocHoliday holiday = a.Holiday;
 // holiday.IsHoliday: true
 // holiday.Description: "補假"
-
-// 格式化
-string s1 = a.ToString("D");  // 114年10月24日
-string s2 = a.ToString("g");  // 114/10/24（時間為午夜時省略時間）
-
-// 手動新增假日
-RocHolidayDataSet.Add(
-    new RocDateTime(114, 12, 25),
-    new RocHoliday(true, RocHolidayRole.All, "聖誕節"));
-```
-
-#### 假日資料更新
-
-查詢順序：手動增刪 > 執行時更新 > 套件內嵌資料。
-
-```csharp
-// 從遠端更新（GitHub Release / data.gov.tw，自動判斷當前年與下一年）
-await RocHolidayDataSet.UpdateAsync();
-
-// 從本地 CSV 檔案更新
-await RocHolidayDataSet.UpdateFromAsync("holidays.csv");
-
-// 從串流更新
-await RocHolidayDataSet.UpdateFromStreamAsync(stream);
-
-// 重置回內嵌資料
-RocHolidayDataSet.Reload();
 ```
 
 <details>
-<summary>格式字串對照表</summary>
+<summary>格式字串對照表（以 112 年 3 月 5 日 14:30:45 為例）</summary>
 
-| 格式 | 範例 | 說明 |
+| 格式 | 結果 | 說明 |
 |------|------|------|
-| `民國年` | `民國一百一十二年` | 中文民國年 |
-| `年` | `一百一十二年` | 中文年 |
-| `月` | `三月` | 中文月 |
-| `日` | `五日` | 中文日 |
-| `時` | `十四時` | 中文時 |
-| `分` | `三十分` | 中文分 |
-| `秒` | `四十五秒` | 中文秒 |
-| `yyy` | `112` | 3 位數年份 |
-| `MM` | `03` | 2 位數月份 |
-| `dd` | `05` | 2 位數日期 |
-| `HH` | `14` | 2 位數小時 |
-| `mm` | `30` | 2 位數分鐘 |
-| `ss` | `45` | 2 位數秒數 |
 | `d` | `112/03/05` | 簡短日期 |
-| `D` | `112年3月5日` | 完整中文日期 |
+| `D` | `112年3月5日` | 完整日期 |
 | `t` | `14:30:45` | 簡短時間 |
-| `T` | `14時30分45秒` | 完整中文時間 |
-| `f` | `112/03/05 14:30:45` | 完整日期時間 |
-| `F` | `112年3月5日14時30分45秒` | 完整中文日期時間 |
-| `民國日期` | `民國一一二年三月五日` | 中文民國日期 |
+| `T` | `14時30分45秒` | 完整時間 |
+| `f` | `112/03/05 14:30:45` | 簡短日期時間 |
+| `F` | `112年3月5日14時30分45秒` | 完整日期時間 |
+| `g` | `112/03/05 14:30:45` | 同 `f`，但時間是午夜時只輸出日期 |
+| `G` | `112年3月5日 14時30分45秒` | 完整日期時間，日期與時間之間有空格；不帶格式的 `ToString()` 用這個 |
+| `m` | `112/03` | 簡短年月 |
+| `M` | `112年03月` | 完整年月 |
+| `民國日期` | `民國一百一十二年三月五日` | 中文數字的民國日期 |
+| `日期` | `一百一十二年三月五日` | 中文數字的日期 |
+| `時間` | `十四時三十分四十五秒` | 中文數字的時間 |
+| `民國年` | `民國一百一十二年` | 中文數字的民國年 |
+| `年`、`月`、`日` | `一百一十二年`、`三月`、`五日` | 中文數字的年、月、日 |
+| `時`、`分`、`秒` | `十四時`、`三十分`、`四十五秒` | 中文數字的時、分、秒 |
+| `yyy`、`MM`、`dd` | `112`、`03`、`05` | 數字的年、月、日 |
+| `HH`、`mm`、`ss` | `14`、`30`、`45` | 數字的時、分、秒 |
+
+以上都有對應的常數，在 `RocDateTimeFormats`。
 
 </details>
 
-## ✅ 格式驗證
+### 假日資料
 
-支援多種台灣常用證號的格式驗證。
+查詢順序：手動增刪的 > 執行期更新的 > 套件內嵌的。套件每天由 CI 同步政府公告並發版；不想等新版的話，可以在執行期自行更新。
+
+```csharp
+// 手動加一天假
+RocHolidayDataSet.Add(
+    new RocDateTime(114, 12, 25),
+    new RocHoliday(true, RocHolidayRole.All, "聖誕節"));
+
+// 從遠端更新：先抓本專案的 GitHub Release，今年或明年還缺資料時再向 data.gov.tw 補
+await RocHolidayDataSet.UpdateAsync();
+
+// 從自己的 CSV 檔或串流更新
+await RocHolidayDataSet.UpdateFromAsync("holidays.csv");
+await RocHolidayDataSet.UpdateFromStreamAsync(stream);
+
+// 丟掉執行期的變更，回到套件內嵌的資料
+RocHolidayDataSet.Reload();
+```
+
+## 證號驗證
+
+每個型別都是一個 `Validate` 方法，檢查號碼是否符合該種證號的規則（格式，以及有檢查碼的會驗檢查碼），回傳 `bool`。
 
 ```csharp
 using TaiwanUtilities;
@@ -181,11 +216,13 @@ bool isBarcode = ElectronicInvoiceMobileBarCode.Validate("/2134567"); // true
 bool isDonateCode = ElectronicInvoiceDonateCode.Validate("2134567"); // true
 ```
 
-## 🤬 中文髒話 `ChineseProfanity`
+這些只看號碼本身合不合規則，不會查這個號碼是否真的存在。
 
-採語言學構式分析而非黑名單比對：先正規化輸入（簡繁、全半形、規避字元），再依詞性與構式規則判定是否成罵。同一個字在不同語境下語義不同（`操場` 安全、`操你` 是罵），因此以構式判定，兼顧偵測率與低誤判。
+## 中文髒話 `ChineseProfanity`
 
-支援國語、閩南語（賽/駛/拎/恁 等）及常見規避變體（簡體代換、字元穿插如 `幹.你.娘`、全形字母）。
+偵測並遮蔽罵人的話與性相關的粗話，適合拿來做留言、暱稱這類使用者輸入的過濾。支援國語與閩南語用字（靠北、恁娘、拎北等）。
+
+判斷時先把輸入正規化（簡體、全形、穿插的符號），再看這個字在句子裡怎麼用：同一個「操」，在「操場」是一般用字，在「操你」才是髒話。
 
 ```csharp
 using TaiwanUtilities;
@@ -193,34 +230,60 @@ using TaiwanUtilities;
 // 偵測
 bool hit = ChineseProfanity.Contains("幹你娘都是說說的而已"); // true
 
-// 規避變體同樣攔截（簡體、穿插分隔符）
-bool hit2 = ChineseProfanity.Contains("干你娘");    // true（「干你娘」等規避寫法）
-bool hit3 = ChineseProfanity.Contains("幹.你.娘"); // true（跳過分隔符）
-bool hit4 = ChineseProfanity.Contains("靠你媽的北"); // true（詞中間插入「你媽的」）
+// 刻意規避的寫法也抓得到
+bool hit2 = ChineseProfanity.Contains("干你娘");     // true（簡體、同音字）
+bool hit3 = ChineseProfanity.Contains("幹.你.娘");   // true（中間穿插符號）
+bool hit4 = ChineseProfanity.Contains("靠你媽的北"); // true（詞中間插字）
 
-// 取代（遮罩涵蓋分隔符，其餘文字保留）
-string? masked = ChineseProfanity.Replace("幹你娘都是說說的而已", '*');
-// "***都是說說的而已"
+// 遮蔽：長度不變，其餘文字原樣保留
+string? circles = ChineseProfanity.Replace("幹你娘都是說說的而已");     // "○○○都是說說的而已"
+string? masked = ChineseProfanity.Replace("幹你娘都是說說的而已", '*'); // "***都是說說的而已"
 
-// 語境理解（不誤判）
-bool safe1 = ChineseProfanity.Contains("今天在操場跑步三圈"); // false
+// 一般用字不會被當成髒話
+bool safe1 = ChineseProfanity.Contains("今天在操場跑步三圈");   // false
 bool safe2 = ChineseProfanity.Contains("程式寫這樣乾脆別寫了"); // false
-
-// 有歧義的用語：預設（Strict）寧可錯殺；Lenient 要有證據才遮
-bool strict = ChineseProfanity.Contains("母狗趴下"); // true
-bool lenient = ChineseProfanity.Contains("母狗趴下", ChineseProfanityMode.Lenient); // false
+bool safe3 = ChineseProfanity.Contains("幹部開會");             // false
 ```
+
+### 嚴格與寬鬆
+
+有些詞要看上下文才知道是不是在罵人，例如「母狗」可以是狗，「幹」可以是「做」。這種看不出來的情況交給 `ChineseProfanityMode` 決定：
+
+| 模式 | 看不出來的時候 | 適合 |
+|---|---|---|
+| `Strict`（預設） | 當成髒話遮掉，寧可錯殺 | 不能漏的場合，例如公開顯示的留言 |
+| `Lenient` | 放過，有證據才遮 | 誤遮的代價比漏掉高的場合，例如寵物、農業相關的內容 |
+
+明確的髒話和明確的一般用法，兩種模式的結果相同。
+
+```csharp
+bool strict = ChineseProfanity.Contains("母狗趴下");                                // true
+bool lenient = ChineseProfanity.Contains("母狗趴下", ChineseProfanityMode.Lenient); // false
+
+// 有上下文可以判斷時，兩種模式都不會遮
+bool pet = ChineseProfanity.Contains("我家母狗剛結紮"); // false
+```
+
+過濾全靠規則，會漏抓，也會誤判。在公開的論壇語料上以 `Strict` 模式量測：含不雅用語的句子抓到 99.2%；標為「非侮辱」的留言有 2.98% 被命中（其中一部分確實帶粗話，只是沒有在罵人）。量測方式與已知的限制寫在 [docs/PROFANITY_FALSE_POSITIVE_REVIEW.md](docs/PROFANITY_FALSE_POSITIVE_REVIEW.md)。
 
 ---
 
-## 📄 授權
+## 文件
 
-[MIT License](LICENSE)
+- [快速入門](docs/QUICKSTART.md)
+- [地址與郵遞區號 API](docs/API.md)
+- [測試用地址產生器 `PostalAddressGenerator`](docs/POSTAL_ADDRESS_GENERATOR_API.md)
+- [從 2.x 升級到 3.0](docs/MIGRATION_3_0.md)
+- [授權細節](docs/LICENSING.md)
 
-## 🙏 感謝
+## 授權
 
-- 郵遞區號資料來源：[中華郵政](https://www.post.gov.tw/)，採用[政府資料開放授權條款](https://data.gov.tw/license)
-- 國定假日資料來源：[行政院](https://data.gov.tw/dataset/14718)，採用政府資料開放授權條款
-- 身分證驗證原始版本：[enylin/taiwan-id-validator](https://github.com/enylin/taiwan-id-validator)（MIT 授權）
+程式碼採 [MIT License](LICENSE)。內嵌的政府資料採[政府資料開放授權條款](https://data.gov.tw/license)，細節見 [docs/LICENSING.md](docs/LICENSING.md)。
+
+## 感謝
+
+- 郵遞區號資料：[中華郵政](https://www.post.gov.tw/)
+- 國定假日資料：[行政院人事行政總處](https://data.gov.tw/dataset/14718)
+- 身分證驗證的原始版本：[enylin/taiwan-id-validator](https://github.com/enylin/taiwan-id-validator)（MIT 授權）
 
 此儲存庫基於「取之於社群，回饋於社群」的愛與信念而存在 ❤️

@@ -1,23 +1,19 @@
-# TaiwanUtilities Postal API 文件
+# 地址與郵遞區號 API
 
-郵遞區號模組的完整 API 參考。
+`ZipCode`、`PostalAddress` 與相關型別的成員。入門範例見[快速入門](QUICKSTART.md)；測試用的地址產生器另有[一份文件](POSTAL_ADDRESS_GENERATOR_API.md)。
 
----
+所有型別都在 `TaiwanUtilities` 命名空間。
 
-## 目錄
+- [`ZipCode`](#zipcode)：查郵遞區號、驗證地址、自動完成
+- [`ZipCodeResult`](#zipcoderesult)：`Find` 的結果
+- [`PostalValidationResult`](#postalvalidationresult)：`ValidateAddress` 的結果
+- [`PostalAddressSuggestion`](#postaladdresssuggestion)：`GetSuggestions` 的結果
+- [`PostalAddress`](#postaladdress)：拆解後的地址
+- [`PostalAddressValidation`](#postaladdressvalidation)：`ValidateComponents` 的結果
+- [資料版本](#資料版本)
+- [執行緒安全](#執行緒安全)
 
-1. [ZipCode](#zipcode-類別) — 郵遞區號查詢
-2. [PostalAddress](#postaladdress-類別) — 地址解析
-3. [ZipCodeResult](#zipcoderesult-類別) — 查詢結果
-4. [PostalValidationResult](#addressvalidationresult-類別) — 驗證結果
-6. [PostalAddressSuggestion](#postaladdresssuggestion-類別) — 地址候選
-7. [資料版本](#資料版本) — `ZipCode.DataVersion`
-
----
-
-## ZipCode 類別
-
-郵遞區號查詢的主要入口。
+## ZipCode
 
 ```csharp
 public static class ZipCode
@@ -29,14 +25,17 @@ public static class ZipCode
 public static ZipCodeResult Find(string address)
 ```
 
-查詢地址的郵遞區號。查到時回傳 `ZipCodeFoundResult`，查不到時回傳 `ZipCodeNotFoundResult`，永遠不會回傳 `null`，也不會因為輸入不是地址而丟例外。
+查地址的郵遞區號。查到回傳 `ZipCodeFoundResult`，查不到回傳 `ZipCodeNotFoundResult`；不會回傳 `null`，輸入不是地址也不會丟例外。
 
 ```csharp
 if (ZipCode.Find("臺北市信義區市府路1號") is ZipCodeFoundResult found)
 {
     // found.ZipCode: "110204"
+    // found.ZipCode3: "110"
 }
 ```
+
+地址要寫到門牌才查得到。只有縣市和行政區（`臺北市信義區`）會得到 `ZipCodeNotFoundResult`。
 
 ### ValidateAddress
 
@@ -44,15 +43,20 @@ if (ZipCode.Find("臺北市信義區市府路1號") is ZipCodeFoundResult found)
 public static PostalValidationResult ValidateAddress(string address)
 ```
 
-驗證地址是否合法，包含門牌號碼範圍檢查。
+和 `Find` 查的是同一份資料，差別在查不到時會說明原因。
 
 ```csharp
-var r1 = ZipCode.ValidateAddress("臺北市信義區市府路1號");
-// r1.IsValid: true, r1.ZipCode: "110204"
+var ok = ZipCode.ValidateAddress("臺北市信義區市府路1號");
+// ok.IsValid: true
+// ok.ZipCode: "110204"
 
-var r2 = ZipCode.ValidateAddress("臺北市信義區市府路99999號");
-// r2.IsValid: false, r2.FailureReason: NumberOutOfRange
+var bad = ZipCode.ValidateAddress("臺北市中正區三元街300號");
+// bad.IsValid: false
+// bad.FailureReason: PostalValidationFailureReason.NumberOutOfRange
+// bad.Messages[0]: "門牌號碼不在任何投遞規則範圍內"
 ```
+
+各種失敗原因見 [`PostalValidationFailureReason`](#postalvalidationfailurereason)。
 
 ### GetSuggestions
 
@@ -61,53 +65,99 @@ public static IReadOnlyList<PostalAddressSuggestion> GetSuggestions(
     string partialAddress, int maxResults = 10)
 ```
 
-取得地址候選清單（自動完成）。
+給打到一半的地址，回傳候選的路段與郵遞區號，用來做自動完成。沒有符合的候選時回傳空清單。
 
 ```csharp
-var suggestions = ZipCode.GetSuggestions("臺北市中正區中", 5);
-foreach (var s in suggestions)
-{
-    Console.WriteLine($"{s.AddressText} [{s.ZipCode}]");
-}
+var suggestions = ZipCode.GetSuggestions("臺北市中正區中", maxResults: 5);
+// suggestions[0].AddressText: "臺北市中正區中山北路一段"
+// suggestions[0].ZipCode: "100009"
 ```
 
----
+### DataVersion
 
-## PostalAddress 類別
+```csharp
+public static PostalDatabaseVersionInfo DataVersion { get; }
+```
 
-結構化的台灣郵政地址。
+見[資料版本](#資料版本)。
+
+## ZipCodeResult
+
+```csharp
+public abstract class ZipCodeResult
+public sealed class ZipCodeFoundResult : ZipCodeResult
+public sealed class ZipCodeNotFoundResult : ZipCodeResult
+```
+
+只有這兩種子型別，組件外無法再加第三種，用模式比對分辨。
+
+兩種結果都有的屬性：
+
+| 屬性 | 型別 | 說明 |
+|------|------|------|
+| `OriginalAddress` | `string` | 呼叫時傳入的字串 |
+| `NormalizedAddress` | `string` | 正規化後的地址 |
+| `Address` | `PostalAddress` | 拆解後的地址 |
+
+`ZipCodeFoundResult` 另外有：
+
+| 屬性 | 型別 | 說明 |
+|------|------|------|
+| `ZipCode` | `string` | 3+3 共 6 碼的郵遞區號 |
+| `ZipCode3` | `string` | 前 3 碼（行政區） |
+| `MatchedScope` | `string` | 比對到的投遞範圍 |
+| `Department` | `string?` | 投遞單位；資料沒有記載時為 `null` |
+| `Office` | `string?` | 負責的郵局；資料沒有記載時為 `null` |
+
+`ZipCodeNotFoundResult` 沒有額外的屬性。要知道為什麼查不到，改用 `ZipCode.ValidateAddress`。
+
+## PostalValidationResult
+
+```csharp
+public record PostalValidationResult
+```
+
+| 屬性 | 型別 | 說明 |
+|------|------|------|
+| `IsValid` | `bool` | 是否通過 |
+| `ZipCode` | `string` | 郵遞區號；沒通過時是空字串 |
+| `NormalizedAddress` | `string` | 正規化後的地址 |
+| `FailureReason` | `PostalValidationFailureReason?` | 失敗原因；通過時為 `null` |
+| `Messages` | `IReadOnlyList<string>` | 給人看的說明文字 |
+| `Suggestions` | `IReadOnlyList<string>` | 建議的正確地址；沒有建議時是空清單 |
+
+### PostalValidationFailureReason
+
+| 值 | 意思 | 會得到這個結果的輸入 |
+|----|------|------|
+| `AddressNotFound` | 認不出是哪裡的地址 | `火星市某區某路1號`、`Hello World` |
+| `DistrictNotFound` | 這個縣市沒有這個行政區 | `臺北市不存在區市府路1號` |
+| `RoadNotFound` | 這個行政區沒有這條路，或地址沒寫路名 | `臺北市信義區不存在路1號`、`臺北市信義區` |
+| `NumberOutOfRange` | 門牌不在這條路的任何投遞範圍內 | `臺北市中正區三元街300號` |
+| `NumberRuleMismatch` | 門牌不符合規則，或地址沒寫門牌 | `臺北市中正區三元街` |
+| `InvalidFormat` | 空字串，或地址沒寫縣市 | 空字串、`市府路1號` |
+
+## PostalAddressSuggestion
+
+```csharp
+public record PostalAddressSuggestion(string AddressText, string ZipCode, PostalAddress? Address)
+```
+
+| 屬性 | 型別 | 說明 |
+|------|------|------|
+| `AddressText` | `string` | 候選地址 |
+| `ZipCode` | `string` | 候選地址的郵遞區號 |
+| `Address` | `PostalAddress?` | 候選地址拆解後的結果 |
+
+## PostalAddress
 
 ```csharp
 public class PostalAddress
 ```
 
-### 屬性
+拆解後的台灣地址。
 
-| 屬性 | 型別 | 說明 |
-|------|------|------|
-| `City` | `string?` | 縣市 |
-| `District` | `string?` | 行政區 |
-| `Village` | `string?` | 村里 |
-| `Neighborhood` | `string?` | 鄰 |
-| `Road` | `string?` | 路街 |
-| `Section` | `string?` | 段 |
-| `Lane` | `string?` | 巷 |
-| `Alley` | `string?` | 弄 |
-| `SubAlley` | `string?` | 子弄 |
-| `Number` | `int?` | 門牌號碼 |
-| `SubNumbers` | `IReadOnlyList<int>?` | 附號（多層：150之1之1 → [1, 1]） |
-| `IsTemporary` | `bool` | 臨時門牌 |
-| `IsBasement` | `bool` | 地下室 |
-| `Floor` | `string?` | 樓層 |
-| `SubFloor` | `int?` | 之幾樓 |
-| `Room` | `string?` | 室 |
-| `Locality` | `string?` | 地區名稱（部落、眷村等） |
-| `RawAddress` | `string` | 原始地址 |
-| `NormalizedAddress` | `string` | 正規化地址 |
-
-### 靜態方法
-
-#### Parse / TryParse
+### Parse、TryParse
 
 ```csharp
 public static PostalAddress Parse(string address)
@@ -115,35 +165,68 @@ public static bool TryParse(string? address, out PostalAddress? result)
 ```
 
 ```csharp
-var addr = PostalAddress.Parse("臺北市信義區市府路1之2號3樓");
-// addr.City: "臺北市", addr.Road: "市府路", addr.Number: 1
+var addr = PostalAddress.Parse("臺北市大安區忠孝東路三段217巷3弄1之2號地下1樓之3");
+// addr.City: "臺北市"
+// addr.District: "大安區"
+// addr.Road: "忠孝東路"
+// addr.Section: "三段"
+// addr.Lane: "217巷"
+// addr.LaneNumber: 217
+// addr.Alley: "3弄"
+// addr.Number: 1
+// addr.SubNumbers: [2]
+// addr.IsBasement: true
+// addr.Floor: "地下1樓"
+// addr.SubFloor: 3
 ```
 
-#### Validate
+字串裡要至少有一個地址單位（縣市、行政區、路、巷、號、樓等）才算地址：
 
-```csharp
-public PostalAddressValidation ValidateComponents()
-```
+- `Parse` 在 `address` 是 `null` 時丟 `ArgumentNullException`，不是地址時丟 `FormatException`。
+- `TryParse` 在這兩種情況回傳 `false`，`result` 為 `null`。
 
-驗證地址組件有效性（縣市、行政區、路街是否存在於資料庫中）。
+解析只看字面，不檢查地址是否存在。`火星市某區某路1號` 解析得出來，要確認存在請用 `ValidateComponents()` 或 `ZipCode.ValidateAddress`。
 
-```csharp
-var addr = PostalAddress.Parse("臺北市信義區市府路1號");
-PostalAddressValidation v = addr.ValidateComponents();
-// v.IsValidCity: true
-// v.IsValidDistrict: true
-// v.IsValidRoad: true
-// v.IsValid: true
-```
+兩個方法各有一個多帶 `IFormatProvider?` 的版本，是為了實作 `IParsable<PostalAddress>`（.NET 7 以上），傳入的值不影響結果。
 
-### 實例方法
+### 屬性
 
-```csharp
-public string GetFullNumber()     // "1之2號"
-public string GetBaseAddress()    // "臺北市信義區市府路"
-public string? ToEnglish()        // 中華郵政格式的英文地址，轉不出來時為 null
-public override string ToString()
-```
+| 屬性 | 型別 | 說明 |
+|------|------|------|
+| `City` | `string?` | 縣市 |
+| `District` | `string?` | 鄉鎮市區 |
+| `Village` | `string?` | 村里 |
+| `Neighborhood` | `string?` | 鄰 |
+| `Road` | `string?` | 路、街 |
+| `Section` | `string?` | 段，含單位字（`三段`） |
+| `Lane` | `string?` | 巷，含單位字（`96巷`），也可能是有名字的巷（`中一巷`） |
+| `LaneNumber` | `int?` | 巷的號碼；沒有巷或巷有名字時為 `null` |
+| `Alley` | `string?` | 弄，含單位字（`17弄`） |
+| `AlleyNumber` | `int?` | 弄的號碼；沒有弄或弄有名字時為 `null` |
+| `SubAlley` | `string?` | 衖，弄的下一級（`48衖`） |
+| `Number` | `int?` | 門牌號 |
+| `SubNumbers` | `IReadOnlyList<int>?` | 門牌的「之幾」，可以有多層：`150之1之1號` 是 `[1, 1]` |
+| `IsTemporary` | `bool` | 臨時門牌 |
+| `IsBasement` | `bool` | 地下樓層 |
+| `Floor` | `string?` | 樓層，含單位字（`5樓`、`地下1樓`） |
+| `SubFloor` | `int?` | 樓層的「之幾」：`5樓之3` 是 `3` |
+| `Room` | `string?` | 室 |
+| `Locality` | `string?` | 沒有路名時的地名（部落、眷村等） |
+| `RawAddress` | `string` | 解析前的原始字串 |
+| `NormalizedAddress` | `string` | 正規化後的地址：「台」改成「臺」、全形數字轉半形、去掉標點 |
+
+屬性都可以寫入，所以也能自己 `new PostalAddress { ... }` 逐欄填值。
+
+### 方法
+
+| 方法 | 回傳 | 說明 |
+|------|------|------|
+| `ToAddressString()` | `string` | 正規化的完整地址 |
+| `ToString()` | `string` | 同 `ToAddressString()` |
+| `GetFullNumber()` | `string` | 完整門牌：`1之2號` |
+| `GetBaseAddress()` | `string` | 到路名為止：`臺北市信義區市府路` |
+| `ToEnglish()` | `string?` | 中華郵政格式的英文地址 |
+| `ValidateComponents()` | `PostalAddressValidation` | 檢查縣市、行政區、路名是否存在 |
 
 ```csharp
 var addr = PostalAddress.Parse("臺北市中正區忠孝東路一段1號5樓");
@@ -151,9 +234,20 @@ string? english = addr.ToEnglish();
 // "5F., No. 1, Sec. 1, Zhongxiao E. Rd., Zhongzheng Dist., Taipei City"
 ```
 
-缺縣市、行政區或路名，或查不到官方英文路名時，`ToEnglish()` 回傳 `null`。
+`ToEnglish()` 的路名用中華郵政的官方英譯。缺少縣市、行政區或路名，或查不到官方英文路名時回傳 `null`。
 
----
+```csharp
+var validation = PostalAddress.Parse("臺北市信義區不存在路1號").ValidateComponents();
+// validation.IsValidCity: true
+// validation.IsValidDistrict: true
+// validation.IsValidRoad: false
+// validation.IsValid: false
+// validation.Messages[0]: "路街「不存在路」在「臺北市信義區」中不存在"
+```
+
+### 序列化
+
+`System.Text.Json` 會把 `PostalAddress` 寫成一個字串（正規化的完整地址），讀回來時重新解析；空地址寫成 `null`。型別也掛了 `TypeConverter`，可以和 `string` 互轉。
 
 ## PostalAddressValidation
 
@@ -163,87 +257,15 @@ public record PostalAddressValidation
 
 | 屬性 | 型別 | 說明 |
 |------|------|------|
-| `IsValidCity` | `bool` | 縣市有效 |
-| `IsValidDistrict` | `bool` | 行政區有效 |
-| `IsValidRoad` | `bool` | 路街有效 |
-| `IsValidLocality` | `bool` | 地區名有效 |
+| `IsValidCity` | `bool` | 縣市存在 |
+| `IsValidDistrict` | `bool` | 行政區存在 |
+| `IsValidRoad` | `bool` | 路名存在 |
+| `IsValidLocality` | `bool` | 地名存在 |
 | `IsValidLane` | `bool` | 巷有效 |
 | `IsValidAlley` | `bool` | 弄有效 |
 | `IsValidNumber` | `bool` | 門牌有效 |
-| `Messages` | `IReadOnlyList<string>` | 訊息 |
-| `IsValid` | `bool` | 整體是否有效 |
-
----
-
-## ZipCodeResult 類別
-
-```csharp
-public abstract class ZipCodeResult
-public sealed class ZipCodeFoundResult : ZipCodeResult
-public sealed class ZipCodeNotFoundResult : ZipCodeResult
-```
-
-`ZipCode.Find` 的結果是封閉的兩種狀態，組件外無法新增第三種；以模式比對分派。
-
-### 共同屬性（`ZipCodeResult`）
-
-| 屬性 | 型別 | 說明 |
-|------|------|------|
-| `OriginalAddress` | `string` | 呼叫端傳入的原始地址字串 |
-| `NormalizedAddress` | `string` | 正規化後的地址字串 |
-| `Address` | `PostalAddress` | 解析出的地址組件 |
-
-### `ZipCodeFoundResult`
-
-| 屬性 | 型別 | 說明 |
-|------|------|------|
-| `ZipCode` | `string` | 3+3 共 6 碼的郵遞區號 |
-| `ZipCode3` | `string` | 郵遞區號的前 3 碼（行政區） |
-| `MatchedScope` | `string` | 比對到的投遞範圍文字 |
-| `Department` | `string?` | 投遞單位 |
-| `Office` | `string?` | 負責的郵局 |
-
-### `ZipCodeNotFoundResult`
-
-沒有額外屬性。需要知道查不到的原因時改用 `ZipCode.ValidateAddress`。
-
----
-
-## PostalValidationResult 類別
-
-```csharp
-public record PostalValidationResult
-```
-
-| 屬性 | 型別 | 說明 |
-|------|------|------|
-| `IsValid` | `bool` | 驗證通過 |
-| `ZipCode` | `string` | 郵遞區號 |
-| `NormalizedAddress` | `string` | 正規化地址 |
-| `Messages` | `IReadOnlyList<string>` | 驗證訊息 |
-| `FailureReason` | `PostalValidationFailureReason?` | 失敗原因；通過時為 `null` |
-| `Suggestions` | `IReadOnlyList<string>` | 建議地址 |
-
-### PostalValidationFailureReason 列舉
-
-| 值 | 說明 |
-|----|------|
-| `InvalidFormat` | 格式無效 |
-| `AddressNotFound` | 找不到地址 |
-| `NumberOutOfRange` | 門牌超出範圍 |
-| `NumberRuleMismatch` | 不符合單雙號規則 |
-| `DistrictNotFound` | 區域不存在 |
-| `RoadNotFound` | 路街不存在 |
-
----
-
-## PostalAddressSuggestion 類別
-
-```csharp
-public record PostalAddressSuggestion(string AddressText, string ZipCode, PostalAddress? Address)
-```
-
----
+| `Messages` | `IReadOnlyList<string>` | 不通過的項目的說明文字 |
+| `IsValid` | `bool` | 整體是否通過 |
 
 ## 資料版本
 
@@ -251,32 +273,15 @@ public record PostalAddressSuggestion(string AddressText, string ZipCode, Postal
 PostalDatabaseVersionInfo version = ZipCode.DataVersion;
 ```
 
-套件內嵌的中華郵政資料版本。資料每季由 CI 自動更新並隨套件發佈，執行期不會變動。
-
-### PostalDatabaseVersionInfo
-
-```csharp
-public record PostalDatabaseVersionInfo
-```
+套件內嵌的中華郵政資料是哪一版。資料每季由 CI 更新後隨套件發佈，執行期不會改變；要拿到新資料就升級套件。
 
 | 屬性 | 型別 | 說明 |
 |------|------|------|
-| `Version` | `string` | 資料生成日期（yyyy-MM-dd） |
-| `RecordCount` | `int` | 規則筆數 |
+| `Version` | `string` | 資料產生的日期，`yyyy-MM-dd` |
+| `RecordCount` | `int` | 投遞規則的筆數 |
 
----
+## 執行緒安全
 
-## 執行緒安全性
-
-- `ZipCode` — 靜態唯讀資料，所有方法執行緒安全
-- `PostalAddress` — 解析完成後不再變動的物件可安全共享
-- `ZipCodeResult` 及其子型別、`PostalValidationResult` — 本身的屬性建立後不可變；但 `ZipCodeResult.Address` 是可變的 `PostalAddress`，跨執行緒共用同一個結果時不要修改它
-
----
-
-## 其他資源
-
-- [README.md](../README.md) — 專案概述
-- [快速入門](QUICKSTART.md) — 5 分鐘上手
-- [內嵌資源](EMBEDDED_RESOURCE.md) — 資料庫嵌入技術
-- [地址生成器](POSTAL_ADDRESS_GENERATOR_API.md) — 測試地址生成
+- `ZipCode` 的方法都可以從多個執行緒同時呼叫，背後是唯讀的靜態資料。
+- `PostalAddress` 的屬性可以寫入。解析完不再修改的物件可以跨執行緒共用。
+- `ZipCodeResult`、`PostalValidationResult` 本身的屬性建立後不會變。但 `ZipCodeResult.Address` 是可以修改的 `PostalAddress`，多個執行緒共用同一個結果時不要改它。

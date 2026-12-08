@@ -1,24 +1,38 @@
 # TaiwanUtilities 文件
 
-完整專案說明請參閱 [根目錄 README.md](../README.md)。
+套件的介紹與各模組的範例在[根目錄的 README](../README.md)。這裡是其餘文件的索引。
 
-## 快速連結
+## 使用套件
 
-- **[快速入門指南](QUICKSTART.md)** — 5 分鐘上手
-- **[Postal API 文件](API.md)** — 郵遞區號模組完整 API
-- **[地址生成器](POSTAL_ADDRESS_GENERATOR_API.md)** — 測試地址生成
+- [快速入門](QUICKSTART.md)：每個模組最常用的幾個呼叫
+- [地址與郵遞區號 API](API.md)：`ZipCode`、`PostalAddress` 與相關型別的成員
+- [測試用地址產生器](POSTAL_ADDRESS_GENERATOR_API.md)：`PostalAddressGenerator`
+- [從 2.x 升級到 3.0](MIGRATION_3_0.md)：改名、移除與行為改變
+- [授權細節](LICENSING.md)：程式碼採 MIT，內嵌的政府資料採 OGDL-Taiwan-1.0
 
-## 技術文件
+## 行為與限制
 
-- [授權詳細說明](LICENSING.md) — 雙授權模式（MIT + OGDL-Taiwan-1.0）
+- [髒話偵測的誤判檢討](PROFANITY_FALSE_POSITIVE_REVIEW.md)：規則怎麼決定、量測數字、已知會漏抓與誤判的情況
+- [地址解析的缺口](ADDRESS_PARSING_GAPS.md)：以中華郵政全量資料比對出來、目前解析不了的地址寫法
 
-## 開發指引
+## 開發
 
-- [工具腳本](../tools/README.md) — PowerShell 工具與 Postal.Builder
-- [GitHub Workflows](../.github/workflows/README.md) — 自動化工作流程
+- [郵遞區號資料的建置工具](../tools/postal/README.md)：下載中華郵政資料、產生內嵌的程式碼
+- [GitHub Actions 工作流程](../.github/workflows/README.md)：建置、發佈、假日與郵遞區號資料的自動更新
 
-## 測試
+執行測試：
 
-- **總測試數：1006 個**
-- **測試覆蓋：** 地址解析、正規化、驗證、郵遞區號查詢、規則匹配、地址生成、中文數字、中文髒話偵測、民國曆、身分證驗證
-- **執行測試：** `dotnet test test/TaiwanUtilities.UnitTests/`
+```bash
+dotnet test test/TaiwanUtilities.UnitTests/
+```
+
+## 規劃紀錄
+
+下面是各次改動當時的計畫書，留作設計背景。內容停在寫下的那一刻，與現在的程式碼不一定相符，查用法請看上面的文件。
+
+- [Public API 重構](PUBLIC_API_REFACTOR_PLAN.md)（3.0）
+- [效能改善與測試重新評估](PERFORMANCE_AND_TEST_PLAN.md)（3.0）
+- [英文地址轉換](ENGLISH_ADDRESS_PLAN.md)
+- [郵遞區號查詢 v2](POSTAL_V2_PLAN.md)
+- [髒話偵測 v2](PROFANITY_V2_PLAN.md)
+- [髒話偵測：歧義單字的微型模型](PROFANITY_MODEL_PLAN.md)（已擱置）
