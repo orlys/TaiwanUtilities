@@ -30,6 +30,8 @@ public sealed class PublicApiSurfaceTests
             "TaiwanUtilities.ElectronicInvoiceDonateCode",
             "TaiwanUtilities.ElectronicInvoiceMobileBarCode",
             "TaiwanUtilities.NationalIdentificationCardNumber",
+            "TaiwanUtilities.TaiwanIdentifier",
+            "TaiwanUtilities.TaiwanIdentifiers",
             "TaiwanUtilities.UnifiedBusinessNumber",
 
             // 郵遞區號與地址：入口只有 ZipCode 與 PostalAddress，其餘是它們的結果型別

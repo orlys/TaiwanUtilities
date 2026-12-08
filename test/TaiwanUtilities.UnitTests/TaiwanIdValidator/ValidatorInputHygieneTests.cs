@@ -12,11 +12,11 @@ public sealed class ValidatorInputHygieneTests
     {
         return new TheoryData<string, Func<string, bool>>
         {
-            { "A123456789", input => NationalIdentificationCardNumber.Validate(input) },
-            { "12345675", input => UnifiedBusinessNumber.Validate(input) },
-            { "AB12345678901234", input => CitizenDigitalCertificateNumber.Validate(input) },
-            { "/2134567", input => ElectronicInvoiceMobileBarCode.Validate(input) },
-            { "2134567", input => ElectronicInvoiceDonateCode.Validate(input) },
+            { "A123456789", input => TaiwanIdentifiers.NationalIdentificationCardNumber.Validate(input) },
+            { "12345675", input => TaiwanIdentifiers.UnifiedBusinessNumber.Validate(input) },
+            { "AB12345678901234", input => TaiwanIdentifiers.CitizenDigitalCertificateNumber.Validate(input) },
+            { "/2134567", input => TaiwanIdentifiers.ElectronicInvoiceMobileBarCode.Validate(input) },
+            { "2134567", input => TaiwanIdentifiers.ElectronicInvoiceDonateCode.Validate(input) },
         };
     }
 

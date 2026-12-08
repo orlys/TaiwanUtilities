@@ -127,17 +127,24 @@ await RocHolidayDataSet.UpdateFromAsync("holidays.csv");  // 或從自己的 CSV
 
 全部的格式字串見 [README 的對照表](../README.md#民國日期-rocdatetime)。
 
-## 證號驗證
+## 證號的驗證與產生
 
 ```csharp
-NationalIdentificationCardNumber.Validate("Y190290172");       // 身分證字號：True
-UnifiedBusinessNumber.Validate("12345675");                    // 統一編號：True
-CitizenDigitalCertificateNumber.Validate("AB12345678901234");  // 自然人憑證：True
-ElectronicInvoiceMobileBarCode.Validate("/2134567");           // 手機條碼：True
-ElectronicInvoiceDonateCode.Validate("2134567");               // 捐贈碼：True
+TaiwanIdentifiers.NationalIdentificationCardNumber.Validate("Y190290172");       // 身分證字號：True
+TaiwanIdentifiers.UnifiedBusinessNumber.Validate("12345675");                    // 統一編號：True
+TaiwanIdentifiers.CitizenDigitalCertificateNumber.Validate("AB12345678901234");  // 自然人憑證：True
+TaiwanIdentifiers.ElectronicInvoiceMobileBarCode.Validate("/2134567");           // 手機條碼：True
+TaiwanIdentifiers.ElectronicInvoiceDonateCode.Validate("2134567");               // 捐贈碼：True
 ```
 
-這些只看號碼本身合不合規則，不會查這個號碼是否真的存在。
+驗證只看號碼本身合不合規則，不會查這個號碼是否真的存在。
+
+每一種也都能產生測試用的號碼，產生的一定通過驗證：
+
+```csharp
+string fakeId = TaiwanIdentifiers.NationalIdentificationCardNumber.Generate();
+string fakeBan = TaiwanIdentifiers.UnifiedBusinessNumber.Generate(new Random(42));  // 固定種子可重現
+```
 
 ## 髒話過濾
 

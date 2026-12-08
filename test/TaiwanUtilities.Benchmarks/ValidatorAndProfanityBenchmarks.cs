@@ -16,19 +16,19 @@ public class ValidatorAndProfanityBenchmarks
     [Benchmark]
     public bool NationalId_Validate()
     {
-        return NationalIdentificationCardNumber.Validate("Y190290172");
+        return TaiwanIdentifiers.NationalIdentificationCardNumber.Validate("Y190290172");
     }
 
     [Benchmark]
     public bool UnifiedBusinessNumber_Validate()
     {
-        return UnifiedBusinessNumber.Validate("12345675");
+        return TaiwanIdentifiers.UnifiedBusinessNumber.Validate("12345675");
     }
 
     [Benchmark]
     public bool MobileBarCode_Validate()
     {
-        return ElectronicInvoiceMobileBarCode.Validate("/2134567");
+        return TaiwanIdentifiers.ElectronicInvoiceMobileBarCode.Validate("/2134567");
     }
 
     [Benchmark]

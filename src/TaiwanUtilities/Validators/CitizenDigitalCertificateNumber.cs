@@ -9,14 +9,34 @@ using System.Text.RegularExpressions;
 /// <summary>
 /// 自然人憑證號碼
 /// </summary>
-public static partial class CitizenDigitalCertificateNumber
+/// <remarks>
+/// 由 <see cref="TaiwanIdentifiers.CitizenDigitalCertificateNumber"/> 取得；2 碼英文字母加 14 碼數字，沒有檢查碼
+/// </remarks>
+public sealed partial class CitizenDigitalCertificateNumber : TaiwanIdentifier
 {
-    /// <summary>
-    /// 驗證是否為有效的自然人憑證號碼
-    /// </summary>
-    /// <param name="input">自然人憑證號碼</param>
-    /// <returns>格式正確時為 <see langword="true"/>；<see langword="null"/> 或空白一律為 <see langword="false"/></returns>
-    public static bool Validate(string input) => ValidatorUtils.MatchCore(GetCdcNumberPattern(), input);
+    private const int LETTERS = 2;
+    private const int LENGTH = 16;
+
+    internal CitizenDigitalCertificateNumber()
+    {
+    }
+
+    private protected override bool ValidateCore(string input)
+    {
+        return ValidatorUtils.MatchCore(GetCdcNumberPattern(), input);
+    }
+
+    private protected override string GenerateCore(Random random)
+    {
+        var buffer = new char[LENGTH];
+
+        for (var i = 0; i < LENGTH; i++)
+        {
+            buffer[i] = (i < LETTERS) ? (char)('A' + random.Next(26)) : (char)('0' + random.Next(10));
+        }
+
+        return new string(buffer);
+    }
 
 #if NET7_0_OR_GREATER
 

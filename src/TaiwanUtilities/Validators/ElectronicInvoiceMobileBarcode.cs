@@ -9,15 +9,39 @@ using System.Text.RegularExpressions;
 /// <summary>
 /// 電子發票手機條碼
 /// </summary>
-public static partial class ElectronicInvoiceMobileBarCode
+/// <remarks>
+/// 由 <see cref="TaiwanIdentifiers.ElectronicInvoiceMobileBarCode"/> 取得；
+/// 開頭的 <c>/</c> 加 7 碼，如 <c>/2134567</c>，沒有檢查碼
+/// </remarks>
+public sealed partial class ElectronicInvoiceMobileBarCode : TaiwanIdentifier
 {
+    private const int LENGTH = 8;
 
-    /// <summary>
-    /// 驗證是否為有效的電子發票手機條碼
-    /// </summary>
-    /// <param name="input">含開頭 <c>/</c> 共 8 碼的手機條碼，如 <c>/2134567</c></param>
-    /// <returns>格式正確時為 <see langword="true"/>；<see langword="null"/> 或空白一律為 <see langword="false"/></returns>
-    public static bool Validate(string input) => ValidatorUtils.MatchCore(GetEimBarcodePattern(), input);
+    // 開頭的斜線之後可以出現的字元
+    private const string ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ.-+";
+
+    internal ElectronicInvoiceMobileBarCode()
+    {
+    }
+
+    private protected override bool ValidateCore(string input)
+    {
+        return ValidatorUtils.MatchCore(GetEimBarcodePattern(), input);
+    }
+
+    private protected override string GenerateCore(Random random)
+    {
+        var buffer = new char[LENGTH];
+        buffer[0] = '/';
+
+        for (var i = 1; i < LENGTH; i++)
+        {
+            buffer[i] = ALPHABET[random.Next(ALPHABET.Length)];
+        }
+
+        return new string(buffer);
+    }
+
 
 #if NET7_0_OR_GREATER
 

@@ -11,21 +11,64 @@ using System.Text.RegularExpressions;
 /// 身分證字號與居留證號（統一證號）驗證器
 /// </summary>
 /// <remarks>
-/// 同時接受國民身分證字號與外來人口統一證號（新式），不只是身分證
+/// 由 <see cref="TaiwanIdentifiers.NationalIdentificationCardNumber"/> 取得。
+/// 驗證時同時接受國民身分證字號與外來人口統一證號（新式），不只是身分證；產生的則一律是國民身分證字號
 /// </remarks>
-public static partial class NationalIdentificationCardNumber
+public sealed partial class NationalIdentificationCardNumber : TaiwanIdentifier
 {
+    private const int LENGTH = 10;
+
+    internal NationalIdentificationCardNumber()
+    {
+    }
 
     /// <summary>
-    /// 驗證是否為有效的身分證識別碼
+    /// 驗證是否為有效的身分證識別碼，可指定是否接受舊式統一證號
     /// </summary>
     /// <remarks>
-    /// 接受國民身分證字號與新式統一證號（外來人口）；英文字母須為大寫
+    /// 接受國民身分證字號與新式統一證號（外來人口）；英文字母須為大寫。
+    /// 不指定規則的 <see cref="TaiwanIdentifier.Validate(string?)"/> 不接受舊式統一證號
     /// </remarks>
     /// <param name="input">10 碼的身分證字號或統一證號</param>
     /// <param name="applyOldRules">為 <see langword="true"/> 時也接受 2021 年以前核發的舊式統一證號（第二碼為 A 至 D）</param>
     /// <returns>格式與檢查碼皆正確時為 <see langword="true"/>；<see langword="null"/> 或空白一律為 <see langword="false"/></returns>
-    public static bool Validate(string input, bool applyOldRules = false)
+    public bool Validate(string? input, bool applyOldRules)
+    {
+        if (string.IsNullOrWhiteSpace(input))
+        {
+            return false;
+        }
+
+        return ValidateFormatAndChecksum(input!, applyOldRules);
+    }
+
+    private protected override bool ValidateCore(string input)
+    {
+        return ValidateFormatAndChecksum(input, applyOldRules: false);
+    }
+
+    // 產生國民身分證字號：縣市代碼、性別碼（1 或 2）、7 碼流水號，最後補檢查碼
+    private protected override string GenerateCore(Random random)
+    {
+        var buffer = new char[LENGTH];
+        var locale = random.Next(s_taiwanIdLocaleCodeList.Length);
+        buffer[0] = (char)('A' + locale);
+
+        var sum = s_taiwanIdLocaleCodeList[locale];
+
+        for (var i = 1; i < (LENGTH - 1); i++)
+        {
+            var digit = (i == 1) ? random.Next(1, 3) : random.Next(10);
+            buffer[i] = (char)('0' + digit);
+            sum += digit * s_idCoefficients[i];
+        }
+
+        buffer[LENGTH - 1] = (char)('0' + ((10 - (sum % 10)) % 10));
+
+        return new string(buffer);
+    }
+
+    private static bool ValidateFormatAndChecksum(string input, bool applyOldRules)
     {
         if (ValidatorUtils.MatchCore(GetNationalIdPattern(), input, true))
         {
