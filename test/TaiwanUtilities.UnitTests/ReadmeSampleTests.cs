@@ -16,21 +16,34 @@ public sealed class ReadmeSampleTests
         var address = PostalAddress.Parse("台北市信義區市府路1號5樓之3");
         var english = PostalAddress.Parse("臺北市中正區忠孝東路一段1號5樓").ToEnglish();
         var validation = ZipCode.ValidateAddress("台北市信義區市府路1號");
+        var invalid = ZipCode.ValidateAddress("台北市信義區不存在路1號");
         var suggestions = ZipCode.GetSuggestions("台北市信義區市府", maxResults: 5);
+        var parsed = PostalAddress.TryParse("Hello World", out var none);
 
         // Assert
         var found = Assert.IsType<ZipCodeFoundResult>(result);
         Assert.Equal("110204", found.ZipCode);
         Assert.Equal("110", found.ZipCode3);
+        Assert.Equal("臺北市信義區市府路1號", found.NormalizedAddress);
+        Assert.IsType<ZipCodeNotFoundResult>(ZipCode.Find("這不是地址"));
         Assert.Equal("臺北市", address.City);
         Assert.Equal("信義區", address.District);
         Assert.Equal("市府路", address.Road);
         Assert.Equal(1, address.Number);
         Assert.Equal("5樓", address.Floor);
         Assert.Equal(3, address.SubFloor);
+        Assert.Equal("臺北市信義區市府路1號5樓之3", address.NormalizedAddress);
+        Assert.Equal("臺北市信義區市府路1號5樓", PostalAddress.Parse("台北市信義區市府路１號５樓").NormalizedAddress);
+        Assert.False(parsed);
+        Assert.Null(none);
+        Assert.Throws<FormatException>(() => PostalAddress.Parse("Hello World"));
         Assert.Equal("5F., No. 1, Sec. 1, Zhongxiao E. Rd., Zhongzheng Dist., Taipei City", english);
         Assert.True(validation.IsValid);
-        Assert.NotEmpty(suggestions);
+        Assert.Equal("110204", validation.ZipCode);
+        Assert.False(invalid.IsValid);
+        Assert.Equal(PostalValidationFailureReason.RoadNotFound, invalid.FailureReason);
+        Assert.Equal("臺北市信義區市府路", suggestions[0].AddressText);
+        Assert.Equal("110204", suggestions[0].ZipCode);
     }
 
     [Fact]
@@ -44,12 +57,17 @@ public sealed class ReadmeSampleTests
         var upper = value.ToString("TW");
         var lower = value.ToString("tw");
         var twd = price.ToString("twd");
+        var check = price.ToString(ChineseCurrencyFormats.Check);
 
         // Assert
         Assert.Equal(2369m, (decimal)value);
         Assert.Equal("貳仟參佰陸拾玖", upper);
         Assert.Equal("二千三百六十九", lower);
         Assert.Equal("壹佰貳拾參元肆角伍分", twd);
+        Assert.Equal("壹佰貳拾參元整", check);
+        Assert.Equal("贰仟参佰陆拾玖", value.ToString("CN"));
+        Assert.Equal("２３６９", value.ToString("FW"));
+        Assert.Equal("貳仟參佰陸拾玖", value.ToString(ChineseNumericFormats.TraditionalUppercase));
     }
 
     [Fact]
@@ -66,8 +84,50 @@ public sealed class ReadmeSampleTests
         Assert.Equal("114年10月24日", a.ToString("D"));
         Assert.Equal("114/10/24", a.ToString("g"));
         Assert.Equal("民前4年6月9日", b.ToString("D"));
+        Assert.Equal("民國一百一十四年十月二十四日", a.ToString("民國日期"));
+        Assert.Equal(new DateTime(2025, 10, 24), (DateTime)RocDateTime.Parse("民國114年10月24日"));
         Assert.True(holiday.IsHoliday);
         Assert.Equal("補假", holiday.Description);
+    }
+
+    [Theory]
+    [InlineData("d", "112/03/05")]
+    [InlineData("D", "112年3月5日")]
+    [InlineData("t", "14:30:45")]
+    [InlineData("T", "14時30分45秒")]
+    [InlineData("f", "112/03/05 14:30:45")]
+    [InlineData("F", "112年3月5日14時30分45秒")]
+    [InlineData("g", "112/03/05 14:30:45")]
+    [InlineData("G", "112年3月5日 14時30分45秒")]
+    [InlineData(null, "112年3月5日 14時30分45秒")]
+    [InlineData("m", "112/03")]
+    [InlineData("M", "112年03月")]
+    [InlineData("民國日期", "民國一百一十二年三月五日")]
+    [InlineData("日期", "一百一十二年三月五日")]
+    [InlineData("時間", "十四時三十分四十五秒")]
+    [InlineData("民國年", "民國一百一十二年")]
+    [InlineData("年", "一百一十二年")]
+    [InlineData("月", "三月")]
+    [InlineData("日", "五日")]
+    [InlineData("時", "十四時")]
+    [InlineData("分", "三十分")]
+    [InlineData("秒", "四十五秒")]
+    [InlineData("yyy", "112")]
+    [InlineData("MM", "03")]
+    [InlineData("dd", "05")]
+    [InlineData("HH", "14")]
+    [InlineData("mm", "30")]
+    [InlineData("ss", "45")]
+    public void RocDateTime_FormatTable_MatchesDocumentedResults(string format, string expected)
+    {
+        // Arrange
+        RocDateTime value = new DateTime(2023, 3, 5, 14, 30, 45);
+
+        // Act
+        var text = (format is null) ? value.ToString() : value.ToString(format);
+
+        // Assert
+        Assert.Equal(expected, text);
     }
 
     [Fact]
@@ -91,8 +151,14 @@ public sealed class ReadmeSampleTests
         Assert.True(ChineseProfanity.Contains("幹你娘都是說說的而已"));
         Assert.True(ChineseProfanity.Contains("干你娘"));
         Assert.True(ChineseProfanity.Contains("幹.你.娘"));
+        Assert.True(ChineseProfanity.Contains("靠你媽的北"));
+        Assert.Equal("○○○都是說說的而已", ChineseProfanity.Replace("幹你娘都是說說的而已"));
         Assert.Equal("***都是說說的而已", masked);
         Assert.False(ChineseProfanity.Contains("今天在操場跑步三圈"));
         Assert.False(ChineseProfanity.Contains("程式寫這樣乾脆別寫了"));
+        Assert.False(ChineseProfanity.Contains("幹部開會"));
+        Assert.True(ChineseProfanity.Contains("母狗趴下"));
+        Assert.False(ChineseProfanity.Contains("母狗趴下", ChineseProfanityMode.Lenient));
+        Assert.False(ChineseProfanity.Contains("我家母狗剛結紮"));
     }
 }
