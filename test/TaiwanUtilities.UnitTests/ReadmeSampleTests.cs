@@ -67,6 +67,85 @@ public sealed class ReadmeSampleTests
         Assert.Equal("一百一十四年十月二十四日", roc.ToString("日期"));
     }
 
+    // docs/API.md 裡寫出的結果
+    [Fact]
+    public void ApiReference_Samples_MatchDocumentedResults()
+    {
+        // Arrange
+        var address = PostalAddress.Parse("臺北市大安區忠孝東路三段217巷3弄1之2號地下1樓之3");
+        var simple = PostalAddress.Parse("臺北市信義區市府路1號");
+        var converter = System.ComponentModel.TypeDescriptor.GetConverter(typeof(PostalAddress));
+
+        // Act
+        var outOfRange = ZipCode.ValidateAddress("臺北市中正區三元街300號");
+        var suggestions = ZipCode.GetSuggestions("臺北市中正區中", maxResults: 5);
+        var components = PostalAddress.Parse("臺北市信義區不存在路1號").ValidateComponents();
+        var json = System.Text.Json.JsonSerializer.Serialize(simple);
+        var fromJson = System.Text.Json.JsonSerializer.Deserialize<PostalAddress>(json);
+
+        // Assert
+        Assert.False(outOfRange.IsValid);
+        Assert.Equal(string.Empty, outOfRange.ZipCode);
+        Assert.Equal(PostalValidationFailureReason.NumberOutOfRange, outOfRange.FailureReason);
+        Assert.Equal("門牌號碼不在任何投遞規則範圍內", outOfRange.Messages[0]);
+        Assert.Equal("臺北市中正區中山北路一段", suggestions[0].AddressText);
+        Assert.Equal("100009", suggestions[0].ZipCode);
+        Assert.Empty(ZipCode.GetSuggestions("火星市", maxResults: 5));
+
+        Assert.Equal("大安區", address.District);
+        Assert.Equal("忠孝東路", address.Road);
+        Assert.Equal("三段", address.Section);
+        Assert.Equal("217巷", address.Lane);
+        Assert.Equal(217, address.LaneNumber);
+        Assert.Equal("3弄", address.Alley);
+        Assert.Equal(1, address.Number);
+        Assert.Equal([2], address.SubNumbers);
+        Assert.True(address.IsBasement);
+        Assert.Equal("地下1樓", address.Floor);
+        Assert.Equal(3, address.SubFloor);
+
+        Assert.Throws<ArgumentNullException>(() => PostalAddress.Parse(null!));
+        Assert.False(PostalAddress.TryParse(null, out var none));
+        Assert.Null(none);
+        Assert.True(PostalAddress.TryParse("火星市某區某路1號", out _));
+        Assert.Equal("臺北市信義區市府路1號", simple.ToAddressString());
+        Assert.Equal(simple.ToAddressString(), simple.ToString());
+
+        Assert.True(components.IsValidCity);
+        Assert.True(components.IsValidDistrict);
+        Assert.False(components.IsValidRoad);
+        Assert.False(components.IsValid);
+        Assert.Equal("路街「不存在路」在「臺北市信義區」中不存在", components.Messages[0]);
+
+        Assert.Equal("臺北市信義區市府路1號", System.Text.Json.JsonSerializer.Deserialize<string>(json));
+        Assert.Equal("市府路", fromJson!.Road);
+        Assert.Equal("null", System.Text.Json.JsonSerializer.Serialize(new PostalAddress()));
+        Assert.Equal("臺北市信義區市府路1號", converter.ConvertToString(simple));
+        Assert.Equal("市府路", ((PostalAddress)converter.ConvertFromString("臺北市信義區市府路1號")!).Road);
+    }
+
+    [Theory]
+    [InlineData("", PostalValidationFailureReason.InvalidFormat)]
+    [InlineData("市府路1號", PostalValidationFailureReason.InvalidFormat)]
+    [InlineData("火星市某區某路1號", PostalValidationFailureReason.AddressNotFound)]
+    [InlineData("Hello World", PostalValidationFailureReason.AddressNotFound)]
+    [InlineData("臺北市不存在區市府路1號", PostalValidationFailureReason.DistrictNotFound)]
+    [InlineData("臺北市信義區不存在路1號", PostalValidationFailureReason.RoadNotFound)]
+    [InlineData("臺北市信義區", PostalValidationFailureReason.RoadNotFound)]
+    [InlineData("臺北市中正區三元街300號", PostalValidationFailureReason.NumberOutOfRange)]
+    [InlineData("臺北市中正區三元街", PostalValidationFailureReason.NumberRuleMismatch)]
+    public void ApiReference_FailureReasons_MatchDocumentedInputs(
+        string address,
+        PostalValidationFailureReason expected)
+    {
+        // Act
+        var result = ZipCode.ValidateAddress(address);
+
+        // Assert
+        Assert.False(result.IsValid);
+        Assert.Equal(expected, result.FailureReason);
+    }
+
     [Fact]
     public void ChineseDecimal_Samples_MatchDocumentedResults()
     {

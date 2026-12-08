@@ -74,5 +74,5 @@ Assert.All(addresses, a => Assert.True(a.Validate()));
 
 ## 相關文件
 
-- [`PostalAddress`](API.md#postaladdress-類別)
+- [`PostalAddress`](API.md#postaladdress)
 - [`ZipCode.Find`](API.md#find)
