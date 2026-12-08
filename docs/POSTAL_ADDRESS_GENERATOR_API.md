@@ -1,13 +1,8 @@
-# PostalAddressGenerator API
+# PostalAddressGenerator
 
-## 概述
+隨機產生符合中華郵政投遞規則的台灣地址，每筆都附上對應的郵遞區號。主要拿來做測試資料：壓力測試、匯入流程的假資料、驗證自己的地址處理邏輯。
 
-`PostalAddressGenerator` 用於生成符合台灣郵遞投遞規則的隨機地址，主要用於測試。
-地址從 SQLite 資料庫中的投遞規則生成，確保符合實際的門牌號碼範圍與單雙號規則。
-
----
-
-## 基本用法
+地址是從套件內嵌的投遞規則產生的，門牌會落在規則允許的範圍內，並遵守單雙號的限制。不讀檔，也不連線。
 
 ```csharp
 using TaiwanUtilities;
@@ -15,21 +10,32 @@ using TaiwanUtilities;
 var generator = new PostalAddressGenerator();
 IReadOnlyList<GeneratedPostalAddress> addresses = generator.Generate(10);
 
-foreach (var addr in addresses)
+foreach (GeneratedPostalAddress addr in addresses)
 {
     Console.WriteLine($"{addr.FullAddress} ({addr.ZipCode})");
 }
 ```
 
----
+產生的是「規則上成立」的地址，不保證那個門牌真的有建築物。
 
-## PostalAddressGenerator
+## 建立產生器
 
 ```csharp
-public class PostalAddressGenerator
+public PostalAddressGenerator()          // 每次執行的結果都不同
+public PostalAddressGenerator(int seed)  // 相同的種子產生相同的地址序列
 ```
 
-### Generate
+測試要能重現時用帶種子的版本：
+
+```csharp
+var first = new PostalAddressGenerator(seed: 42).Generate(100);
+var second = new PostalAddressGenerator(seed: 42).Generate(100);
+// 兩次的地址與順序完全相同
+```
+
+同一個種子只保證在同一版套件內結果相同。郵遞區號資料每季更新，換了版本序列就可能不一樣。
+
+## Generate
 
 ```csharp
 public IReadOnlyList<GeneratedPostalAddress> Generate(
@@ -37,76 +43,36 @@ public IReadOnlyList<GeneratedPostalAddress> Generate(
     Action<int, int>? progressCallback = null)
 ```
 
-**參數：**
-- `count` — 要生成的地址數量
-- `progressCallback` — 進度回調 `(已生成數, 總數)`，可選
+回傳剛好 `count` 筆地址；`count` 是 0 時回傳空清單。
 
-**生成策略：**
-1. 優先從 `postal_rules` 表隨機選取規則生成
-2. 不足時從漸進式索引表補充
-
----
-
-## GeneratedPostalAddress
+`progressCallback` 收到的兩個引數是「已產生的筆數」和「總筆數」，每產生一萬筆呼叫一次。要求的數量不到一萬時不會被呼叫。
 
 ```csharp
-public class GeneratedPostalAddress
-```
-
-### 屬性
-
-| 名稱 | 型別 | 說明 |
-|------|------|------|
-| `Address` | `PostalAddress` | 結構化地址物件 |
-| `FullAddress` | `string` | 完整地址字串 |
-| `ZipCode` | `string` | 郵遞區號 |
-
-### 方法
-
-#### Validate
-
-```csharp
-public bool Validate()
-```
-
-驗證生成的地址是否能正確查詢到郵遞區號。
-
-#### GetValidation
-
-```csharp
-public PostalAddressValidation GetValidation()
-```
-
-取得詳細的地址驗證結果。
-
----
-
-## 使用範例
-
-### 批次生成並驗證
-
-```csharp
-var generator = new PostalAddressGenerator();
-var addresses = generator.Generate(100);
-
-int validCount = addresses.Count(a => a.Validate());
-Console.WriteLine($"驗證通過率: {(double)validCount / addresses.Count * 100:F1}%");
-```
-
-### 帶進度回調
-
-```csharp
-var generator = new PostalAddressGenerator();
-var addresses = generator.Generate(10000, (current, total) =>
+var addresses = generator.Generate(50_000, (done, total) =>
 {
-    if (current % 1000 == 0)
-        Console.WriteLine($"進度: {current}/{total}");
+    Console.WriteLine($"{done}/{total}");  // 10000/50000、20000/50000 …
 });
 ```
 
----
+## GeneratedPostalAddress
 
-## 相關 API
+| 成員 | 型別 | 說明 |
+|------|------|------|
+| `FullAddress` | `string` | 完整的地址字串 |
+| `ZipCode` | `string` | 這個地址的郵遞區號（3+3 碼） |
+| `Address` | `PostalAddress` | 拆解後的地址，可以直接讀縣市、路名、門牌等欄位 |
+| `Validate()` | `bool` | 用 `ZipCode.Find` 重新查一次，確認查到的郵遞區號和 `ZipCode` 相同 |
+| `GetValidation()` | `PostalAddressValidation` | 縣市、行政區、路名各自是否存在的詳細結果 |
+| `ToString()` | `string` | `完整地址 (郵遞區號)` |
 
-- [PostalAddress](API.md#postaladdress-類別)
-- [ZipCode.Find()](API.md#find)
+產生器的單元測試會確認每一筆產生的地址都查得回自己的郵遞區號，所以 `Validate()` 平常都是 `true`。它的用途是在你自己的測試裡當一道檢查：
+
+```csharp
+var addresses = new PostalAddressGenerator(seed: 1).Generate(1000);
+Assert.All(addresses, a => Assert.True(a.Validate()));
+```
+
+## 相關文件
+
+- [`PostalAddress`](API.md#postaladdress-類別)
+- [`ZipCode.Find`](API.md#find)
