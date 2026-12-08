@@ -8,6 +8,7 @@
 | 2.x | 3.0 |
 |---|---|
 | `ChineseProfanity.Censor(text)` | `ChineseProfanity.Contains(text)` |
+| `ZipCode.ToEnglishAddress(text)` | `PostalAddress.TryParse(text, out var a) ? a.ToEnglish() : null`（3.0.2026120108 起移除） |
 | `ReplacementCharacters.WhiteCircle` | `ProfanityReplacementCharacters.WhiteCircle`（改為 `const`） |
 | `BusinessAdministrationNumber.Validate(...)` | `UnifiedBusinessNumber.Validate(...)` |
 | `HolidayRole` | `RocHolidayRole` |
