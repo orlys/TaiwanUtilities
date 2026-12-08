@@ -1,21 +1,19 @@
-# 快速入門指南
-
-## 安裝
+# 快速入門
 
 ```bash
 dotnet add package TaiwanUtilities
 ```
 
-支援 .NET 10 / .NET 8 / .NET Standard 2.0 / .NET Framework 4.7.2
-
----
-
-## 郵遞區號查詢
+支援 .NET 10、.NET 8、.NET Standard 2.0、.NET Framework 4.7.2。所有型別都在 `TaiwanUtilities` 命名空間，裝好就能直接呼叫，不需要初始化。
 
 ```csharp
 using TaiwanUtilities;
+```
 
-// 查詢郵遞區號：查到是 ZipCodeFoundResult，查不到是 ZipCodeNotFoundResult
+## 查郵遞區號
+
+```csharp
+// 查到是 ZipCodeFoundResult，查不到是 ZipCodeNotFoundResult，不會丟例外
 ZipCodeResult result = ZipCode.Find("臺北市信義區市府路1號");
 if (result is ZipCodeFoundResult found)
 {
@@ -23,124 +21,144 @@ if (result is ZipCodeFoundResult found)
     Console.WriteLine(found.ZipCode3);  // 110
 }
 
-// 只有縣市或行政區、沒有門牌時查不到；要列出候選地址請用 ZipCode.GetSuggestions
+// 只有縣市、行政區而沒有門牌時查不到
 ZipCodeResult partial = ZipCode.Find("臺北市信義區");
 Console.WriteLine(partial is ZipCodeNotFoundResult);  // True
 ```
 
-## 地址解析
+地址只打到一半、要列出候選時用 `GetSuggestions`：
+
+```csharp
+IReadOnlyList<PostalAddressSuggestion> suggestions = ZipCode.GetSuggestions("台北市信義區市府", maxResults: 5);
+Console.WriteLine(suggestions[0].AddressText);  // 臺北市信義區市府路
+Console.WriteLine(suggestions[0].ZipCode);      // 110204
+```
+
+## 驗證地址
+
+```csharp
+PostalValidationResult ok = ZipCode.ValidateAddress("臺北市信義區市府路1號");
+Console.WriteLine(ok.IsValid);  // True
+Console.WriteLine(ok.ZipCode);  // 110204
+
+PostalValidationResult bad = ZipCode.ValidateAddress("臺北市信義區不存在路1號");
+Console.WriteLine(bad.IsValid);        // False
+Console.WriteLine(bad.FailureReason);  // RoadNotFound
+```
+
+## 拆解地址
 
 ```csharp
 PostalAddress addr = PostalAddress.Parse("臺北市信義區市府路1之2號3樓");
-Console.WriteLine(addr.City);       // 臺北市
-Console.WriteLine(addr.District);   // 信義區
-Console.WriteLine(addr.Road);       // 市府路
-Console.WriteLine(addr.Number);     // 1
-Console.WriteLine(addr.Floor);      // 3
+Console.WriteLine(addr.City);             // 臺北市
+Console.WriteLine(addr.District);         // 信義區
+Console.WriteLine(addr.Road);             // 市府路
+Console.WriteLine(addr.Number);           // 1
+Console.WriteLine(addr.Floor);            // 3樓
 Console.WriteLine(addr.GetFullNumber());  // 1之2號
+Console.WriteLine(addr.GetBaseAddress()); // 臺北市信義區市府路
 ```
 
-## 地址正規化
+解析時會順便正規化：「台」改成「臺」、全形數字轉半形、去掉標點，結果在 `NormalizedAddress`。
 
 ```csharp
-// Parse 會自動處理繁簡、全半形、標點，正規化結果在 NormalizedAddress
-var addr = PostalAddress.Parse("台北市，信義區，市府路１號");
-Console.WriteLine(addr.NormalizedAddress);  // "臺北市信義區市府路1號"
+PostalAddress messy = PostalAddress.Parse("台北市，信義區，市府路１號");
+Console.WriteLine(messy.NormalizedAddress);  // 臺北市信義區市府路1號
 ```
 
-## 地址驗證
+`Parse` 遇到不是地址的字串會丟出 `FormatException`。輸入來自使用者時用 `TryParse`：
 
 ```csharp
-PostalValidationResult v = ZipCode.ValidateAddress("臺北市信義區市府路1號");
-Console.WriteLine(v.IsValid);   // true
-Console.WriteLine(v.ZipCode);   // 110204
-
-PostalValidationResult v2 = ZipCode.ValidateAddress("臺北市信義區市府路99999號");
-Console.WriteLine(v2.IsValid);        // false
-Console.WriteLine(v2.FailureReason);  // NumberOutOfRange
+if (PostalAddress.TryParse(input, out PostalAddress? parsed))
+{
+    // 字串裡至少有一個地址單位（縣市、路、號、樓…）才會進來
+}
 ```
 
----
-
-## 中文數字
+## 轉成英文地址
 
 ```csharp
-using TaiwanUtilities;
-
-// 解析（中文 → decimal）
-ChineseNumeric cn = ChineseNumeric.Parse("貳千參佰陸拾玖");
-decimal value = cn;  // 2369
-
-// 格式化（decimal → 中文）
-ChineseNumeric num = 2369m;
-Console.WriteLine(num.ToString("TW"));  // 貳仟參佰陸拾玖
-Console.WriteLine(num.ToString("tw"));  // 二千三百六十九
-Console.WriteLine(num.ToString("FW"));  // ２３６９
+string? english = PostalAddress.Parse("臺北市中正區忠孝東路一段1號5樓").ToEnglish();
+Console.WriteLine(english);
+// 5F., No. 1, Sec. 1, Zhongxiao E. Rd., Zhongzheng Dist., Taipei City
 ```
 
----
+格式照中華郵政，路名用官方英譯。缺少縣市、行政區或路名，或查不到官方英文路名時，`ToEnglish()` 回傳 `null`。
 
-## 民國日期
+## 中文數字與金額
 
 ```csharp
-using TaiwanUtilities;
+// 中文 → decimal
+ChineseNumeric parsed = ChineseNumeric.Parse("貳千參佰陸拾玖");
+decimal value = parsed;  // 2369
 
-// 隱含轉換
-RocDateTime roc = new DateTime(2025, 10, 24);  // 114年10月24日
+// decimal → 中文
+ChineseNumeric number = 2369m;
+Console.WriteLine(number.ToString("TW"));  // 貳仟參佰陸拾玖
+Console.WriteLine(number.ToString("tw"));  // 二千三百六十九
+Console.WriteLine(number.ToString("FW"));  // ２３６９
 
-// 格式化
-Console.WriteLine(roc.ToString("d"));   // 114/10/24
-Console.WriteLine(roc.ToString("D"));   // 114年10月24日
-Console.WriteLine(roc.ToString("年月日"));  // 一百一十四年十月二十四日
+// 金額
+ChineseCurrency price = (ChineseCurrency)123.45m;
+Console.WriteLine(price.ToString("twd"));  // 壹佰貳拾參元肆角伍分
+Console.WriteLine(price.ToString("TWD"));  // 壹佰貳拾參元整（支票寫法：角、分不計）
+```
 
-// 國定假日
+## 民國日期與假日
+
+```csharp
+RocDateTime roc = new DateTime(2025, 10, 24);  // 可以直接從 DateTime 指派
+
+Console.WriteLine(roc.ToString("d"));     // 114/10/24
+Console.WriteLine(roc.ToString("D"));     // 114年10月24日
+Console.WriteLine(roc.ToString("日期"));  // 一百一十四年十月二十四日
+
 RocHoliday holiday = roc.Holiday;
-Console.WriteLine(holiday.IsHoliday);    // true
-Console.WriteLine(holiday.Description);  // 光復節補假
-
-// 從遠端更新假日資料（自動判斷當前年與下一年）
-await RocHolidayDataSet.UpdateAsync();
-
-// 或從本地 CSV 檔案更新
-await RocHolidayDataSet.UpdateFromAsync("holidays.csv");
+Console.WriteLine(holiday.IsHoliday);    // True
+Console.WriteLine(holiday.Description);  // 補假
 ```
 
----
+假日資料編在套件裡。要在執行期抓最新的公告：
+
+```csharp
+await RocHolidayDataSet.UpdateAsync();                    // 從遠端更新
+await RocHolidayDataSet.UpdateFromAsync("holidays.csv");  // 或從自己的 CSV 檔
+```
+
+全部的格式字串見 [README 的對照表](../README.md#民國日期-rocdatetime)。
 
 ## 證號驗證
 
 ```csharp
-using TaiwanUtilities;
-
-NationalIdentificationCardNumber.Validate("Y190290172");          // 身分證
-UnifiedBusinessNumber.Validate("12345675");                // 統編
-CitizenDigitalCertificateNumber.Validate("AB12345678901234");     // 自然人憑證
-ElectronicInvoiceMobileBarCode.Validate("/ABC1234");              // 手機條碼
-ElectronicInvoiceDonateCode.Validate("2134567");                  // 捐贈碼
+NationalIdentificationCardNumber.Validate("Y190290172");       // 身分證字號：True
+UnifiedBusinessNumber.Validate("12345675");                    // 統一編號：True
+CitizenDigitalCertificateNumber.Validate("AB12345678901234");  // 自然人憑證：True
+ElectronicInvoiceMobileBarCode.Validate("/2134567");           // 手機條碼：True
+ElectronicInvoiceDonateCode.Validate("2134567");               // 捐贈碼：True
 ```
 
----
+這些只看號碼本身合不合規則，不會查這個號碼是否真的存在。
 
-## 中文髒話過濾
+## 髒話過濾
 
 ```csharp
-using TaiwanUtilities;
+ChineseProfanity.Contains("幹你娘都是說說的而已");      // True
+ChineseProfanity.Replace("幹你娘都是說說的而已", '*');  // ***都是說說的而已
 
-// 偵測
-ChineseProfanity.Contains("幹你娘都是說說的而已");  // true
-
-// 取代
-ChineseProfanity.Replace("幹你娘都是說說的而已", '*');
-// "***都是說說的而已"
-
-// 不誤判
-ChineseProfanity.Contains("程式寫這樣乾脆別寫了");  // false
+// 一般用字不會被當成髒話
+ChineseProfanity.Contains("程式寫這樣乾脆別寫了");  // False
 ```
 
----
+有些詞要看上下文才知道是不是在罵人。預設的 `Strict` 模式看不出來就遮，`Lenient` 模式有證據才遮：
 
-## 更多資訊
+```csharp
+ChineseProfanity.Contains("母狗趴下");                                // True
+ChineseProfanity.Contains("母狗趴下", ChineseProfanityMode.Lenient);  // False
+```
 
-- [Postal API 文件](API.md)
-- [內嵌資源說明](EMBEDDED_RESOURCE.md)
-- [授權說明](LICENSING.md)
+## 接下來
+
+- [README](../README.md)：各模組的完整說明
+- [地址與郵遞區號 API](API.md)
+- [從 2.x 升級到 3.0](MIGRATION_3_0.md)
+- [授權細節](LICENSING.md)

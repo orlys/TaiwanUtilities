@@ -46,6 +46,27 @@ public sealed class ReadmeSampleTests
         Assert.Equal("110204", suggestions[0].ZipCode);
     }
 
+    // docs/QUICKSTART.md 裡 README 沒有的範例
+    [Fact]
+    public void Quickstart_Samples_MatchDocumentedResults()
+    {
+        // Arrange
+        var address = PostalAddress.Parse("臺北市信義區市府路1之2號3樓");
+        RocDateTime roc = new DateTime(2025, 10, 24);
+        ChineseNumeric number = 2369m;
+
+        // Act & Assert
+        Assert.IsType<ZipCodeNotFoundResult>(ZipCode.Find("臺北市信義區"));
+        Assert.Equal("3樓", address.Floor);
+        Assert.Equal("1之2號", address.GetFullNumber());
+        Assert.Equal("臺北市信義區市府路", address.GetBaseAddress());
+        Assert.Equal("臺北市信義區市府路1號", PostalAddress.Parse("台北市，信義區，市府路１號").NormalizedAddress);
+        Assert.Equal(2369m, (decimal)ChineseNumeric.Parse("貳千參佰陸拾玖"));
+        Assert.Equal("貳仟參佰陸拾玖", number.ToString("TW"));
+        Assert.Equal("114/10/24", roc.ToString("d"));
+        Assert.Equal("一百一十四年十月二十四日", roc.ToString("日期"));
+    }
+
     [Fact]
     public void ChineseDecimal_Samples_MatchDocumentedResults()
     {
