@@ -2,7 +2,7 @@
 
 [![CI/CD](https://github.com/Orlys/TaiwanUtilities/actions/workflows/ci.yml/badge.svg)](https://github.com/Orlys/TaiwanUtilities/actions/workflows/ci.yml) [![NuGet Version](https://img.shields.io/nuget/v/TaiwanUtilities)](https://www.nuget.org/packages/TaiwanUtilities) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-處理台灣在地資料的 .NET 程式庫：地址與郵遞區號、中文數字與金額、民國日期與國定假日、證號驗證、中文髒話過濾。資料都編在套件裡，執行期不讀檔、不連線、不需要初始化。
+處理台灣在地資料的 .NET 程式庫：地址與郵遞區號、中文數字與金額、民國日期與國定假日、證號驗證、中文髒話過濾。資料都編在套件裡，執行期不讀檔也不連線，裝好就能直接呼叫。
 
 ```bash
 dotnet add package TaiwanUtilities
@@ -12,12 +12,12 @@ dotnet add package TaiwanUtilities
 
 | 要做的事 | 用這個 |
 |---|---|
-| 查郵遞區號（3+3 碼）、驗證地址、地址自動完成 | [`ZipCode`](#-郵遞區號-zipcode) |
-| 把地址字串拆成縣市、路、巷、號、樓，或轉成英文地址 | [`PostalAddress`](#-地址-postaladdress) |
-| 中文數字、大寫金額與 `decimal` 互轉 | [`ChineseNumeric`、`ChineseCurrency`](#-中文數字-chinesenumeric--chinesecurrency) |
-| 民國日期的解析與格式化、查國定假日 | [`RocDateTime`](#-民國日期-rocdatetime) |
-| 驗證身分證字號、統一編號、自然人憑證、發票載具與捐贈碼 | [證號驗證](#-證號驗證) |
-| 偵測或遮蔽中文髒話 | [`ChineseProfanity`](#-中文髒話-chineseprofanity) |
+| 查郵遞區號（3+3 碼）、驗證地址、地址自動完成 | [`ZipCode`](#郵遞區號-zipcode) |
+| 把地址字串拆成縣市、路、巷、號、樓，或轉成英文地址 | [`PostalAddress`](#地址-postaladdress) |
+| 中文數字、大寫金額與 `decimal` 互轉 | [`ChineseNumeric`、`ChineseCurrency`](#中文數字-chinesenumeric--chinesecurrency) |
+| 民國日期的解析與格式化、查國定假日 | [`RocDateTime`](#民國日期-rocdatetime) |
+| 驗證身分證字號、統一編號、自然人憑證、發票載具與捐贈碼 | [證號驗證](#證號驗證) |
+| 偵測或遮蔽中文髒話 | [`ChineseProfanity`](#中文髒話-chineseprofanity) |
 
 ## 相容性
 
@@ -35,7 +35,7 @@ dotnet add package TaiwanUtilities
 
 ---
 
-## 🏠 郵遞區號 `ZipCode`
+## 郵遞區號 `ZipCode`
 
 內嵌中華郵政全台約 8 萬筆投遞規則，每季隨套件更新；資料版本可由 `ZipCode.DataVersion` 取得。
 
@@ -67,7 +67,7 @@ IReadOnlyList<PostalAddressSuggestion> suggestions = ZipCode.GetSuggestions("台
 // suggestions[0].ZipCode: "110204"
 ```
 
-## 📮 地址 `PostalAddress`
+## 地址 `PostalAddress`
 
 把地址字串拆成各個部分，並把「台」正規化成「臺」、全形數字轉半形。
 
@@ -94,9 +94,9 @@ bool parsed = PostalAddress.TryParse("Hello World", out PostalAddress? none); //
 - `Parse` 遇到不是地址的字串會丟出 `FormatException`。
 - `ToEnglish()` 在缺少縣市、行政區或路名，或查不到官方英文路名時回傳 `null`。
 
-## 🔢 中文數字 `ChineseNumeric` / `ChineseCurrency`
+## 中文數字 `ChineseNumeric` / `ChineseCurrency`
 
-中文數字與 `decimal` 互轉，支援繁體與簡體的大小寫、全形與半形數字。金額用另一個型別 `ChineseCurrency`，支票寫法依中央銀行的規範。
+中文數字與 `decimal` 互轉，繁體、簡體的大小寫和全形、半形數字都認得。金額另外用 `ChineseCurrency`，支票寫法照中央銀行的規範。
 
 ```csharp
 using TaiwanUtilities;
@@ -119,9 +119,9 @@ string check = price.ToString("TWD"); // 壹佰貳拾參元整（支票寫法：
 
 格式字串也可以用常數：`ChineseNumericFormats.TraditionalUppercase`、`ChineseCurrencyFormats.Check` 等。
 
-## 📅 民國日期 `RocDateTime`
+## 民國日期 `RocDateTime`
 
-民國紀年的日期時間，可以和 `DateTime`、`DateTimeOffset` 隱含轉換，支援民國前。內嵌行政院公告的國定假日（民國 87 年起）。
+民國紀年的日期時間，和 `DateTime`、`DateTimeOffset` 之間可以隱含轉換，民國前的日期也能用。國定假日查的是行政院公告的資料，從民國 87 年起。
 
 ```csharp
 using TaiwanUtilities;
@@ -193,7 +193,7 @@ await RocHolidayDataSet.UpdateFromStreamAsync(stream);
 RocHolidayDataSet.Reload();
 ```
 
-## ✅ 證號驗證
+## 證號驗證
 
 每個型別都是一個 `Validate` 方法，檢查號碼是否符合該種證號的規則（格式，以及有檢查碼的會驗檢查碼），回傳 `bool`。
 
@@ -218,11 +218,11 @@ bool isDonateCode = ElectronicInvoiceDonateCode.Validate("2134567"); // true
 
 這些只看號碼本身合不合規則，不會查這個號碼是否真的存在。
 
-## 🤬 中文髒話 `ChineseProfanity`
+## 中文髒話 `ChineseProfanity`
 
 偵測並遮蔽罵人的話與性相關的粗話，適合拿來做留言、暱稱這類使用者輸入的過濾。支援國語與閩南語用字（靠北、恁娘、拎北等）。
 
-不是單純比對黑名單：先把輸入正規化（簡體、全形、穿插的符號），再看這個字在句子裡的用法。同一個「操」，在「操場」是一般用字，在「操你」才是髒話。
+判斷時先把輸入正規化（簡體、全形、穿插的符號），再看這個字在句子裡怎麼用：同一個「操」，在「操場」是一般用字，在「操你」才是髒話。
 
 ```csharp
 using TaiwanUtilities;
@@ -252,7 +252,7 @@ bool safe3 = ChineseProfanity.Contains("幹部開會");             // false
 | 模式 | 看不出來的時候 | 適合 |
 |---|---|---|
 | `Strict`（預設） | 當成髒話遮掉，寧可錯殺 | 不能漏的場合，例如公開顯示的留言 |
-| `Lenient` | 放過，有證據才遮 | 誤遮比漏掉更傷的場合，例如寵物、農業相關的內容 |
+| `Lenient` | 放過，有證據才遮 | 誤遮的代價比漏掉高的場合，例如寵物、農業相關的內容 |
 
 明確的髒話和明確的一般用法，兩種模式的結果相同。
 
@@ -264,11 +264,11 @@ bool lenient = ChineseProfanity.Contains("母狗趴下", ChineseProfanityMode.Le
 bool pet = ChineseProfanity.Contains("我家母狗剛結紮"); // false
 ```
 
-這是規則式的過濾器，不是語言模型，會有漏抓與誤判。在公開的論壇語料上以 `Strict` 模式量測：含不雅用語的句子抓到 99.2%；標為「非侮辱」的留言有 2.98% 被命中（其中一部分確實帶粗話，只是沒有在罵人）。量測方式與已知的限制寫在 [docs/PROFANITY_FALSE_POSITIVE_REVIEW.md](docs/PROFANITY_FALSE_POSITIVE_REVIEW.md)。
+過濾全靠規則，會漏抓，也會誤判。在公開的論壇語料上以 `Strict` 模式量測：含不雅用語的句子抓到 99.2%；標為「非侮辱」的留言有 2.98% 被命中（其中一部分確實帶粗話，只是沒有在罵人）。量測方式與已知的限制寫在 [docs/PROFANITY_FALSE_POSITIVE_REVIEW.md](docs/PROFANITY_FALSE_POSITIVE_REVIEW.md)。
 
 ---
 
-## 📚 文件
+## 文件
 
 - [快速入門](docs/QUICKSTART.md)
 - [地址與郵遞區號 API](docs/API.md)
@@ -276,11 +276,11 @@ bool pet = ChineseProfanity.Contains("我家母狗剛結紮"); // false
 - [從 2.x 升級到 3.0](docs/MIGRATION_3_0.md)
 - [授權細節](docs/LICENSING.md)
 
-## 📄 授權
+## 授權
 
 程式碼採 [MIT License](LICENSE)。內嵌的政府資料採[政府資料開放授權條款](https://data.gov.tw/license)，細節見 [docs/LICENSING.md](docs/LICENSING.md)。
 
-## 🙏 感謝
+## 感謝
 
 - 郵遞區號資料：[中華郵政](https://www.post.gov.tw/)
 - 國定假日資料：[行政院人事行政總處](https://data.gov.tw/dataset/14718)
