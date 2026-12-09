@@ -234,11 +234,16 @@ public sealed class ReadmeSampleTests
     public void Validator_Samples_MatchDocumentedResults()
     {
         // Act & Assert
-        Assert.True(NationalIdentificationCardNumber.Validate("Y190290172"));
-        Assert.True(UnifiedBusinessNumber.Validate("12345675"));
-        Assert.True(CitizenDigitalCertificateNumber.Validate("AB12345678901234"));
-        Assert.True(ElectronicInvoiceMobileBarCode.Validate("/2134567"));
-        Assert.True(ElectronicInvoiceDonateCode.Validate("2134567"));
+        Assert.True(TaiwanIdentifiers.NationalIdentificationCardNumber.Validate("Y190290172"));
+        Assert.True(TaiwanIdentifiers.UnifiedBusinessNumber.Validate("12345675"));
+        Assert.True(TaiwanIdentifiers.CitizenDigitalCertificateNumber.Validate("AB12345678901234"));
+        Assert.True(TaiwanIdentifiers.ElectronicInvoiceMobileBarCode.Validate("/2134567"));
+        Assert.True(TaiwanIdentifiers.ElectronicInvoiceDonateCode.Validate("2134567"));
+        Assert.True(TaiwanIdentifiers.UnifiedBusinessNumber.Validate("00000011"));
+        Assert.False(TaiwanIdentifiers.UnifiedBusinessNumber.Validate("00000011", applyOldRules: true));
+
+        TaiwanIdentifier identifier = TaiwanIdentifiers.UnifiedBusinessNumber;
+        Assert.True(identifier.Validate(identifier.Generate()));
     }
 
     [Fact]

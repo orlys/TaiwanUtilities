@@ -9,15 +9,34 @@ using System.Text.RegularExpressions;
 /// <summary>
 /// 電子發票捐贈碼
 /// </summary>
-public static partial class ElectronicInvoiceDonateCode
+/// <remarks>
+/// 由 <see cref="TaiwanIdentifiers.ElectronicInvoiceDonateCode"/> 取得；3 至 7 碼數字，沒有檢查碼
+/// </remarks>
+public sealed partial class ElectronicInvoiceDonateCode : TaiwanIdentifier
 {
+    private const int MIN_LENGTH = 3;
+    private const int MAX_LENGTH = 7;
 
-    /// <summary>
-    /// 驗證是否為有效的電子發票捐贈碼
-    /// </summary>
-    /// <param name="input">3 至 7 碼數字的捐贈碼</param>
-    /// <returns>格式正確時為 <see langword="true"/>；<see langword="null"/> 或空白一律為 <see langword="false"/></returns>
-    public static bool Validate(string input) => ValidatorUtils.MatchCore(GetEidCodePattern(), input);
+    internal ElectronicInvoiceDonateCode()
+    {
+    }
+
+    private protected override bool ValidateCore(string input)
+    {
+        return ValidatorUtils.MatchCore(GetEidCodePattern(), input);
+    }
+
+    private protected override string GenerateCore(Random random)
+    {
+        var buffer = new char[random.Next(MIN_LENGTH, MAX_LENGTH + 1)];
+
+        for (var i = 0; i < buffer.Length; i++)
+        {
+            buffer[i] = (char)('0' + random.Next(10));
+        }
+
+        return new string(buffer);
+    }
 
 #if NET7_0_OR_GREATER
 

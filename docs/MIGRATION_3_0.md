@@ -10,7 +10,8 @@
 | `ChineseProfanity.Censor(text)` | `ChineseProfanity.Contains(text)` |
 | `ZipCode.ToEnglishAddress(text)` | `PostalAddress.TryParse(text, out var a) ? a.ToEnglish() : null`（3.0.2026120108 起移除） |
 | `ReplacementCharacters.WhiteCircle` | `ProfanityReplacementCharacters.WhiteCircle`（改為 `const`） |
-| `BusinessAdministrationNumber.Validate(...)` | `UnifiedBusinessNumber.Validate(...)` |
+| `BusinessAdministrationNumber.Validate(...)` | `TaiwanIdentifiers.UnifiedBusinessNumber.Validate(...)` |
+| `NationalIdentificationCardNumber.Validate(...)` 等五個靜態類別 | `TaiwanIdentifiers.NationalIdentificationCardNumber.Validate(...)`：五種證號改由 `TaiwanIdentifiers` 取得，型別名稱不變（3.0.2026120906 之後的版本） |
 | `HolidayRole` | `RocHolidayRole` |
 | `date.BeforeEra` | `date.IsBeforeEra` |
 | `date.IsHoliday` | `date.Holiday.IsHoliday` |

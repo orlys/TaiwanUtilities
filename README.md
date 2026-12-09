@@ -2,7 +2,7 @@
 
 [![CI/CD](https://github.com/Orlys/TaiwanUtilities/actions/workflows/ci.yml/badge.svg)](https://github.com/Orlys/TaiwanUtilities/actions/workflows/ci.yml) [![NuGet Version](https://img.shields.io/nuget/v/TaiwanUtilities)](https://www.nuget.org/packages/TaiwanUtilities) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-處理台灣在地資料的 .NET 程式庫：地址與郵遞區號、中文數字與金額、民國日期與國定假日、證號驗證、中文髒話過濾。資料都編在套件裡，執行期不讀檔也不連線，裝好就能直接呼叫。
+處理台灣在地資料的 .NET 程式庫：地址與郵遞區號、中文數字與金額、民國日期與國定假日、證號的驗證與產生、中文髒話過濾。資料都編在套件裡，執行期不讀檔也不連線，裝好就能直接呼叫。
 
 ```bash
 dotnet add package TaiwanUtilities
@@ -16,7 +16,7 @@ dotnet add package TaiwanUtilities
 | 把地址字串拆成縣市、路、巷、號、樓，或轉成英文地址 | [`PostalAddress`](#地址-postaladdress) |
 | 中文數字、大寫金額與 `decimal` 互轉 | [`ChineseNumeric`、`ChineseCurrency`](#中文數字-chinesenumeric--chinesecurrency) |
 | 民國日期的解析與格式化、查國定假日 | [`RocDateTime`](#民國日期-rocdatetime) |
-| 驗證身分證字號、統一編號、自然人憑證、發票載具與捐贈碼 | [證號驗證](#證號驗證) |
+| 驗證身分證字號、統一編號、自然人憑證、發票載具與捐贈碼，或產生測試用的號碼 | [`TaiwanIdentifiers`](#證號-taiwanidentifiers) |
 | 偵測或遮蔽中文髒話 | [`ChineseProfanity`](#中文髒話-chineseprofanity) |
 
 ## 相容性
@@ -193,30 +193,61 @@ await RocHolidayDataSet.UpdateFromStreamAsync(stream);
 RocHolidayDataSet.Reload();
 ```
 
-## 證號驗證
+## 證號 `TaiwanIdentifiers`
 
-每個型別都是一個 `Validate` 方法，檢查號碼是否符合該種證號的規則（格式，以及有檢查碼的會驗檢查碼），回傳 `bool`。
+五種證號都從 `TaiwanIdentifiers` 取得，每一種都能驗證，也能產生測試用的號碼。
 
 ```csharp
 using TaiwanUtilities;
 
 // 身分證字號
-bool isNationalId = NationalIdentificationCardNumber.Validate("Y190290172"); // true
+bool isNationalId = TaiwanIdentifiers.NationalIdentificationCardNumber.Validate("Y190290172"); // true
 
 // 營利事業統一編號
-bool isBan = UnifiedBusinessNumber.Validate("12345675"); // true
+bool isBan = TaiwanIdentifiers.UnifiedBusinessNumber.Validate("12345675"); // true
 
 // 自然人憑證號碼
-bool isCdc = CitizenDigitalCertificateNumber.Validate("AB12345678901234"); // true
+bool isCdc = TaiwanIdentifiers.CitizenDigitalCertificateNumber.Validate("AB12345678901234"); // true
 
 // 電子發票手機條碼
-bool isBarcode = ElectronicInvoiceMobileBarCode.Validate("/2134567"); // true
+bool isBarcode = TaiwanIdentifiers.ElectronicInvoiceMobileBarCode.Validate("/2134567"); // true
 
 // 電子發票捐贈碼
-bool isDonateCode = ElectronicInvoiceDonateCode.Validate("2134567"); // true
+bool isDonateCode = TaiwanIdentifiers.ElectronicInvoiceDonateCode.Validate("2134567"); // true
 ```
 
-這些只看號碼本身合不合規則，不會查這個號碼是否真的存在。
+驗證只看號碼本身合不合規則（格式，以及有檢查碼的會驗檢查碼），不會查這個號碼是否真的存在。
+
+身分證和統一編號各有一個多帶 `applyOldRules` 的版本：
+
+```csharp
+// 統一編號：2023 年起檢查碼由「可被 10 整除」放寬為「可被 5 整除」，預設用新規則
+bool newRule = TaiwanIdentifiers.UnifiedBusinessNumber.Validate("00000011");                      // true
+bool oldRule = TaiwanIdentifiers.UnifiedBusinessNumber.Validate("00000011", applyOldRules: true); // false
+
+// 身分證：applyOldRules 為 true 時，也接受 2021 年以前核發的舊式統一證號（第二碼為 A 至 D）
+```
+
+### 產生測試用的號碼
+
+```csharp
+string fakeId = TaiwanIdentifiers.NationalIdentificationCardNumber.Generate();
+string fakeBan = TaiwanIdentifiers.UnifiedBusinessNumber.Generate();
+
+// 傳入固定種子的 Random，每次執行得到相同的序列
+var random = new Random(42);
+string first = TaiwanIdentifiers.UnifiedBusinessNumber.Generate(random);
+string second = TaiwanIdentifiers.UnifiedBusinessNumber.Generate(random);
+```
+
+產生的號碼一定通過同一種證號的 `Validate`。號碼是隨機的，有可能剛好和真實存在的號碼相同，所以只適合當測試資料，不要拿去當成任何人的證號使用。
+
+五種證號都繼承 `TaiwanIdentifier`，需要用同一段程式處理多種證號時可以用這個型別：
+
+```csharp
+TaiwanIdentifier identifier = TaiwanIdentifiers.UnifiedBusinessNumber;
+bool valid = identifier.Validate(identifier.Generate()); // true
+```
 
 ## 中文髒話 `ChineseProfanity`
 
