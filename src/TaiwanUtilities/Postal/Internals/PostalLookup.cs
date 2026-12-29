@@ -196,20 +196,17 @@ internal static class PostalLookup
         return FindRoad(PostalData.DistrictGroupOffsets[d], PostalData.DistrictGroupOffsets[d + 1], road);
     }
 
-    /// <summary>回傳縣市、行政區、群組索引；false = 找不到。</summary>
-    internal static bool TryFindIndexed(
+    /// <summary>回傳縣市、行政區索引；false = 找不到。</summary>
+    internal static bool TryFindDistrictIndexed(
         string? city,
         string? district,
-        string? road,
         out int cityIdx,
-        out int districtIdx,
-        out int groupIdx)
+        out int districtIdx)
     {
         cityIdx = -1;
         districtIdx = -1;
-        groupIdx = -1;
 
-        if (string.IsNullOrEmpty(city) || string.IsNullOrEmpty(district) || road == null)
+        if (string.IsNullOrEmpty(city) || string.IsNullOrEmpty(district))
         {
             return false;
         }
@@ -219,7 +216,26 @@ internal static class PostalLookup
 
         districtIdx = FindName(PostalData.DistrictNames,
             PostalData.CityDistrictOffsets[cityIdx], PostalData.CityDistrictOffsets[cityIdx + 1], district!);
-        if (districtIdx < 0) return false;
+        return districtIdx >= 0;
+    }
+
+    /// <summary>回傳縣市、行政區、群組索引；false = 找不到。</summary>
+    internal static bool TryFindIndexed(
+        string? city,
+        string? district,
+        string? road,
+        out int cityIdx,
+        out int districtIdx,
+        out int groupIdx)
+    {
+        groupIdx = -1;
+
+        if (road == null || !TryFindDistrictIndexed(city, district, out cityIdx, out districtIdx))
+        {
+            cityIdx = -1;
+            districtIdx = -1;
+            return false;
+        }
 
         groupIdx = FindRoad(PostalData.DistrictGroupOffsets[districtIdx], PostalData.DistrictGroupOffsets[districtIdx + 1], road);
         return groupIdx >= 0;

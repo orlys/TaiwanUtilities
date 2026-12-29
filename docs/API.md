@@ -234,7 +234,7 @@ string? english = addr.ToEnglish();
 // "5F., No. 1, Sec. 1, Zhongxiao E. Rd., Zhongzheng Dist., Taipei City"
 ```
 
-`ToEnglish()` 的路名用中華郵政的官方英譯。缺少縣市、行政區或路名，或查不到官方英文路名時回傳 `null`。
+`ToEnglish()` 的路名用中華郵政的官方英譯。缺少縣市或行政區，或路名與村里都查不到官方英譯時回傳 `null`；沒有路名的村里地址會輸出官方村里英譯。
 
 ```csharp
 var validation = PostalAddress.Parse("臺北市信義區不存在路1號").ValidateComponents();

@@ -385,6 +385,46 @@ public class EnglishAddressTests
     // 輔助方法
     // =========================================================================
 
+    [Fact]
+    public void ToEnglish_VillageAddressWithoutRoad_UsesOfficialVillageName()
+    {
+        // Arrange
+        var address = PostalAddress.Parse("臺北市文山區木柵里10鄰5號");
+
+        // Act
+        var english = address.ToEnglish();
+
+        // Assert
+        Assert.Equal("No. 5, Muzha Vil., Wenshan Dist., Taipei City", english);
+    }
+
+    [Fact]
+    public void ToEnglish_UnknownVillageWithoutRoad_ReturnsNull()
+    {
+        // Arrange
+        var address = PostalAddress.Parse("臺北市文山區火星里5號");
+
+        // Act
+        var english = address.ToEnglish();
+
+        // Assert
+        Assert.Null(english);
+    }
+
+    [Fact]
+    public void ToEnglish_AddressWithRoad_OmitsVillage()
+    {
+        // Arrange
+        var address = PostalAddress.Parse("高雄市鼓山區樹德里鐵路街3號");
+
+        // Act
+        var english = address.ToEnglish();
+
+        // Assert
+        Assert.NotNull(english);
+        Assert.DoesNotContain("Vil.", english);
+    }
+
     private static int CountOccurrences(string source, string value)
     {
         int count = 0;

@@ -92,7 +92,7 @@ bool parsed = PostalAddress.TryParse("Hello World", out PostalAddress? none); //
 ```
 
 - `Parse` 遇到不是地址的字串會丟出 `FormatException`。
-- `ToEnglish()` 在缺少縣市、行政區或路名，或查不到官方英文路名時回傳 `null`。
+- `ToEnglish()` 在缺少縣市或行政區，或路名與村里都查不到官方英譯時回傳 `null`；沒有路名的村里地址會輸出官方村里英譯。
 
 ## 中文數字 `ChineseNumeric` / `ChineseCurrency`
 
