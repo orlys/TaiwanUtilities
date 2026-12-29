@@ -312,6 +312,14 @@ internal class AddressTokenizer
                     }
                 }
 
+                // 錯字別名後備：只有別名比正名消耗更長時才採用，正確路名不會被改寫
+                var aliasLen = PostalLookup.MatchLongestRoadAlias(cityName, district, remainingAddress, 0, out var aliasGroup);
+                if (aliasLen > roadLen)
+                {
+                    matchedRoad = PostalLookup.GetRoad(aliasGroup);
+                    roadLen = aliasLen;
+                }
+
                 if (roadLen > 0 && matchedRoad != null)
                 {
                     matchedRoadKey = matchedRoad;

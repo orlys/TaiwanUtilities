@@ -306,6 +306,41 @@ internal static class PostalLookup
     }
 
     /// <summary>
+    /// 在指定縣市行政區的路名錯字別名表中，找出從 text[index] 起最長匹配的別名，
+    /// 回傳消耗的輸入字元數（0 = 無匹配），<paramref name="group"/> 為其正名的群組索引。零配置。
+    /// </summary>
+    internal static int MatchLongestRoadAlias(string? city, string? district, string text, int index, out int group)
+    {
+        group = -1;
+        if (string.IsNullOrEmpty(city) || string.IsNullOrEmpty(district) ||
+            string.IsNullOrEmpty(text) || index >= text.Length)
+        {
+            return 0;
+        }
+
+        int c = FindName(PostalData.CityNames, 0, PostalData.CityNames.Length, city!);
+        if (c < 0) return 0;
+
+        int d = FindName(PostalData.DistrictNames,
+            PostalData.CityDistrictOffsets[c], PostalData.CityDistrictOffsets[c + 1], district!);
+        if (d < 0) return 0;
+
+        int best = 0;
+        for (int i = PostalData.DistrictRoadAliasOffsets[d]; i < PostalData.DistrictRoadAliasOffsets[d + 1]; i++)
+        {
+            if (TryMatchBlobPrefix(text, index, PostalData.RoadAliasBlob,
+                    PostalData.RoadAliasOffsets[i], PostalData.RoadAliasOffsets[i + 1], out int consumed) &&
+                consumed > best)
+            {
+                best = consumed;
+                group = PostalData.RoadAliasTargets[i];
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>
     /// 在指定縣市行政區底下，找出 <paramref name="road"/>（已是資料庫原生路名鍵）
     /// 最長的「真前綴」，條件是：該前綴本身也是同區的獨立 group，且以路型字
     /// （路/街/道/段/巷/弄/衖/線）結尾。用於把「規則裡包著別的規則」的複合鍵
@@ -470,9 +505,13 @@ internal static class PostalLookup
     /// <summary>比對 RoadBlob 中第 group 組是否為 text[index] 的前綴，零配置。</summary>
     private static bool TryMatchBlobRoadPrefix(string text, int index, int group, out int consumed)
     {
-        var blob = PostalData.RoadBlob;
-        int start = PostalData.RoadOffsets[group];
-        int end = PostalData.RoadOffsets[group + 1];
+        return TryMatchBlobPrefix(
+            text, index, PostalData.RoadBlob, PostalData.RoadOffsets[group], PostalData.RoadOffsets[group + 1], out consumed);
+    }
+
+    /// <summary>比對 blob[start, end) 是否為 text[index] 的前綴（臺／台與阿拉伯數字序號等價），零配置。</summary>
+    private static bool TryMatchBlobPrefix(string text, int index, string blob, int start, int end, out int consumed)
+    {
         int textIndex = index;
 
         for (int blobIndex = start; blobIndex < end;)

@@ -21,6 +21,7 @@ public sealed class AllocationBudgetTests
             { "ZipCode.Find 門牌不在規則內", 32 * 1024, delegate { ZipCode.Find("台北市大安區忠孝東路四段100巷5號3樓之2"); } },
             { "ZipCode.Find 只到行政區", 16 * 1024, delegate { ZipCode.Find("臺北市信義區"); } },
             { "ZipCode.Find 非地址", 16 * 1024, delegate { ZipCode.Find("這不是地址"); } },
+            { "ZipCode.Find 路名錯字", 9 * 1024, delegate { ZipCode.Find("南投縣草屯鎮嘉與街1號"); } },
             { "ZipCode.ValidateAddress", 16 * 1024, delegate { ZipCode.ValidateAddress("臺北市信義區市府路1號"); } },
             { "ZipCode.GetSuggestions 一筆", 32 * 1024, delegate { ZipCode.GetSuggestions("台北市信義區市府", 5); } },
             { "ZipCode.GetSuggestions 十筆", 128 * 1024, delegate { ZipCode.GetSuggestions("台北市信義區", 10); } },
