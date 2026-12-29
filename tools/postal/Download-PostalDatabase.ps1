@@ -180,6 +180,19 @@ try {
     Copy-Item -Path $dbfSource -Destination $OutputPath -Force
     Write-Host "  ✓ 已複製到: $OutputPath" -ForegroundColor Green
 
+    # 補充表（村里、村里別名、路名別名）：只複製這三個，安裝目錄內其他資料表含個資，不可碰
+    $supplementDir = Split-Path $OutputPath -Parent
+    if (-not $supplementDir) { $supplementDir = "." }
+    foreach ($name in @("village1.DBF", "village.DBF", "uroad.dbf")) {
+        $supplementSource = Join-Path "C:\Zip33U\DBF" $name
+        if (-not (Test-Path $supplementSource)) {
+            Write-Error "找不到補充表 $name 於 $supplementSource"
+            exit 1
+        }
+        Copy-Item -Path $supplementSource -Destination (Join-Path $supplementDir $name) -Force
+        Write-Host "  ✓ 已複製補充表: $name" -ForegroundColor Green
+    }
+
     # 完成
     Write-Host ""
     Write-Host "=== 下載完成！ ===" -ForegroundColor Green
