@@ -341,6 +341,77 @@ internal static class PostalLookup
     }
 
     /// <summary>
+    /// 在指定縣市行政區的村里與村里別名中，找出從 text[index] 起最長匹配者，
+    /// 回傳消耗的輸入字元數（0 = 無匹配），<paramref name="village"/> 為全域村里索引。零配置。
+    /// </summary>
+    /// <remarks>正名的最後一字在村／里／裡之間等價，別名須整串相符；同長時正名優先。</remarks>
+    internal static int MatchLongestVillage(string? city, string? district, string text, int index, out int village)
+    {
+        village = -1;
+        if (string.IsNullOrEmpty(city) || string.IsNullOrEmpty(district) ||
+            string.IsNullOrEmpty(text) || (index >= text.Length))
+        {
+            return 0;
+        }
+
+        var c = FindName(PostalData.CityNames, 0, PostalData.CityNames.Length, city!);
+        if (c < 0)
+        {
+            return 0;
+        }
+
+        var d = FindName(PostalData.DistrictNames,
+            PostalData.CityDistrictOffsets[c], PostalData.CityDistrictOffsets[c + 1], district!);
+        if (d < 0)
+        {
+            return 0;
+        }
+
+        var best = 0;
+        for (var i = PostalData.DistrictVillageOffsets[d]; i < PostalData.DistrictVillageOffsets[d + 1]; i++)
+        {
+            // 最後一字（村／里）不交給 blob 比對，改以村／里／裡等價另外判斷
+            if (TryMatchBlobPrefix(text, index, PostalData.VillageBlob,
+                    PostalData.VillageOffsets[i], PostalData.VillageOffsets[i + 1] - 1, out var stem) &&
+                ((stem + 1) > best) &&
+                ((index + stem) < text.Length) &&
+                (text[index + stem] is '村' or '里' or '裡'))
+            {
+                best = stem + 1;
+                village = i;
+            }
+        }
+
+        // 別名要比正名更長才採用，同長時正名優先
+        for (var i = PostalData.DistrictVillageAliasOffsets[d]; i < PostalData.DistrictVillageAliasOffsets[d + 1]; i++)
+        {
+            if (TryMatchBlobPrefix(text, index, PostalData.VillageAliasBlob,
+                    PostalData.VillageAliasOffsets[i], PostalData.VillageAliasOffsets[i + 1], out var consumed) &&
+                (consumed > best))
+            {
+                best = consumed;
+                village = PostalData.VillageAliasTargets[i];
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>取得第 village 個村里的正名（配置字串）。</summary>
+    internal static string GetVillage(int village)
+    {
+        var start = PostalData.VillageOffsets[village];
+        return PostalData.VillageBlob.Substring(start, PostalData.VillageOffsets[village + 1] - start);
+    }
+
+    /// <summary>取得第 village 個村里的官方英文名稱（含「Vil.」，配置字串）。</summary>
+    internal static string GetEnglishVillage(int village)
+    {
+        var start = PostalData.EnglishVillageOffsets[village];
+        return PostalData.EnglishVillageBlob.Substring(start, PostalData.EnglishVillageOffsets[village + 1] - start);
+    }
+
+    /// <summary>
     /// 在指定縣市行政區底下，找出 <paramref name="road"/>（已是資料庫原生路名鍵）
     /// 最長的「真前綴」，條件是：該前綴本身也是同區的獨立 group，且以路型字
     /// （路/街/道/段/巷/弄/衖/線）結尾。用於把「規則裡包著別的規則」的複合鍵

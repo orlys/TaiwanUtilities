@@ -287,37 +287,27 @@ internal class AddressTokenizer
 
             if (district != null)
             {
-                var roadLen = PostalLookup.MatchLongestRoad(cityName, district, remainingAddress, 0);
-                string? matchedRoad = roadLen > 0
-                    ? PostalLookup.GetLongestRoadName(cityName, district, remainingAddress, 0)
-                    : null;
-                if (roadLen > 0 && roadLen < remainingAddress.Length && remainingAddress[roadLen] is '村' or '里')
+                var roadLen = MatchRoad(cityName, district, remainingAddress, out var matchedRoad);
+
+                // 村里表比路名長才切村里，同長讓給路名，保住等於村名的路名鍵（如 南竿鄉 介壽村）；
+                // 村里表要先於「切在第一個村／里」，否則 豊里里 會被切成 豊里＋里上海街
+                var villageLen = PostalLookup.MatchLongestVillage(cityName, district, remainingAddress, 0, out var villageIndex);
+                string? village = null;
+                if (villageLen > roadLen)
                 {
-                    roadLen = 0;
-                    matchedRoad = null;
+                    village = PostalLookup.GetVillage(villageIndex);
+                }
+                else if (roadLen == 0)
+                {
+                    villageLen = MatchVillagePrefix(remainingAddress);
+                    village = villageLen > 0 ? remainingAddress[..villageLen] : null;
                 }
 
-                if (roadLen == 0)
+                if (village != null)
                 {
-                    var villageLen = MatchVillagePrefix(remainingAddress);
-                    if (villageLen > 0)
-                    {
-                        var village = remainingAddress[..villageLen];
-                        tokens.Add([string.Empty, string.Empty, village[..^1], village[^1..]]);
-                        remainingAddress = remainingAddress[villageLen..];
-                        roadLen = PostalLookup.MatchLongestRoad(cityName, district, remainingAddress, 0);
-                        matchedRoad = roadLen > 0
-                            ? PostalLookup.GetLongestRoadName(cityName, district, remainingAddress, 0)
-                            : null;
-                    }
-                }
-
-                // 錯字別名後備：只有別名比正名消耗更長時才採用，正確路名不會被改寫
-                var aliasLen = PostalLookup.MatchLongestRoadAlias(cityName, district, remainingAddress, 0, out var aliasGroup);
-                if (aliasLen > roadLen)
-                {
-                    matchedRoad = PostalLookup.GetRoad(aliasGroup);
-                    roadLen = aliasLen;
+                    tokens.Add([string.Empty, string.Empty, village[..^1], village[^1..]]);
+                    remainingAddress = remainingAddress[villageLen..];
+                    roadLen = MatchRoad(cityName, district, remainingAddress, out matchedRoad);
                 }
 
                 if (roadLen > 0 && matchedRoad != null)
@@ -342,6 +332,30 @@ internal class AddressTokenizer
         }
 
         return tokens;
+    }
+
+    /// <summary>
+    /// 比對 <paramref name="text"/> 開頭的路名，回傳消耗字元數（0 = 無匹配）。
+    /// 正名後面緊接村／里時作廢；錯字別名只有比正名更長時才採用，正確路名不會被改寫。
+    /// </summary>
+    private static int MatchRoad(string city, string district, string text, out string? road)
+    {
+        var length = PostalLookup.MatchLongestRoad(city, district, text, 0);
+        road = length > 0 ? PostalLookup.GetLongestRoadName(city, district, text, 0) : null;
+        if ((length > 0) && (length < text.Length) && (text[length] is '村' or '里'))
+        {
+            length = 0;
+            road = null;
+        }
+
+        var aliasLength = PostalLookup.MatchLongestRoadAlias(city, district, text, 0, out var aliasGroup);
+        if (aliasLength > length)
+        {
+            road = PostalLookup.GetRoad(aliasGroup);
+            length = aliasLength;
+        }
+
+        return length;
     }
 
     private static int MatchVillagePrefix(string text)
