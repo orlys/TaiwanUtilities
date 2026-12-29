@@ -204,12 +204,12 @@ public class PostalAddressTests
     public void Parse_TownshipAddress_ExtractsTownship()
     {
         // Arrange & Act
-        var comp = PostalAddress.Parse("苗栗縣頭份鎮中央路1號");
+        var comp = PostalAddress.Parse("苗栗縣竹南鎮中山路1號");
 
         // Assert
         Assert.Equal("苗栗縣", comp.City);
-        Assert.Equal("頭份鎮", comp.District);
-        Assert.Equal("中央路", comp.Road);
+        Assert.Equal("竹南鎮", comp.District);
+        Assert.Equal("中山路", comp.Road);
     }
 
     [Fact]

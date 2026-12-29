@@ -275,6 +275,44 @@ internal static class PostalLookup
     }
 
     /// <summary>
+    /// 以詞幹比對行政區：區名去掉最後一字為詞幹（至少 2 字），輸入中詞幹後緊接 市/鎮/鄉/區 即命中，
+    /// 用來接受改制前的舊寫法（如 板橋市 → 板橋區）。取最長詞幹，零配置。
+    /// </summary>
+    /// <param name="district">命中的行政區在 <c>PostalData.DistrictNames</c> 的索引，未命中為 -1。</param>
+    /// <returns>消耗的輸入字元數（詞幹＋1），未命中為 0。</returns>
+    internal static int MatchDistrictByStem(string? city, string text, int index, out int district)
+    {
+        district = -1;
+        if (string.IsNullOrEmpty(city) || string.IsNullOrEmpty(text) || index >= text.Length)
+        {
+            return 0;
+        }
+
+        var c = FindName(PostalData.CityNames, 0, PostalData.CityNames.Length, city!);
+        if (c < 0) return 0;
+
+        var names = PostalData.DistrictNames;
+        var lo = PostalData.CityDistrictOffsets[c];
+        var hi = PostalData.CityDistrictOffsets[c + 1];
+        var avail = text.Length - index;
+        var bestStem = 0;
+
+        for (var d = lo; d < hi; d++)
+        {
+            var stem = names[d].Length - 1;
+            if (stem > bestStem && stem >= 2 && stem < avail &&
+                text[index + stem] is '市' or '鎮' or '鄉' or '區' &&
+                RegionMatchesTaiEquivalent(text, index, names[d], stem))
+            {
+                bestStem = stem;
+                district = d;
+            }
+        }
+
+        return bestStem == 0 ? 0 : bestStem + 1;
+    }
+
+    /// <summary>
     /// 在指定縣市行政區底下，找出從 text[index] 起與已知路名最長匹配的長度
     /// （消耗的輸入字元數，0 = 無匹配）。路名以資料庫 RoadBlob 為準，
     /// 避免 regex 在「鐵路街」「忠孝東路一段」這類內部含路/街/道/段

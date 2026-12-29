@@ -57,6 +57,15 @@ internal class AddressTokenizer
     ];
 
     /// <summary>
+    /// 2010 年改制前的縣名與對應的現行市名
+    /// </summary>
+    private static readonly (string Legacy, string Current)[] s_legacyCounties =
+    [
+        ("臺北縣", "新北市"), ("桃園縣", "桃園市"), ("臺中縣", "臺中市"),
+        ("臺南縣", "臺南市"), ("高雄縣", "高雄市")
+    ];
+
+    /// <summary>
     /// Token 正規表達式：匹配地址中的各個組成部分
     /// 支援多層附號（如：150之1之1之1）
     /// </summary>
@@ -256,6 +265,20 @@ internal class AddressTokenizer
             }
         }
 
+        // 現行縣市都沒命中時，再試舊縣市，並改用現行名稱
+        if (cityName == null)
+        {
+            foreach (var (legacy, current) in s_legacyCounties)
+            {
+                if (StartsWithTaiEquivalent(normalized, legacy))
+                {
+                    cityName = current;
+                    remainingAddress = normalized[legacy.Length..];
+                    break;
+                }
+            }
+        }
+
         // 如果識別到城市，加入城市 token
         if (cityName != null)
         {
@@ -283,6 +306,17 @@ internal class AddressTokenizer
                 district = remainingAddress[..districtLen];
                 tokens.Add([string.Empty, string.Empty, district[..^1], district[^1..]]);
                 remainingAddress = remainingAddress[districtLen..];
+            }
+            else
+            {
+                // 舊鄉鎮市寫法（板橋市 → 板橋區）：用詞幹比對，並改用正式區名
+                var stemLen = PostalLookup.MatchDistrictByStem(cityName, remainingAddress, 0, out var stemDistrict);
+                if (stemLen > 0)
+                {
+                    district = PostalData.DistrictNames[stemDistrict];
+                    tokens.Add([string.Empty, string.Empty, district[..^1], district[^1..]]);
+                    remainingAddress = remainingAddress[stemLen..];
+                }
             }
 
             if (district != null)
