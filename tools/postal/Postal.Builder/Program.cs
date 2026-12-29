@@ -570,7 +570,7 @@ class Program
             foreach (var cityGroup in flatGroups.GroupBy(e => e.city))
             {
                 cityNames.Add(cityGroup.Key);
-                englishCityNames.Add(FirstNonEmpty(cityGroup.SelectMany(e => e.rules).Select(r => r.EnglishCity)));
+                englishCityNames.Add(CompleteEnglishCity(cityGroup.Key, FirstNonEmpty(cityGroup.SelectMany(e => e.rules).Select(r => r.EnglishCity))));
                 foreach (var distGroup in cityGroup.GroupBy(e => e.district))
                 {
                     districtNames.Add(distGroup.Key);
@@ -753,6 +753,30 @@ class Program
                 sb.Append(ch);
         }
         return sb.ToString();
+    }
+
+    /// <summary>
+    /// 補回被 DBF 欄寬截斷的英文縣市字尾。
+    /// </summary>
+    /// <remarks>
+    /// ECITY 欄寬只有 15 字元，「Lienchiang County」會被截成「Lienchiang Coun」。
+    /// </remarks>
+    static string CompleteEnglishCity(string city, string english)
+    {
+        var suffix = city.EndsWith("縣") ? "County" : city.EndsWith("市") ? "City" : null;
+        var space = english.LastIndexOf(' ');
+        if (suffix is null || space < 0 || english.EndsWith(suffix))
+        {
+            return english;
+        }
+
+        var tail = english.Substring(space + 1);
+        if (tail.Length == 0 || !suffix.StartsWith(tail, StringComparison.Ordinal))
+        {
+            return english;
+        }
+
+        return english.Substring(0, space + 1) + suffix;
     }
 
     static string FirstNonEmpty(IEnumerable<string?> values)

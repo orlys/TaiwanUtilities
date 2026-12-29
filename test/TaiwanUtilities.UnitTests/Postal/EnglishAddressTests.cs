@@ -34,6 +34,9 @@ public class EnglishAddressTests
     [InlineData(
         "金門縣金城鎮民生路1號",
         "No. 1, Minsheng Rd., Jincheng Township, Kinmen County")]
+    [InlineData(
+        "連江縣南竿鄉介壽村1號",
+        "No. 1, Jieshou Vil., Nangan Township, Lienchiang County")]
     public void ToEnglish_SmokeCase_ReturnsOfficialFormat(string chinese, string expected)
     {
         // Arrange
