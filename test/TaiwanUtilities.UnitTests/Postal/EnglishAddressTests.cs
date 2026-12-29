@@ -381,6 +381,22 @@ public class EnglishAddressTests
         Assert.Equal(result1, result2);
     }
 
+    [Fact]
+    public void ToEnglish_FullWidthDigitInOfficialEnglish_OutputsHalfWidth()
+    {
+        // Arrange
+        // 郵局 EROAD 原文為「147th N. ４th Ln., Minzu St.」，夾帶一個全形數字
+        var address = PostalAddress.Parse("臺中市大雅區民族街147北四巷1號");
+
+        // Act
+        var english = address.ToEnglish();
+
+        // Assert
+        Assert.NotNull(english);
+        Assert.Contains("147th N. 4th Ln., Minzu St.", english);
+        Assert.All(english!, c => Assert.True(c < 0x80, $"非 ASCII 字元：{c}"));
+    }
+
     // =========================================================================
     // 輔助方法
     // =========================================================================

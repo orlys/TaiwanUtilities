@@ -79,7 +79,7 @@ internal static class SupplementTables
 
             if (seen.Add((city, district, name)))
             {
-                result.Add(new VillageEntry(city, district, name, row[3]));
+                result.Add(new VillageEntry(city, district, name, Program.ToHalfWidth(row[3])!));
             }
         });
 

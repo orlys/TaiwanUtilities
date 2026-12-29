@@ -790,6 +790,35 @@ class Program
         return english.Substring(0, space + 1) + suffix;
     }
 
+    /// <summary>
+    /// 把英文欄位裡的全形 ASCII 字元與全形空白轉成半形。
+    /// </summary>
+    /// <remarks>
+    /// 郵局英譯偶有全形字，如 EROAD「147th N. ４th Ln., Minzu St.」。
+    /// </remarks>
+    internal static string? ToHalfWidth(string? value)
+    {
+        if (value is null)
+        {
+            return null;
+        }
+
+        var chars = value.ToCharArray();
+        for (var i = 0; i < chars.Length; i++)
+        {
+            if (chars[i] is >= '\uFF01' and <= '\uFF5E')
+            {
+                chars[i] = (char)(chars[i] - 0xFEE0);
+            }
+            else if (chars[i] == '\u3000')
+            {
+                chars[i] = ' ';
+            }
+        }
+
+        return new string(chars);
+    }
+
     static string FirstNonEmpty(IEnumerable<string?> values)
     {
         foreach (var value in values)
@@ -1121,9 +1150,9 @@ class Program
                     City = city,
                     Area = area,
                     Road = reader.GetString(reader.GetOrdinal("ROAD"))?.Trim() ?? "",
-                    EnglishCity = reader.GetString(reader.GetOrdinal("ECITY"))?.Trim(),
-                    EnglishArea = reader.GetString(reader.GetOrdinal("EAREA"))?.Trim(),
-                    EnglishRoad = reader.GetString(reader.GetOrdinal("EROAD"))?.Trim(),
+                    EnglishCity = ToHalfWidth(reader.GetString(reader.GetOrdinal("ECITY"))?.Trim()),
+                    EnglishArea = ToHalfWidth(reader.GetString(reader.GetOrdinal("EAREA"))?.Trim()),
+                    EnglishRoad = ToHalfWidth(reader.GetString(reader.GetOrdinal("EROAD"))?.Trim()),
 
                     LaneStart = GetNullableInt(reader, "LANE"),
                     LaneEnd = GetNullableInt(reader, "LANE1"),
