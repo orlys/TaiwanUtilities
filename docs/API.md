@@ -185,6 +185,12 @@ var addr = PostalAddress.Parse("臺北市大安區忠孝東路三段217巷3弄1�
 - `Parse` 在 `address` 是 `null` 時丟 `ArgumentNullException`，不是地址時丟 `FormatException`。
 - `TryParse` 在這兩種情況回傳 `false`，`result` 為 `null`。
 
+解析時會對照郵局資料做幾項正規化，原始字串仍在 `RawAddress`：
+
+- 路名寫錯字時，`Road` 回傳正名：`臺中市霧峰區復與二段1號` 的 `Road` 是 `復興路`，`Section` 是 `二段`，`ZipCode.Find` 也查得到。路名本身正確時不會被改寫。
+- 村里是郵局資料內已知的名稱或別名時，`Village` 回傳正名：`豊里里` 是 `豐里里`，`新埤裡` 是 `新埤村`，`護國村` 是 `護國里`。不認得的村里維持原本的切法（`火星里` 還是 `火星里`）。結尾是「鄉」「鎮」的別名（如 `南和鎮`）不採用。
+- 接受合併前的縣名（`臺北縣`、`桃園縣`、`臺中縣`、`臺南縣`、`高雄縣`，`台` 或 `臺` 皆可）和舊的鄉鎮市寫法（`板橋市`、`瑞芳鎮`、`頭份鎮`）。`City` 與 `District` 回傳現行名稱：`新北市`、`板橋區`、`頭份市`。
+
 解析只看字面，不檢查地址是否存在。`火星市某區某路1號` 解析得出來，要確認存在請用 `ValidateComponents()` 或 `ZipCode.ValidateAddress`。
 
 兩個方法各有一個多帶 `IFormatProvider?` 的版本，是為了實作 `IParsable<PostalAddress>`（.NET 7 以上），傳入的值不影響結果。
@@ -193,11 +199,11 @@ var addr = PostalAddress.Parse("臺北市大安區忠孝東路三段217巷3弄1�
 
 | 屬性 | 型別 | 說明 |
 |------|------|------|
-| `City` | `string?` | 縣市 |
-| `District` | `string?` | 鄉鎮市區 |
-| `Village` | `string?` | 村里 |
+| `City` | `string?` | 縣市；合併前的縣名回傳現行名稱 |
+| `District` | `string?` | 鄉鎮市區；舊寫法回傳現行名稱 |
+| `Village` | `string?` | 村里；郵局資料內已知的寫法回傳正名 |
 | `Neighborhood` | `string?` | 鄰 |
-| `Road` | `string?` | 路、街 |
+| `Road` | `string?` | 路、街；錯字回傳正名 |
 | `Section` | `string?` | 段，含單位字（`三段`） |
 | `Lane` | `string?` | 巷，含單位字（`96巷`），也可能是有名字的巷（`中一巷`） |
 | `LaneNumber` | `int?` | 巷的號碼；沒有巷或巷有名字時為 `null` |

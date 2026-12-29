@@ -8,7 +8,7 @@
 - [地址與郵遞區號 API](API.md)：`ZipCode`、`PostalAddress` 與相關型別的成員
 - [測試用地址產生器](POSTAL_ADDRESS_GENERATOR_API.md)：`PostalAddressGenerator`
 - [從 2.x 升級到 3.0](MIGRATION_3_0.md)：改名、移除與行為改變
-- [授權細節](LICENSING.md)：程式碼採 MIT，內嵌的政府資料採 OGDL-Taiwan-1.0
+- [授權細節](LICENSING.md)：程式碼採 MIT；郵遞區號資料依中華郵政的公開授權聲明，辦公日曆表資料採 OGDL-Taiwan-1.0
 
 ## 行為與限制
 

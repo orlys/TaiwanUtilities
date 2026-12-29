@@ -2,7 +2,7 @@
 // Copyright (c) 2024-2026 Orlys
 //
 // TaiwanUtilities - Taiwan Postal Code Query Library
-// Postal code data from Chunghwa Post under OGDL-Taiwan-1.0
+// Postal code data from Chunghwa Post (3+3 郵遞區號公開授權聲明; see NOTICE.md)
 
 namespace TaiwanUtilities.Internals;
 
