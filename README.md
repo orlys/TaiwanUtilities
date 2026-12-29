@@ -309,7 +309,7 @@ bool pet = ChineseProfanity.Contains("我家母狗剛結紮"); // false
 
 ## 授權
 
-程式碼採 [MIT License](LICENSE)。內嵌的政府資料採[政府資料開放授權條款](https://data.gov.tw/license)，細節見 [docs/LICENSING.md](docs/LICENSING.md)。
+程式碼採 [MIT License](LICENSE)。內嵌資料依資料種類各有授權：郵遞區號資料依中華郵政股份有限公司「3+3 郵遞區號」公開授權聲明；辦公日曆表（國定假日）資料採[政府資料開放授權條款第 1 版](https://data.gov.tw/license)（OGDL-Taiwan-1.0）。細節見 [docs/LICENSING.md](docs/LICENSING.md)。
 
 ## 感謝
 
