@@ -102,9 +102,11 @@ public static class ZipCode
             if (!found && !string.IsNullOrEmpty(addr.Village))
                 found = PostalLookup.TryFind(addr.City, addr.District, addr.Village, out ruleSet);
 
-            // 郵局有時只用村里名去掉村／里當路名鍵（如 嘉義市東區 後湖）
-            if (!found && !string.IsNullOrEmpty(addr.Village))
-                found = PostalLookup.TryFind(addr.City, addr.District, addr.Village![..^1], out ruleSet);
+            // 郵局有時只用村里名去掉村／里當路名鍵（如 嘉義市東區 後湖）；單字村里去掉後是空鍵，不查
+            if (!found && (addr.Village is { Length: > 1 }))
+            {
+                found = PostalLookup.TryFind(addr.City, addr.District, addr.Village[..^1], out ruleSet);
+            }
         }
 
         if (!found)

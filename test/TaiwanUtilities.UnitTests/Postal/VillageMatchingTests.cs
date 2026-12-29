@@ -88,4 +88,22 @@ public sealed class VillageMatchingTests
         Assert.Equal("火星里", parsed.Village);
         Assert.Equal("舟山路", parsed.Road);
     }
+
+    [Fact]
+    public void Find_SingleCharVillage_SkipsStemFallback()
+    {
+        // Arrange
+        // 村里只有一個字時去掉村／里會變成空鍵，不得拿空鍵查路名
+        var address = "臺北市大安區里1號";
+
+        // Act
+        var parsed = PostalAddress.Parse(address);
+        var result = ZipCode.Find(address);
+        var validation = ZipCode.ValidateAddress(address);
+
+        // Assert
+        Assert.Equal("里", parsed.Village);
+        Assert.False(result.IsFound());
+        Assert.False(validation.IsValid);
+    }
 }

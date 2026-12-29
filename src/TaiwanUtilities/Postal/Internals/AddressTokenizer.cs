@@ -57,12 +57,21 @@ internal class AddressTokenizer
     ];
 
     /// <summary>
-    /// 2010 年改制前的縣名與對應的現行市名
+    /// 升格前（2010 年、2014 年）的縣名與對應的現行市名
     /// </summary>
     private static readonly (string Legacy, string Current)[] s_legacyCounties =
     [
         ("臺北縣", "新北市"), ("桃園縣", "桃園市"), ("臺中縣", "臺中市"),
         ("臺南縣", "臺南市"), ("高雄縣", "高雄市")
+    ];
+
+    /// <summary>
+    /// 改過名的舊鄉鎮與對應的現行區名，先於詞幹比對查詢
+    /// </summary>
+    private static readonly (string City, string Legacy, string Current)[] s_renamedTownships =
+    [
+        // 三民鄉 2008 年改名那瑪夏鄉，詞幹比對會誤配到三民區
+        ("高雄市", "三民鄉", "那瑪夏區")
     ];
 
     /// <summary>
@@ -309,13 +318,18 @@ internal class AddressTokenizer
             }
             else
             {
-                // 舊鄉鎮市寫法（板橋市 → 板橋區）：用詞幹比對，並改用正式區名
-                var stemLen = PostalLookup.MatchDistrictByStem(cityName, remainingAddress, 0, out var stemDistrict);
-                if (stemLen > 0)
+                // 舊鄉鎮市寫法：先查改名表（三民鄉 → 那瑪夏區），再用詞幹比對（板橋市 → 板橋區），都改用正式區名
+                var legacyLen = MatchRenamedTownship(cityName, remainingAddress, out district);
+                if (legacyLen == 0)
                 {
-                    district = PostalData.DistrictNames[stemDistrict];
+                    legacyLen = PostalLookup.MatchDistrictByStem(cityName, remainingAddress, 0, out var stemDistrict);
+                    district = (legacyLen > 0) ? PostalData.DistrictNames[stemDistrict] : null;
+                }
+
+                if (district != null)
+                {
                     tokens.Add([string.Empty, string.Empty, district[..^1], district[^1..]]);
-                    remainingAddress = remainingAddress[stemLen..];
+                    remainingAddress = remainingAddress[legacyLen..];
                 }
             }
 
@@ -374,22 +388,40 @@ internal class AddressTokenizer
     /// </summary>
     private static int MatchRoad(string city, string district, string text, out string? road)
     {
-        var length = PostalLookup.MatchLongestRoad(city, district, text, 0);
-        road = length > 0 ? PostalLookup.GetLongestRoadName(city, district, text, 0) : null;
+        var length = PostalLookup.MatchLongestRoad(city, district, text, 0, out var group);
         if ((length > 0) && (length < text.Length) && (text[length] is '村' or '里'))
         {
             length = 0;
-            road = null;
         }
 
         var aliasLength = PostalLookup.MatchLongestRoadAlias(city, district, text, 0, out var aliasGroup);
         if (aliasLength > length)
         {
-            road = PostalLookup.GetRoad(aliasGroup);
             length = aliasLength;
+            group = aliasGroup;
         }
 
+        road = (length > 0) ? PostalLookup.GetRoad(group) : null;
         return length;
+    }
+
+    /// <summary>
+    /// 比對 <paramref name="text"/> 開頭的改名舊鄉鎮，回傳消耗字元數（0 = 無匹配）
+    /// </summary>
+    private static int MatchRenamedTownship(string city, string text, out string? district)
+    {
+        foreach (var (renamedCity, legacy, current) in s_renamedTownships)
+        {
+            if ((city.Length == renamedCity.Length) && StartsWithTaiEquivalent(city, renamedCity) &&
+                StartsWithTaiEquivalent(text, legacy))
+            {
+                district = current;
+                return legacy.Length;
+            }
+        }
+
+        district = null;
+        return 0;
     }
 
     private static int MatchVillagePrefix(string text)

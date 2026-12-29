@@ -53,6 +53,40 @@ public sealed class RoadAliasTests
     }
 
     [Fact]
+    public void Parse_AliasLongerThanExactRoad_AdoptsAlias()
+    {
+        // Arrange
+        // 礁溪街本身是路名鍵，但別名「礁溪街一段」更長，指向礁溪路一段
+        var address = "宜蘭縣礁溪鄉礁溪街一段1號";
+
+        // Act
+        var parsed = PostalAddress.Parse(address);
+        var result = ZipCode.Find(address);
+
+        // Assert
+        Assert.Equal("礁溪路", parsed.Road);
+        Assert.Equal("一段", parsed.Section);
+        Assert.Equal("262005", result.ShouldBeFound().ZipCode);
+    }
+
+    [Fact]
+    public void Parse_ExactRoadWithoutLongerAliasMatch_KeepsExactRoad()
+    {
+        // Arrange
+        // 同區有以「礁溪街」開頭的別名，但輸入沒有接段號，別名不成立
+        var address = "宜蘭縣礁溪鄉礁溪街1號";
+
+        // Act
+        var parsed = PostalAddress.Parse(address);
+        var result = ZipCode.Find(address);
+
+        // Assert
+        Assert.Equal("礁溪街", parsed.Road);
+        Assert.Null(parsed.Section);
+        Assert.Equal("262002", result.ShouldBeFound().ZipCode);
+    }
+
+    [Fact]
     public void Tokenize_ExactRoad_IsNotRewritten()
     {
         // Arrange
