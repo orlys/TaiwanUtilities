@@ -83,7 +83,7 @@ Console.WriteLine(english);
 // 5F., No. 1, Sec. 1, Zhongxiao E. Rd., Zhongzheng Dist., Taipei City
 ```
 
-格式照中華郵政，路名用官方英譯。缺少縣市、行政區或路名，或查不到官方英文路名時，`ToEnglish()` 回傳 `null`。
+格式照中華郵政，路名用官方英譯。缺少縣市或行政區，或路名與村里都查不到官方英譯時，`ToEnglish()` 回傳 `null`；沒有路名的村里地址會輸出官方村里英譯。
 
 ## 中文數字與金額
 

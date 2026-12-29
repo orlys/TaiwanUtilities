@@ -4,7 +4,7 @@
 
 ## Download-PostalDatabase.ps1
 
-自動下載中華郵政 3+3 郵遞區號資料庫並提取 rall1.dbf。
+自動下載中華郵政 3+3 郵遞區號安裝檔，提取 rall1.dbf 與三個補充表（village1.DBF、village.DBF、uroad.dbf）。
 
 ### 系統需求
 
@@ -32,7 +32,7 @@
 2. **下載 .rar 檔案** - 下載所有分割檔案
 3. **解壓縮** - 使用 7-Zip 解壓縮得到安裝檔
 4. **靜默安裝** - 執行安裝到 `C:\Zip33U\`
-5. **複製資料庫** - 從 `C:\Zip33U\DBF\rall1.dbf` 複製到指定位置
+5. **複製資料庫** - 從 `C:\Zip33U\DBF\` 複製 `rall1.dbf` 到指定位置，三個補充表（`village1.DBF`、`village.DBF`、`uroad.dbf`）複製到同一目錄；任一缺檔就中止
 6. **清理暫存** - 刪除暫存檔案
 
 ## Postal.Builder
@@ -47,7 +47,7 @@
 # 1. 下載最新資料
 .\tools\postal\Download-PostalDatabase.ps1
 
-# 2. 生成靜態 C# 資料
+# 2. 生成靜態 C# 資料（codegen 會一併讀取 rall1.dbf 同目錄的 village1.DBF、village.DBF、uroad.dbf）
 dotnet run --project tools/postal/Postal.Builder --framework net10.0 -- codegen temp\rall1.dbf src\TaiwanUtilities\Postal\PostalData.g.cs
 
 # 3. 重新建置專案
