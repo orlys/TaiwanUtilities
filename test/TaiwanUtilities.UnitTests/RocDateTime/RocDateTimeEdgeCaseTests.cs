@@ -705,6 +705,14 @@ public sealed class RocDateTimeEdgeCaseTests
     [InlineData("民國日期時間", 6)]
     [InlineData("datetime", 6)]
     [InlineData("Mdd", 3)]
+    // 正規表示式的特殊字元在自訂格式裡是字面字元
+    [InlineData("yyy|MM|dd", 3)]
+    [InlineData("yyy(MM)dd", 3)]
+    [InlineData("yyy[MM]dd", 3)]
+    [InlineData("yyy{MM}dd", 3)]
+    [InlineData("yyy+MM*dd?", 3)]
+    [InlineData(@"yyy\MM$dd", 3)]
+    [InlineData("^yyy.MM.dd", 3)]
     public void ParseExact_OutputOfTheSameFormat_RestoresTheWrittenFields(string format, int fields)
     {
         // Arrange
@@ -713,6 +721,9 @@ public sealed class RocDateTimeEdgeCaseTests
             new RocDateTime(114, 12, 31, 23, 59, 59),
             new RocDateTime(113, 2, 29, 9, 5, 7),
             new RocDateTime(110, 10, 10),
+            // 中文數字中間的 0 寫成「〇」：一百〇五、民國前九百〇九
+            new RocDateTime(105, 10, 10, 10, 5, 0),
+            new RocDateTime(-909, 9, 9),
             new RocDateTime(1, 1, 1),
             new RocDateTime(-1, 12, 31, 23, 59, 59),
             new RocDateTime(-4, 6, 9, 9, 5, 7),
@@ -781,6 +792,9 @@ public sealed class RocDateTimeEdgeCaseTests
     // 字面字元要完全相同，空白也是
     [InlineData("114-12-01", "yyy/MM/dd")]
     [InlineData("114x12x01", "yyy.MM.dd")]
+    [InlineData("1141024", "yyy|MM|dd")]
+    [InlineData("114", "yyy|MM|dd")]
+    [InlineData("1141024", "yyy(MM)dd")]
     [InlineData(" 114/12/01", "d")]
     [InlineData("114/12/01  10:23:45", "f")]
     [InlineData("114年12月1日10時23分45秒", "G")]
@@ -818,6 +832,10 @@ public sealed class RocDateTimeEdgeCaseTests
     [InlineData("114", "Q")]
     [InlineData("114", "")]
     [InlineData("114", " ")]
+    // 病態的格式讓比對逾時（每次呼叫約 1 秒），當成不相符，TryParseExact 不拋例外：60 個 1 加 !，30 個 yyy
+    [InlineData(
+        "111111111111111111111111111111111111111111111111111111111111!",
+        "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy")]
     public void ParseExact_TextThatDoesNotMatchTheFormat_IsRejected(string input, string format)
     {
         // Act
@@ -840,6 +858,24 @@ public sealed class RocDateTimeEdgeCaseTests
         Assert.Equal(default(RocDateTime), value);
     }
 
+    // 例外訊息指出原因：不是格式、格式沒寫到年，或字串與格式不符
+    [Theory]
+    [InlineData("114", "Q", "Unknown format 'Q'.")]
+    [InlineData("114", " ", "Unknown format ' '.")]
+    [InlineData("12", "MM", "Format 'MM' does not write a year")]
+    [InlineData("114-12-01", "yyy/MM/dd", "Input string does not match the format 'yyy/MM/dd'.")]
+    public void ParseExact_Failure_MessageNamesTheCause(string input, string format, string expected)
+    {
+        // Act
+        var error = Record.Exception(delegate
+        {
+            RocDateTime.ParseExact(input, format);
+        });
+
+        // Assert
+        Assert.StartsWith(expected, Assert.IsType<FormatException>(error).Message, StringComparison.Ordinal);
+    }
+
     [Theory]
     // yyy 是 1 到 3 位數，ToString 寫的是 3 位
     [InlineData("114/12/01", "yyy/MM/dd", 114, 12, 1)]
@@ -853,6 +889,9 @@ public sealed class RocDateTimeEdgeCaseTests
     // g 與 G 兩種寫法都收
     [InlineData("114/12/01", RocDateTimeFormats.ShortGeneral, 114, 12, 1)]
     [InlineData("114年12月1日", RocDateTimeFormats.LongGeneral, 114, 12, 1)]
+    // 自訂格式裡的「年」「月」「日」是格式，要讀 114年10月24日 這類寫法用 D，月與日補不補零都收
+    [InlineData("114年10月24日", RocDateTimeFormats.LongDate, 114, 10, 24)]
+    [InlineData("114年03月05日", RocDateTimeFormats.LongDate, 114, 3, 5)]
     public void ParseExact_WrittenDate_ReturnsTheDate(string input, string format, int year, int month, int day)
     {
         // Act

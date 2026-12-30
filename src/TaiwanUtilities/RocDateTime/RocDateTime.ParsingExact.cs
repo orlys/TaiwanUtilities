@@ -24,7 +24,7 @@ partial struct RocDateTime
     /// <item><description><c>MM</c>、<c>dd</c>、<c>HH</c>、<c>mm</c>、<c>ss</c> 是兩位數；<c>D</c>、<c>T</c> 這類格式裡沒補零的月、日、時、分、秒是 1 到 2 位數。數字只收半形。</description></item>
     /// <item><description><c>d</c>、<c>D</c>、<c>f</c>、<c>F</c>、<c>m</c>、<c>M</c> 等具名格式照 <c>ToString</c> 的寫法比對，民前跟著格式寫成 <c>^</c> 或「民前」；<c>g</c>、<c>G</c> 只有日期與日期加時間兩種寫法都收。</description></item>
     /// <item><description>中文格式（「民國年」「年」「月」「日」「時」「分」「秒」「民國日期」「日期」「時間」）的中文數字要與 <c>ToString</c> 寫的相同：114 是「一百一十四」，「一一四」「一百十四」都不收；民前寫成「民前」或「民國前」，跟著格式。</description></item>
-    /// <item><description>其他字元照字面比對，空白也是。自訂格式裡的「年」「月」「日」本身就是格式（<c>yyy年MM月dd日</c> 會寫出 <c>114一百一十四年10十月24二十四日</c>），同一個欄位寫兩次時兩處要相同。</description></item>
+    /// <item><description>其他字元照字面比對，空白也是。自訂格式裡的「年」「月」「日」本身就是格式（<c>yyy年MM月dd日</c> 會寫出 <c>114一百一十四年10十月24二十四日</c>），同一個欄位寫兩次時兩處要相同；要讀 <c>114年10月24日</c>、<c>114年03月05日</c> 這類寫法，格式用 <c>D</c>。</description></item>
     /// </list>
     /// 格式沒寫到的欄位：月與日是 1，時、分、秒是 0。沒寫到年的格式（如 <c>MM</c>、<c>t</c>、「時間」）讀不出值，一律是格式錯誤。
     /// 年在民前 999 到民國 999 之間且不為 0、日期要存在、時 0–23、分與秒 0–59，超出範圍是格式錯誤。結果不受文化設定影響。
@@ -34,7 +34,7 @@ partial struct RocDateTime
         Guard.ThrowIfNull(s);
         if (!TryParseExact(s, format, out var result))
         {
-            throw new FormatException($"Input string does not match the format '{format}'.");
+            throw new FormatException(FormatProvider.FailureMessage(format));
         }
         return result;
     }
@@ -120,10 +120,10 @@ partial struct RocDateTime
             try
             {
                 match = Regex.Match(
-                    s,
-                    $@"\A(?:{pattern})\z",
-                    RegexOptions.ExplicitCapture | RegexOptions.CultureInvariant,
-                    TimeSpan.FromMilliseconds(1000));
+                    input: s,
+                    pattern: $@"\A(?:{pattern})\z",
+                    options: RegexOptions.ExplicitCapture | RegexOptions.CultureInvariant,
+                    matchTimeout: TimeSpan.FromMilliseconds(1000));
             }
             catch (RegexMatchTimeoutException)
             {
@@ -170,6 +170,20 @@ partial struct RocDateTime
                 return false;
             }
             return true;
+        }
+
+        // ParseExact 失敗時的訊息，指出原因：不是格式、格式沒寫到年，或字串與格式不符
+        public static string FailureMessage(string format)
+        {
+            var groups = new List<string>();
+            if (BuildExactPattern(format, groups) is null)
+            {
+                return $"Unknown format '{format}'. See {nameof(RocDateTimeFormats)}.";
+            }
+
+            return groups.Exists(delegate (string name) { return name[0] is 'y'; })
+                ? $"Input string does not match the format '{format}'."
+                : $"Format '{format}' does not write a year, so it cannot produce a {nameof(RocDateTime)}.";
         }
 
         // 每個 case 對應 FormatCore 的同一個 case；群組名稱是欄位字母加流水號，記在 groups。不是格式時回傳 null
@@ -219,7 +233,7 @@ partial struct RocDateTime
                 RocDateTimeFormats.Date => BuildExactPattern("年", groups) + BuildExactPattern("月", groups) + BuildExactPattern("日", groups),
                 RocDateTimeFormats.Time => BuildExactPattern("時", groups) + BuildExactPattern("分", groups) + BuildExactPattern("秒", groups),
 
-                var formats when !string.IsNullOrWhiteSpace(formats) && GetFormatPattern().IsMatch(formats) => BuildCustomExactPattern(formats, groups),
+                var custom when !string.IsNullOrWhiteSpace(custom) && GetFormatPattern().IsMatch(custom) => BuildCustomExactPattern(custom, groups),
 
                 _ => null,
             };
