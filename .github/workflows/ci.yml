@@ -42,7 +42,8 @@ jobs:
     - name: Build
       run: dotnet build --configuration Release --no-restore
 
-    # 跑方案裡所有的測試專案，包含 DotNetVersionUpdater.Tests、ReleaseVersion.Tests（版號計算；測試自建暫存 git repo）
+    # 跑方案裡所有的測試專案，包含 update-dotnet-versions.yml 用的 DotNetVersionUpdater.Tests、ReleaseVersion.Tests（版號計算；測試自建暫存 git repo）；
+    # windows-latest 上 TaiwanUtilities.UnitTests 另外以 net472 跑一次，檔名前綴讓兩個目標框架的結果各存一檔
     - name: Test
       shell: bash
       run: |
@@ -50,14 +51,19 @@ jobs:
           --configuration Release \
           --no-build \
           --verbosity normal \
-          --logger "trx;LogFileName=test-results.trx"
+          --logger "trx;LogFilePrefix=test-results"
+
+    # update-holidays.yml 用的 Python 腳本（只用標準函式庫，runner 內建的 Python 即可）
+    - name: Test CI scripts
+      if: runner.os == 'Linux'
+      run: python3 -m unittest discover -s tools/holidays -v
 
     - name: Upload test results
       uses: actions/upload-artifact@v4
       if: always()
       with:
         name: test-results-${{ matrix.os }}
-        path: '**/test-results.trx'
+        path: '**/test-results*.trx'
 
   # 只有「會改變已發佈 nupkg」的變動才發版。準則：進 nupkg 或直接定義套件內容/版號者觸發。
   #   觸發：src/（程式碼 + PostalData.g.cs）、data/（假日 CSV 經 T4 嵌入）、

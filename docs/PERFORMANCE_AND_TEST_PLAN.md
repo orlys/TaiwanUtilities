@@ -129,8 +129,8 @@ net10.0、Release，同一支量測程式分別連結 `main` 與 `refactor`，�
 - [x] **T1-9 驗證器的結尾換行與全形數字**：`NationalIdentificationCardNumber.Validate("A123456789\n")` 丟 `IndexOutOfRangeException`；統一編號加結尾換行仍回傳 `true`；身分證字號混入全形數字回傳 `true`（皆已重現）。正規表示式的 `$` 改 `\z`、`\d` 改 `[0-9]`。
 - [x] **T1-10 `DateTime` 的 `Kind` 為 `Unspecified` 時被當成機器本地時間**（未重現：本機就是 UTC+8）。若屬實，`ReadmeSampleTests` 與 README 的日期範例在 UTC 的 CI 上會失敗。要先決定語意：一律視為臺北時間，或維持現狀並修文件。
   **結果**：決定一律視為臺北時間，不讀執行機器的時區。本機是 UTC+8，行為在這台機器上無法與修改前區分，要等 CI（UTC）驗證。
-- [ ] **T1-11 其他未重現的推論**：`ValidateComponents` 對帶單位的巷弄字串（`96巷`）用 `int.TryParse` 永遠失敗；假日資料的 Release 更新不會覆蓋已快取的年份；取消權杖被吞掉；非 NET7 的解析正規表示式逾時寫成 1000 分鐘。逐項先寫測試確認。
-  **進度**：`ValidateComponents` 的巷弄解析已確認是 bug 並修正（見 D1）；非 NET7 的正規表示式逾時已修正。假日資料 Release 更新不覆蓋已快取年份、取消權杖被吞掉這兩項尚未處理。
+- [x] **T1-11 其他未重現的推論**：`ValidateComponents` 對帶單位的巷弄字串（`96巷`）用 `int.TryParse` 永遠失敗；假日資料的 Release 更新不會覆蓋已快取的年份；取消權杖被吞掉；非 NET7 的解析正規表示式逾時寫成 1000 分鐘。逐項先寫測試確認。
+  **進度**：`ValidateComponents` 的巷弄解析已確認是 bug 並修正（見 D1）；非 NET7 的正規表示式逾時已修正。假日資料的兩項已用假的 `HttpMessageHandler` 寫測試確認並修正：Release 與 data.gov.tw 下載到的年份會整年取代快取；`UpdateAsync` 的取消權杖往外拋 `OperationCanceledException`，連線失敗丟 `HttpRequestException`。
 
 #### T2　髒話偵測的誤判（需要使用者決定詞庫）
 

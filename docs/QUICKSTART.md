@@ -122,7 +122,7 @@ Console.WriteLine(holiday.Description);  // 補假
 假日資料編在套件裡。要在執行期抓最新的公告：
 
 ```csharp
-await RocHolidayDataSet.UpdateAsync();                    // 從遠端更新
+await RocHolidayDataSet.UpdateAsync();                    // 從遠端更新；連不上時丟 HttpRequestException
 await RocHolidayDataSet.UpdateFromAsync("holidays.csv");  // 或從自己的 CSV 檔
 ```
 

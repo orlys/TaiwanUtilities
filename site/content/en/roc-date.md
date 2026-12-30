@@ -69,7 +69,7 @@ Numeric formats mark years before the era with `^` (`RocDateTime.BeforeEraSymbol
 
 ## How do I parse an ROC date string? {#parse}
 
-`RocDateTime.Parse` understands 114/10/24 with slashes or hyphens, the compact 1141024, 民國114年10月24日 and 民前4年6月9日, as well as forms written in Chinese numerals or full-width digits, optionally followed by a time. Unrecognized strings and dates that don't exist throw `FormatException`; use `TryParse` if you'd rather not handle exceptions. A Gregorian 2025-10-24, however, is parsed as an ROC year without any exception.
+`RocDateTime.Parse` understands 114/10/24 with slashes, hyphens or dots, the compact 1141024, 民國114年10月24日 and 民前4年6月9日, as well as forms written in Chinese numerals or full-width digits, optionally followed by a time. Unrecognized strings, dates that don't exist, digits that can be read more than one way, and Gregorian dates such as 2025-10-24 or 20251024 (detected as described below) all throw `FormatException`; use `TryParse` if you'd rather not handle exceptions.
 
 ```csharp Parse ROC dates
 DateTime slash = RocDateTime.Parse("114/10/24");                   // 2025-10-24
@@ -82,7 +82,25 @@ DateTime withTime = RocDateTime.Parse("114/10/24 14:30");          // 2025-10-24
 bool ok = RocDateTime.TryParse("88/02/29", out _);                 // false (ROC year 88 has no February 29)
 ```
 
-Whitespace in the string is removed first, and neither the `IFormatProvider` argument of `Parse` nor the current culture affects the result. Don't pass Gregorian date strings to `Parse`; the [pitfalls](#pitfalls) explain why.
+Neither the `IFormatProvider` argument of `Parse` nor the current culture affects the result. Digits can be ASCII, full-width or Chinese numerals; each run of Chinese numerals is converted on its own, so whitespace between two runs makes two numbers: 一一四/十/二十 九 is 9:00 on October 20 of ROC year 114. These forms are accepted, and any other form throws:
+
+- **Before the era**: the string may start with 民國; years before the era are written 民前, 民國前, 前, `^` or `-`, optionally followed by whitespace, as in 民前4年6月9日 or ^0040609.
+- **Separated dates**: a 1- to 3-digit year and a 1- or 2-digit month and day, separated by `/`, `-`, `.` or whitespace, as in 79.10.24 or 99 12 1. The 年, 月 and 日 markers work too, with 日 optional or written 號, as in 114年10月24號; markers can't be mixed with `/`, `-`, `.` or whitespace used as a separator, so 114年10-24, 114.10.24日 and 114 10 24日 throw.
+- **Padded compact dates**: 6 digits with a year other than 00, a month from 01 to 12 and a day from 01 to 31 are `yyMMdd`, and 7 digits are `yyyMMdd`, so 791024 is October 24 of ROC year 79 and 1141024 October 24 of ROC year 114; a date that doesn't exist throws instead of being split another way, as in 791131 (November has no 31st).
+- **Unpadded compact dates**: 5 digits, or 6 digits whose year, month and day don't fit `yyMMdd`, are tried in every split and accepted only when exactly one split has a year other than 0, a month from 1 to 12 and a day from 1 to 31: 99120 is January 20 of ROC year 99, 114325 March 25 of ROC year 114, and 001011, whose year 00 doesn't count, January 1 of ROC year 1, while 114102 could be January 2 or October 2 and 34229 could be February 29 of ROC year 34 or February 9 of ROC year 342, so both throw. Five digits that also read as a year and month `yyyMM` (year 1 to 999, month 01 to 12) throw, as in 11410, which could be October of ROC year 114.
+- **Date and time in one run**: with 8 to 13 digits, an even count takes a 6-digit date and an odd count a 7-digit one, and the rest is the hour, hour and minutes, or hour, minutes and seconds, as in 11410241430. A run of 7 to 9 digits followed directly by 時, 點 or `:` is a padded date and a one- or two-digit hour, accepted only when exactly one split has a year other than 0, a month from 1 to 12, a day from 1 to 31 and an hour from 0 to 23, as in 11410249:30; 03102310時 could also be 0:00 on February 31 of ROC year 31 and throws; 99010114時 could be 14:00 on January 1 of ROC year 99 or 4:00 on October 11 of ROC year 990 and throws, while 99010114 without 時 is 14:00 on January 1 of ROC year 99.
+- **Time**: after whitespace, directly after 日, or after a compact date also after a single `-`. It is written 14:30, 14:30:15, 14時30分15秒 (分 and 秒 optional), or as digits for the hour, hour and minutes, or hour, minutes and seconds, as in 114/10/24 14:30, 114年10月24日14時30分, 1141024-1430 or 990101 9. A 7-digit run followed by `-` and one or two digits throws when its first 6 digits are also a date, since it has two readings: 9901019-15 could be 15:00 on October 19 of ROC year 990 or 9:15 on January 1 of ROC year 99.
+- **Ranges**: hours 0 to 23, minutes and seconds 0 to 59, and the date must exist; a part out of range throws instead of being split another way, as in 114/10/24 25.
+
+Gregorian dates throw `FormatException`, judged by the first run of digits after Chinese numerals and full-width digits are converted:
+
+- Exactly four digits followed by `/`, `-`, `.`, whitespace or 年, whatever the year, as in 2025/10/24 or 1799/1231; an ROC year has at most three digits.
+- A run of 8, 10, 12 or 14 digits that ends the string or is followed by whitespace and reads in full as `yyyyMMdd`, `yyyyMMddHH`, `yyyyMMddHHmm` or `yyyyMMddHHmmss` with a year from 1800 to 2099, such as 20251024.
+- A 6-digit run that isn't a valid `yyMMdd` and whose first 4 digits are 1800 to 2099 followed by 01 to 12 is a Gregorian year and month, such as 202510; 200101 reads as `yyMMdd` and stays January 1 of ROC year 20.
+
+A date before 1800 or after 2099 written as 8 digits that happen to read as a 6-digit date and a two-digit hour is read as an ROC form: 17010101 reads as 1:00 on January 1 of ROC year 17. The [pitfalls](#pitfalls) show how to convert Gregorian strings.
+
+Earlier versions lent digits of the time to the date, picked one reading when there were two, and split the digits another way when a part was out of range: 114/10/12 3:30 read as 23:30 on October 1, 1141024-1430 as 4:14:30 on January 2, and 114102 as January 2. These forms now follow the rules above, and a string without exactly one reading throws.
 
 ## What format strings are available? {#formats}
 
@@ -137,9 +155,10 @@ So even when your code runs on a cloud host set to UTC, `RocDateTime.Today` is s
 
 ## Common pitfalls {#pitfalls}
 
-Most `RocDateTime` problems come from input: Gregorian strings parsed as ROC years, UTC times read from a database without a time zone marker, and default values such as `DateTime.MinValue`. On output, watch out for 年, 月 and 日 inside custom formats, format strings copied from `DateTime`, and how JSON writes the value.
+Most `RocDateTime` problems come from input: Gregorian strings passed to `Parse`, unpadded compact dates, UTC times read from a database without a time zone marker, and default values such as `DateTime.MinValue`. On output, watch out for 年, 月 and 日 inside custom formats, format strings copied from `DateTime`, and how JSON writes the value.
 
-- **Passing a Gregorian date string to `RocDateTime.Parse`**: `Parse("2025/10/24")` throws `FormatException`, but `Parse("2025-10-24")` doesn't throw — it parses as May 1 of ROC year 202. Parse Gregorian strings with `DateTime.Parse` or `DateTime.ParseExact` first, then assign the result to a `RocDateTime`.
+- **Passing a Gregorian date string to `RocDateTime.Parse`**: `Parse` reads only ROC years, so 2025/10/24, 2025-10-24 and 20251024 all throw `FormatException`. Parse Gregorian strings with `DateTime.Parse` or `DateTime.ParseExact` first, then assign the result to a `RocDateTime`. An ROC year 18 to 20 date written together with its time as one run of digits may be read as Gregorian: 20010114, meant as 2 p.m. on January 1 of ROC year 20, reads as January 14, 2001 and throws. Put a space between the date and the time, as in 200101 14:00.
+- **Writing an unpadded 6-digit date**: 6 digits that read as a valid `yyMMdd` are always read that way, so 100110 9 is 9:00 on January 10 of ROC year 10, not of ROC year 100. Pad the month and day in compact dates: 9:00 on January 10 of ROC year 100 is 1000110 9.
 - **Converting UTC times from a database directly**: a `DateTime` read from a database is usually `Unspecified`, so it is treated as Taipei time and ends up 8 hours off. If the stored value is UTC, mark it with `DateTime.SpecifyKind(value, DateTimeKind.Utc)` first, or store a `DateTimeOffset` instead.
 - **Using `DateTime.MinValue` to mean "no date"**: it is outside the supported range and throws `ArgumentOutOfRangeException` on conversion; conversely, `default(RocDateTime)` is January 1 of ROC year 1, which isn't an empty value either. Use `RocDateTime?` when there is no date; `RocDateTime.From(DateTime?)` returns `null` when given `null`.
 - **Writing 年, 月 or 日 literally in a custom format**: these characters are format strings themselves, so `ToString("yyy年MM月dd日")` gives `112一百一十二年03三月05五日`. For 112年3月5日 use `D`; for the zero-padded 112年03月05日 use string interpolation: `$"{date:yyy}年{date:MM}月{date:dd}日"`.

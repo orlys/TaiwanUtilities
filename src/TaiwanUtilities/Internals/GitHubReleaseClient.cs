@@ -1,5 +1,6 @@
 namespace TaiwanUtilities.Internals;
 
+using System;
 using System.Net.Http;
 using System.Text.Json;
 using System.Threading;
@@ -15,65 +16,54 @@ internal static class GitHubReleaseClient
     /// <summary>
     /// 查詢指定 tag 的 release，回傳發布時間和 asset 下載 URL
     /// </summary>
-    /// <param name="releaseTag">Release tag 名稱（如 "database-latest"）</param>
-    /// <param name="assetFileName">要尋找的 asset 檔案名稱（如 "zipcode.db"）</param>
+    /// <param name="httpClient">送出請求用的用戶端</param>
+    /// <param name="releaseTag">Release tag 名稱（如 "holidays-latest"）</param>
+    /// <param name="assetFileName">要尋找的 asset 檔案名稱（如 "holidays.csv"）</param>
     /// <param name="ct">取消權杖</param>
-    /// <returns>發布時間和下載 URL，若查詢失敗則回傳 null</returns>
-    internal static async Task<(string publishedAt, string downloadUrl)?> GetReleaseInfoAsync(
-        string releaseTag, string assetFileName, CancellationToken ct)
+    /// <returns>發布時間和下載 URL</returns>
+    /// <exception cref="HttpRequestException">連不上或回應錯誤</exception>
+    /// <exception cref="InvalidOperationException">回應缺少發布時間或指定的 asset</exception>
+    internal static async Task<(string publishedAt, string downloadUrl)> GetReleaseInfoAsync(
+        HttpClient httpClient, string releaseTag, string assetFileName, CancellationToken ct)
     {
-        try
-        {
-            var httpClient = SharedHttpClient.Instance;
-
-            var releaseUrl = $"https://api.github.com/repos/{GITHUB_REPOSITORY}/releases/tags/{releaseTag}";
-            var response = await httpClient.GetAsync(releaseUrl, ct).ConfigureAwait(false);
-
-            if (!response.IsSuccessStatusCode)
-            {
-                return null;
-            }
+        var releaseUrl = $"https://api.github.com/repos/{GITHUB_REPOSITORY}/releases/tags/{releaseTag}";
+        using var response = await httpClient.GetAsync(releaseUrl, ct).ConfigureAwait(false);
+        response.EnsureSuccessStatusCode();
 
 #if NET8_0_OR_GREATER
-            var content = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+        var content = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
 #else
-            var content = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+        var content = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
 #endif
 
-            using var doc = JsonDocument.Parse(content);
-            var root = doc.RootElement;
+        using var doc = JsonDocument.Parse(content);
+        var root = doc.RootElement;
 
-            var publishedAt = root.TryGetProperty("published_at", out var pat) ? pat.GetString() : null;
+        var publishedAt = root.TryGetProperty("published_at", out var pat) ? pat.GetString() : null;
 
-            // 從 assets 陣列中找到符合檔案名稱的下載 URL
-            string? downloadUrl = null;
-            if (root.TryGetProperty("assets", out var assets))
+        // 從 assets 陣列中找到符合檔案名稱的下載 URL
+        string? downloadUrl = null;
+        if (root.TryGetProperty("assets", out var assets))
+        {
+            foreach (var asset in assets.EnumerateArray())
             {
-                foreach (var asset in assets.EnumerateArray())
+                var name = asset.TryGetProperty("name", out var nameProp) ? nameProp.GetString() : null;
+                if (name == assetFileName &&
+                    asset.TryGetProperty("browser_download_url", out var urlProp))
                 {
-                    var name = asset.TryGetProperty("name", out var nameProp) ? nameProp.GetString() : null;
-                    if (name == assetFileName &&
-                        asset.TryGetProperty("browser_download_url", out var urlProp))
-                    {
-                        downloadUrl = urlProp.GetString();
-                        break;
-                    }
+                    downloadUrl = urlProp.GetString();
+                    break;
                 }
             }
-
-            if ((publishedAt is not { Length: > 0 } publishedText) ||
-                (downloadUrl is not { Length: > 0 } downloadText))
-            {
-                // 回應缺少發布時間或下載連結
-                return null;
-            }
-
-            return (publishedText, downloadText);
         }
-        catch (System.Exception ex) when (ex is not System.OutOfMemoryException and not System.StackOverflowException)
+
+        if ((publishedAt is not { Length: > 0 } publishedText) ||
+            (downloadUrl is not { Length: > 0 } downloadText))
         {
-            System.Diagnostics.Debug.WriteLine($"GitHubReleaseClient.GetReleaseInfoAsync failed: {ex.Message}");
-            return null;
+            // 回應缺少發布時間或下載連結
+            throw new InvalidOperationException($"Release '{releaseTag}' has no published_at or no asset '{assetFileName}'.");
         }
+
+        return (publishedText, downloadText);
     }
 }

@@ -684,7 +684,8 @@ public sealed class SiteSampleTests
 
         // 要注意
         var gregorianSlash = Record.Exception(() => RocDateTime.Parse("2025/10/24"));
-        var gregorianDash = RocDateTime.Parse("2025-10-24").ToString("D");
+        var gregorianDash = Record.Exception(() => RocDateTime.Parse("2025-10-24"));
+        var gregorianCompact = Record.Exception(() => RocDateTime.Parse("20251024"));
         var minValue = Record.Exception(() => (RocDateTime)DateTime.MinValue);
         var defaultValue = default(RocDateTime).ToString("D");
         var fromNull = RocDateTime.From((DateTime?)null);
@@ -755,7 +756,8 @@ public sealed class SiteSampleTests
 
         // 要注意
         Assert.IsType<FormatException>(gregorianSlash);
-        Assert.Equal("202年5月1日", gregorianDash);
+        Assert.IsType<FormatException>(gregorianDash);
+        Assert.IsType<FormatException>(gregorianCompact);
         Assert.IsType<ArgumentOutOfRangeException>(minValue);
         Assert.Equal("1年1月1日", defaultValue);
         Assert.Null(fromNull);
@@ -879,6 +881,7 @@ public sealed class SiteSampleTests
             [15m] = ("壹拾伍元整", "壹拾伍元整"),
             [100000m] = ("壹拾萬元整", "壹拾萬元整"),
             [1005m] = ("壹仟零伍元整", "壹仟零伍元整"),
+            [100.05m] = ("壹佰元零伍分", "壹佰元整"),
             [0.5m] = ("零元伍角整", "零元整"),
             [-100m] = ("負壹佰元整", "負壹佰元整"),
         };
@@ -1040,7 +1043,7 @@ public sealed class SiteSampleTests
         var replaceNull = ChineseProfanity.Replace(null);
         var undefinedMode = Record.Exception(() => ChineseProfanity.Contains(text, (ChineseProfanityMode)2));
         var parsedNumber = Enum.TryParse<ChineseProfanityMode>("2", out var parsedMode);
-        var parsedIsDefined = Enum.IsDefined(parsedMode);
+        var parsedIsDefined = Enum.IsDefined(typeof(ChineseProfanityMode), parsedMode);
 
         // 跟其他做法比較
         var naivePlayground = playground.Contains('操');

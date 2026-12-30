@@ -3,7 +3,6 @@ namespace TaiwanUtilities;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
@@ -25,8 +24,6 @@ public static partial class RocHolidayDataSet
 {
     private static readonly ConcurrentDictionary<DateTime, RocHoliday?> s_overrides = new();
     private static readonly ConcurrentDictionary<int, Dictionary<DateTime, RocHoliday>> s_cache = new();
-
-    private static HttpClient HttpClient => Internals.SharedHttpClient.Instance;
 
     /// <summary>
     /// 嵌入資料涵蓋的最早西元年份
@@ -124,34 +121,81 @@ public static partial class RocHolidayDataSet
     /// 從遠端更新假日資料
     /// </summary>
     /// <remarks>
-    /// 每次呼叫皆會嘗試下載最新資料，下載來源優先順序：
+    /// 每次呼叫皆會嘗試下載最新資料，下載到的年份整年取代先前執行期更新的資料（<see cref="Add"/>、<see cref="Remove"/> 仍優先）。下載來源優先順序：
     /// <list type="number">
     /// <item>TaiwanUtilities GitHub Release（合併 CSV，含所有已知年份）</item>
-    /// <item>行政院人事行政總處 data.gov.tw（補充當前年與下一年）</item>
+    /// <item>行政院人事行政總處 data.gov.tw（release 沒有的當前年與下一年，以 <see cref="RocDateTime.Today"/> 的臺北日期計算）</item>
     /// </list>
+    /// 一個來源失敗時仍會試另一個，最後才丟例外；已經下載到的資料保留，內嵌資料不受影響。
     /// </remarks>
-    public static async Task UpdateAsync(CancellationToken ct = default)
+    /// <param name="ct">取消權杖</param>
+    /// <exception cref="HttpRequestException">有來源連不上、逾時、回應錯誤，或回應的格式認不得</exception>
+    /// <exception cref="OperationCanceledException"><paramref name="ct"/> 已要求取消</exception>
+    public static Task UpdateAsync(CancellationToken ct = default)
     {
-        // Primary: GitHub Release（包含所有已知年份）
-        await TryDownloadFromReleaseAsync(ct).ConfigureAwait(false);
+        return UpdateAsync(Internals.SharedHttpClient.Instance, ct);
+    }
 
-        // Fallback: 若當前年或下一年仍缺少資料，從 data.gov.tw 補充
-        var currentYear = DateTime.Today.Year;
+    // 測試以假的 HttpMessageHandler 換掉網路
+    internal static async Task UpdateAsync(HttpClient httpClient, CancellationToken ct)
+    {
+        var failures = new List<Exception>();
+
+        // Primary: GitHub Release（包含所有已知年份）
+        try
+        {
+            await DownloadFromReleaseAsync(httpClient, ct).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (IsSourceFailure(exception, ct))
+        {
+            // release 失敗仍向 data.gov.tw 補當前年與下一年，最後一起回報
+            failures.Add(exception);
+        }
+
+        // Fallback: 當前年或下一年不在內嵌資料、release 也沒有時，從 data.gov.tw 補充；
+        // 之前補過的年份照樣重抓，才拿得到政府更正後的版本
+        var currentYear = RocDateTime.Today.ToDateTime().Year;
         var neededYears = new[] { currentYear, currentYear + 1 };
 
         foreach (var year in neededYears)
         {
-            if (s_cache.ContainsKey(year) || (year >= EmbeddedMinYear && year <= EmbeddedMaxYear))
+            if (s_releaseYears.Contains(year) || (year >= EmbeddedMinYear && year <= EmbeddedMaxYear))
             {
                 continue;
             }
 
-            var holidays = await TryDownloadFromGovAsync(year, ct).ConfigureAwait(false);
-            if (holidays.Count > 0)
+            try
             {
-                s_cache[year] = holidays;
+                var holidays = await DownloadFromGovAsync(httpClient, year, ct).ConfigureAwait(false);
+                if (holidays.Count > 0)
+                {
+                    s_cache[year] = holidays;
+                }
+            }
+            catch (Exception exception) when (IsSourceFailure(exception, ct))
+            {
+                failures.Add(exception);
             }
         }
+
+        if (failures.Count > 0)
+        {
+            // 有來源失敗：其他來源已下載的資料保留，例外讓呼叫端知道這次沒有完整更新
+            throw new HttpRequestException(
+                "Failed to update holiday data from GitHub Release or data.gov.tw.",
+                (failures.Count is 1) ? failures[0] : new AggregateException(failures));
+        }
+    }
+
+    // 連不上、逾時、回應錯誤或格式認不得都算來源失敗；呼叫端要求的取消不算，直接往外拋
+    private static bool IsSourceFailure(Exception exception, CancellationToken ct)
+    {
+        return exception switch
+        {
+            OperationCanceledException => !ct.IsCancellationRequested,
+            HttpRequestException or JsonException or KeyNotFoundException or InvalidOperationException or FormatException => true,
+            _ => false,
+        };
     }
 
     /// <summary>
@@ -172,7 +216,7 @@ public static partial class RocHolidayDataSet
 #else
         var content = await Task.Run(() => File.ReadAllText(csvPath), ct).ConfigureAwait(false);
 #endif
-        MergeCsvToCache(content);
+        _ = MergeCsvToCache(content);
     }
 
     /// <summary>
@@ -188,17 +232,19 @@ public static partial class RocHolidayDataSet
 #else
         var content = await reader.ReadToEndAsync().ConfigureAwait(false);
 #endif
-        MergeCsvToCache(content);
+        _ = MergeCsvToCache(content);
     }
 
     /// <summary>
-    /// 將 CSV 內容解析後合併到快取
+    /// 將 CSV 內容解析後合併到快取，CSV 裡出現的年份整年換成新資料
     /// </summary>
-    private static void MergeCsvToCache(string content)
+    /// <returns>CSV 涵蓋的西元年份</returns>
+    private static HashSet<int> MergeCsvToCache(string content)
     {
         var allData = new Dictionary<DateTime, RocHoliday>();
         ParseCsv(content, allData);
 
+        var years = new HashSet<int>();
         foreach (var group in allData.GroupBy(kv => kv.Key.Year))
         {
             var yearDict = new Dictionary<DateTime, RocHoliday>();
@@ -206,8 +252,13 @@ public static partial class RocHolidayDataSet
             {
                 yearDict[kv.Key] = kv.Value;
             }
+
+            // 整年換成新建好的字典：讀取端拿到的不是舊的就是新的，不會看到改到一半的資料
             s_cache[group.Key] = yearDict;
+            years.Add(group.Key);
         }
+
+        return years;
     }
 
     /// <summary>
@@ -217,6 +268,7 @@ public static partial class RocHolidayDataSet
     {
         s_overrides.Clear();
         s_cache.Clear();
+        s_releaseYears = [];
         s_lastPublishedAt = null;
     }
 
@@ -226,66 +278,35 @@ public static partial class RocHolidayDataSet
     private const string RELEASE_ASSET_NAME = "holidays.csv";
     private static string? s_lastPublishedAt;
 
-    private static async Task TryDownloadFromReleaseAsync(CancellationToken ct)
+    // 最近一次下載的 release 涵蓋的年份；這些年份不必再向 data.gov.tw 補
+    private static HashSet<int> s_releaseYears = [];
+
+    private static async Task DownloadFromReleaseAsync(HttpClient httpClient, CancellationToken ct)
     {
-        try
+        var (publishedAt, downloadUrl) = await Internals.GitHubReleaseClient
+            .GetReleaseInfoAsync(httpClient, RELEASE_TAG, RELEASE_ASSET_NAME, ct)
+            .ConfigureAwait(false);
+
+        // 版本相同則跳過下載
+        if (s_lastPublishedAt == publishedAt)
         {
-            var releaseInfo = await Internals.GitHubReleaseClient
-                .GetReleaseInfoAsync(RELEASE_TAG, RELEASE_ASSET_NAME, ct)
-                .ConfigureAwait(false);
+            return;
+        }
 
-            if (releaseInfo == null)
-            {
-                return;
-            }
-
-            var (publishedAt, downloadUrl) = releaseInfo.Value;
-
-            // 版本相同則跳過下載
-            if (s_lastPublishedAt != null && s_lastPublishedAt == publishedAt)
-            {
-                return;
-            }
-
-            var client = HttpClient;
+        using var response = await httpClient.GetAsync(downloadUrl, ct).ConfigureAwait(false);
+        response.EnsureSuccessStatusCode();
 
 #if NET8_0_OR_GREATER
-            var response = await client.GetAsync(downloadUrl, ct).ConfigureAwait(false);
+        var content = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
 #else
-            var response = await client.GetAsync(downloadUrl, ct).ConfigureAwait(false);
-#endif
-            if (!response.IsSuccessStatusCode)
-            {
-                return;
-            }
-
-#if NET8_0_OR_GREATER
-            var content = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
-#else
-            var content = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+        var content = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
 #endif
 
-            var allData = new Dictionary<DateTime, RocHoliday>();
-            ParseCsv(content, allData);
+        // 依年份寫入快取，已經有的年份換成新的 release 資料
+        s_releaseYears = MergeCsvToCache(content);
 
-            // 依年份分組寫入快取
-            foreach (var group in allData.GroupBy(kv => kv.Key.Year))
-            {
-                var yearDict = new Dictionary<DateTime, RocHoliday>();
-                foreach (var kv in group)
-                {
-                    yearDict[kv.Key] = kv.Value;
-                }
-                s_cache.TryAdd(group.Key, yearDict);
-            }
-
-            // 更新版本標記
-            s_lastPublishedAt = publishedAt;
-        }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or OperationCanceledException)
-        {
-            Debug.WriteLine($"Failed to download holidays from GitHub Release: {ex.Message}");
-        }
+        // 更新版本標記
+        s_lastPublishedAt = publishedAt;
     }
 
     #endregion
@@ -294,6 +315,9 @@ public static partial class RocHolidayDataSet
 
     private const string GOV_DATASET_API_URL = "https://data.gov.tw/api/v2/rest/dataset/14718";
     private static readonly Regex s_rocYearPattern = new(@"(\d{2,3})年", RegexOptions.Compiled);
+
+    // 民國年月日寫成六或七位數，例「(1141020更新)」
+    private static readonly Regex s_govRevisionDatePattern = new(@"(?<!\d)\d{6,7}(?!\d)", RegexOptions.Compiled);
     private static readonly Dictionary<int, string> s_weekdayNames = new()
     {
         [0] = "週日",
@@ -342,63 +366,37 @@ public static partial class RocHolidayDataSet
         new RoleHolidayRule(9, 28, RocHolidayRole.All, 2025, "教師節"),
     ];
 
-    private static async Task<Dictionary<DateTime, RocHoliday>> TryDownloadFromGovAsync(int year, CancellationToken ct)
+    private static async Task<Dictionary<DateTime, RocHoliday>> DownloadFromGovAsync(HttpClient httpClient, int year, CancellationToken ct)
     {
         var result = new Dictionary<DateTime, RocHoliday>();
 
-        try
+        var csvUrl = await DiscoverGovCsvUrlAsync(httpClient, year, ct).ConfigureAwait(false);
+        if (csvUrl == null)
         {
-            var csvUrl = await DiscoverGovCsvUrlAsync(year, ct).ConfigureAwait(false);
-            if (csvUrl == null)
-            {
-                return result;
-            }
-
-            var client = HttpClient;
-
-#if NET8_0_OR_GREATER
-            var response = await client.GetAsync(csvUrl, ct).ConfigureAwait(false);
-#else
-            var response = await client.GetAsync(csvUrl, ct).ConfigureAwait(false);
-#endif
-            if (!response.IsSuccessStatusCode)
-            {
-                return result;
-            }
-
-#if NET8_0_OR_GREATER
-            var content = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
-#else
-            var content = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
-#endif
-
-            ParseGovCsv(content, result);
-        }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or OperationCanceledException or JsonException)
-        {
-            Debug.WriteLine($"Failed to download holidays from data.gov.tw for {year}: {ex.Message}");
+            // 政府還沒公告這一年的行事曆，不算失敗
+            return result;
         }
 
+        using var response = await httpClient.GetAsync(csvUrl, ct).ConfigureAwait(false);
+        response.EnsureSuccessStatusCode();
+
+#if NET8_0_OR_GREATER
+        var content = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+#else
+        var content = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+#endif
+
+        ParseGovCsv(content, result);
         return result;
     }
 
     /// <summary>
     /// 從 data.gov.tw 的 dataset metadata API 找到指定年份的 CSV 下載網址
     /// </summary>
-    private static async Task<string?> DiscoverGovCsvUrlAsync(int year, CancellationToken ct)
+    private static async Task<string?> DiscoverGovCsvUrlAsync(HttpClient httpClient, int year, CancellationToken ct)
     {
-        var client = HttpClient;
-        var rocYear = year - 1911;
-
-#if NET8_0_OR_GREATER
-        var response = await client.GetAsync(GOV_DATASET_API_URL, ct).ConfigureAwait(false);
-#else
-        var response = await client.GetAsync(GOV_DATASET_API_URL, ct).ConfigureAwait(false);
-#endif
-        if (!response.IsSuccessStatusCode)
-        {
-            return null;
-        }
+        using var response = await httpClient.GetAsync(GOV_DATASET_API_URL, ct).ConfigureAwait(false);
+        response.EnsureSuccessStatusCode();
 
 #if NET8_0_OR_GREATER
         var json = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
@@ -406,13 +404,22 @@ public static partial class RocHolidayDataSet
         var json = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
 #endif
 
-        using var doc = JsonDocument.Parse(json);
+        return SelectGovCsvUrl(json, year);
+    }
+
+    /// <summary>
+    /// 從 data.gov.tw 的 dataset metadata 挑出指定年份的 CSV 下載網址
+    /// </summary>
+    /// <returns>沒有這一年的 CSV 時為 <see langword="null"/></returns>
+    internal static string? SelectGovCsvUrl(string datasetJson, int year)
+    {
+        using var doc = JsonDocument.Parse(datasetJson);
         var distributions = doc.RootElement
             .GetProperty("result")
             .GetProperty("distribution");
 
         var bestUrl = default(string?);
-        var isCorrected = false;
+        var bestRevision = -1;
 
         foreach (var dist in distributions.EnumerateArray())
         {
@@ -447,15 +454,28 @@ public static partial class RocHolidayDataSet
                 continue;
             }
 
-            var corrected = desc.Contains("修正");
-            if (bestUrl == null || (corrected && !isCorrected))
+            // 同一年有多個檔案時取最新的版本；同樣新的取清單裡較後面的
+            var revision = GetGovCsvRevision(desc);
+            if (revision >= bestRevision)
             {
                 bestUrl = url;
-                isCorrected = corrected;
+                bestRevision = revision;
             }
         }
 
         return bestUrl;
+    }
+
+    // 檔名裡的版本：「(1141020更新)」這類帶民國日期的取那個日期，只寫「修正」「更新」的排在原始檔之後，原始檔為 0
+    private static int GetGovCsvRevision(string description)
+    {
+        var dated = s_govRevisionDatePattern.Match(description);
+        if (dated.Success)
+        {
+            return int.Parse(dated.Value, System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        return (description.Contains("修正") || description.Contains("更新")) ? 1 : 0;
     }
 
     /// <summary>

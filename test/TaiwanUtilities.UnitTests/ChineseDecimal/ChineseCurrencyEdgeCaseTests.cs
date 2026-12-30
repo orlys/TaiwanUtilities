@@ -51,11 +51,36 @@ public sealed class ChineseCurrencyEdgeCaseTests
     }
 
     [Theory]
+    [InlineData("100.05", "壹佰元零伍分")]
+    [InlineData("10.01", "壹拾元零壹分")]
+    [InlineData("1000.05", "壹仟元零伍分")]
+    [InlineData("100.005", "壹佰元零伍厘")]
+    [InlineData("100.105", "壹佰元壹角零伍厘")]
+    [InlineData("0.105", "零元壹角零伍厘")]
+    [InlineData("-100.05", "負壹佰元零伍分")]
+    [InlineData("1000.5", "壹仟元伍角整")]
+    [InlineData("0.05", "零元伍分")]
+    public void ToString_DollarFormat_GapAfterANonZeroDigit_WritesOneZero(string value, string expected)
+    {
+        // Arrange
+        var amount = new ChineseCurrency(decimal.Parse(value, CultureInfo.InvariantCulture));
+
+        // Act
+        var text = amount.ToString(ChineseCurrencyFormats.Dollar);
+
+        // Assert
+        Assert.Equal(expected, text);
+    }
+
+    [Theory]
     [InlineData("0.0000001")]
     [InlineData("0.0000000001")]
     [InlineData("1234.5678901234")]
     [InlineData("-98765.4321")]
     [InlineData("100")]
+    [InlineData("100.05")]
+    [InlineData("100.105")]
+    [InlineData("1000.0000000001")]
     public void Parse_OwnDollarOutput_RoundTrips(string value)
     {
         // Arrange

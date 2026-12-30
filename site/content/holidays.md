@@ -99,7 +99,8 @@ RocHolidayDataSet.Add(
 // 把某一天標成不放假
 RocHolidayDataSet.Remove(new RocDateTime(114, 12, 24));
 
-// 從網路更新：先抓本專案 GitHub Release 的假日檔，今年或明年還缺資料時，再向政府資料開放平臺補抓
+// 從網路更新：先抓本專案 GitHub Release 的假日檔，今年或明年還缺資料時，再向政府資料開放平臺補抓；
+// 連不上時丟 HttpRequestException；失敗的來源不會動到資料，另一個來源下載到的年份仍會更新
 await RocHolidayDataSet.UpdateAsync();
 
 // 從自己的 CSV 檔或串流更新
@@ -110,7 +111,7 @@ await RocHolidayDataSet.UpdateFromStreamAsync(stream);
 RocHolidayDataSet.Reload();
 ```
 
-CSV 的第一行是標題，之後每一行依序是日期（`yyyyMMdd`）、是否放假（`true` 或 `false`）、適用對象（`all`、`labor`、`soldier`、`teacher` 或 `none`）與說明，以逗號分隔，和本專案 `data/holidays/` 裡的檔案相同。`UpdateAsync` 是套件裡唯一會連網的方法，見常見問題的[執行期會讀檔或連網嗎](/faq#offline)。
+三個更新方法讀到的年份，都會整年換掉之前更新的資料，`Add` 與 `Remove` 的變更則不受影響。CSV 的第一行是標題，之後每一行依序是日期（`yyyyMMdd`）、是否放假（`true` 或 `false`）、適用對象（`all`、`labor`、`soldier`、`teacher` 或 `none`）與說明，以逗號分隔，和本專案 `data/holidays/` 裡的檔案相同。`UpdateAsync` 是套件裡唯一會連網的方法，見常見問題的[執行期會讀檔或連網嗎](/faq#offline)。
 
 ## 辦公日曆表沒有哪些資訊？ {#limits}
 
@@ -121,12 +122,12 @@ CSV 的第一行是標題，之後每一行依序是日期（`yyyyMMdd`）、是
 
 ## 要注意 {#pitfalls}
 
-使用假日資料時，問題多半出在只看 `IsHoliday`、查了沒有資料的年份，或以為執行期的更新一定成功、會保留下來。`RocHolidayDataSet` 的年份參數是西元年，`UpdateAsync` 連不上網路時不會丟例外，手動加入的假日則會影響整個行程。
+使用假日資料時，問題多半出在只看 `IsHoliday`、查了沒有資料的年份，或以為執行期的更新一定成功、會保留下來。`RocHolidayDataSet` 的年份參數是西元年，`UpdateAsync` 連不上網路時丟 `HttpRequestException`，手動加入的假日則會影響整個行程。
 
 - **只看 `IsHoliday`，不看 `Role`**：114 年 9 月 3 日軍人節的 `IsHoliday` 是 `true`，`Role` 卻是 `Soldier`，一般上班族照常上班。替勞工算上班日時，改判斷 `holiday.IsHoliday && holiday.Role.HasFlag(RocHolidayRole.Labor)`。
 - **查沒有資料的年份**：沒有另外加入或更新資料時，民國 87 年以前，以及內嵌資料最後一年之後，每一天都回傳 `RocHoliday.None`，連週末的 `IsHoliday` 也是 `false`。查詢前先用 `RocHolidayDataSet.ContainsYear` 確認那一年有資料。
 - **年份參數傳民國年**：`RocHolidayDataSet.ContainsYear(114)` 回傳 `false`，因為參數是西元年，要傳 `2025`。`EmbeddedMinYear` 與 `EmbeddedMaxYear` 也是西元年。
-- **以為 `UpdateAsync` 失敗會丟例外**：連不上網路、逾時、伺服器回應錯誤或取消時，`UpdateAsync` 照樣正常結束，資料維持原樣；下載的資料格式改變時則可能丟例外。更新後用 `ContainsYear` 確認需要的年份已經有資料。
+- **呼叫 `UpdateAsync` 卻沒有接住例外**：連不上網路、逾時、伺服器回應錯誤或回應的格式認不得時，`UpdateAsync` 丟 `HttpRequestException`；在程式啟動時呼叫又沒有 `try`/`catch`，離線環境就會啟動失敗。失敗的來源不會動到資料，另一個來源下載到的年份仍會更新，內嵌的資料也照常可用，接住例外記錄下來即可；需要的年份有沒有資料，再用 `ContainsYear` 確認。
 - **把某個客戶或租戶的假日寫進 `Add`**：`Add` 與 `Remove` 改的是整個行程共用的資料，同一個行程裡所有的使用者都會看到。各自不同的假日存在自己的資料表，查 `Holiday` 之前先比對。
 - **用 `IsHoliday` 判斷颱風假**：停班停課不在辦公日曆表裡，見[辦公日曆表沒有哪些資訊](#limits)。颱風天要另外接各縣市政府的停班停課公告。
 

@@ -24,7 +24,7 @@ Other versions get the closest assembly NuGet can find: non-LTS releases newer t
 
 No. Zip codes, English address names, public holidays and the profanity word list are compiled into the assembly, so lookups, validation, parsing and formatting never read files or touch the network and need no initialization; they work in offline environments too. The only exception is when you call one of `RocHolidayDataSet`'s update methods yourself and choose to load new holiday data.
 
-- `RocHolidayDataSet.UpdateAsync()` goes online: it first downloads the holiday file from this project's GitHub Release, and if this year or next year is still missing, fetches it from the government open data platform.
+- `RocHolidayDataSet.UpdateAsync()` goes online: it first downloads the holiday file from this project's GitHub Release, and if this year or next year is still missing, fetches it from the government open data platform. It throws `HttpRequestException` when it can't connect or a source returns an error; a failed source leaves the data untouched, and years downloaded from the other source are still updated.
 - `RocHolidayDataSet.UpdateFromAsync(path)` reads the CSV file you name, and `UpdateFromStreamAsync(stream)` reads the stream you pass in.
 
 Updated data lives only in memory and is shared by the whole process; `RocHolidayDataSet.Reload()` discards run-time changes and goes back to the data embedded in the package.
