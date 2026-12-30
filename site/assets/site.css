@@ -17,8 +17,14 @@
   unicode-range: U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2013-2014, U+2018-201A, U+201C-201E, U+2020-2022, U+2026, U+2030, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+FB01-FB02;
 }
 
-/* 色彩 token：淺色為預設，深色跟隨系統的 prefers-color-scheme */
+/* 色彩 token：淺色為預設，深色跟隨系統的 prefers-color-scheme；圓角 token 不分深淺 */
 :root {
+  /* 所有框與按鈕共用程式碼框的圓角 */
+  --radius: 14px;
+  /* 2px 框線內側的圓角：程式碼框的標籤列與內文貼著框線內側 */
+  --radius-inner: calc(var(--radius) - 2px);
+  /* 小控制項（複製按鈕、跳到主要內容、提示）：和程式碼框內角同心，離框線約 4px */
+  --radius-small: calc(var(--radius) - 6px);
   --paper: #fff;
   --ink: #111;
   --ink-2: #4a4a4a;
@@ -83,7 +89,7 @@ a:hover {
   top: -100px;
   left: 12px;
   padding: 10px 18px;
-  border-radius: 999px;
+  border-radius: var(--radius-small);
   background: var(--ink);
   color: var(--paper);
   font-weight: 700;
@@ -93,7 +99,7 @@ a:hover {
   top: 12px;
 }
 
-/* 版頭：第一列左邊語言切換、右邊品牌標籤，下面粗黑線，再下面是膠囊形主選單 */
+/* 版頭：第一列左邊語言切換、右邊品牌標籤，下面粗黑線，再下面是圓角方框的主選單 */
 header {
   margin-bottom: 16px;
 }
@@ -146,7 +152,7 @@ header nav a,
   min-height: 44px;
   padding: 0 16px;
   border: 1.5px solid var(--ink);
-  border-radius: 999px;
+  border-radius: var(--radius);
   font-size: 14px;
   font-weight: 700;
   text-decoration: none;
@@ -192,7 +198,7 @@ header nav a[aria-current="page"] {
   min-height: 44px;
   padding: 0 18px;
   border: 2px solid var(--ink);
-  border-radius: 999px;
+  border-radius: var(--radius);
   background: var(--paper);
   color: var(--ink);
   font: 16px var(--sans);
@@ -214,7 +220,7 @@ header nav a[aria-current="page"] {
   margin: 0;
   padding: 0;
   border: 2px solid var(--ink);
-  border-radius: 14px;
+  border-radius: var(--radius);
   background: var(--paper);
   list-style: none;
 }
@@ -354,7 +360,7 @@ pre {
   overflow-x: auto;
   padding: 14px 16px;
   border: 2px solid var(--ink);
-  border-radius: 14px;
+  border-radius: var(--radius);
   background: var(--panel);
   font: 14px/1.65 var(--mono);
 }
@@ -373,7 +379,7 @@ pre:focus-visible {
   position: relative;
   margin: 0 0 20px;
   border: 2px solid var(--ink);
-  border-radius: 14px;
+  border-radius: var(--radius);
   background: var(--panel);
 }
 
@@ -384,7 +390,7 @@ pre:focus-visible {
   display: block;
   padding: 15px 100px 15px 16px;
   border-bottom: 1.5px solid var(--ink);
-  border-radius: 12px 12px 0 0;
+  border-radius: var(--radius-inner) var(--radius-inner) 0 0;
   background: var(--paper);
   font: 700 13px/22px var(--mono);
   letter-spacing: .12em;
@@ -393,7 +399,7 @@ pre:focus-visible {
 .code pre {
   margin: 0;
   border: 0;
-  border-radius: 0 0 12px 12px;
+  border-radius: 0 0 var(--radius-inner) var(--radius-inner);
 }
 
 .code button {
@@ -404,7 +410,7 @@ pre:focus-visible {
   min-height: 44px;
   padding: 0 16px;
   border: 1.5px solid var(--ink);
-  border-radius: 999px;
+  border-radius: var(--radius-small);
   background: var(--paper);
   color: var(--ink);
   font: 700 14px var(--sans);
@@ -422,7 +428,7 @@ pre:focus-visible {
   left: 50%;
   margin: 0;
   padding: 8px 18px;
-  border-radius: 999px;
+  border-radius: var(--radius-small);
   background: var(--ink);
   color: var(--paper);
   font-weight: 700;
@@ -506,7 +512,7 @@ th {
 .cards li {
   padding: 8px 16px 14px;
   border: 2px solid var(--ink);
-  border-radius: 14px;
+  border-radius: var(--radius);
   color: var(--ink-2);
   font-size: 14px;
   line-height: 1.65;
@@ -538,7 +544,7 @@ th {
 .checksum ol {
   padding: 16px;
   border: 2px solid var(--ink);
-  border-radius: 14px;
+  border-radius: var(--radius);
   counter-reset: step;
   list-style: none;
 }
