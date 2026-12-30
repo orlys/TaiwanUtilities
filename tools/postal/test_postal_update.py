@@ -1,7 +1,9 @@
 # postal_update.py 的判斷與 PR 說明。執行：python3 -m unittest discover -s tools/postal
+import io
 import os
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 
 from postal_update import NONE, PUBLISH, REVIEW, decide, main, parse_exit, review_body
 
@@ -89,9 +91,11 @@ class MainTests(unittest.TestCase):
             output = os.path.join(directory, "output")
 
             # Act
-            main(["decide", "--codegen-exit=0", "--changed=true", "--tests-exit=0"], {"GITHUB_OUTPUT": output})
+            with redirect_stdout(io.StringIO()) as printed:
+                main(["decide", "--codegen-exit=0", "--changed=true", "--tests-exit=0"], {"GITHUB_OUTPUT": output})
 
             # Assert
+            self.assertEqual("publish\n", printed.getvalue())
             with open(output, encoding="utf-8") as f:
                 self.assertEqual("action=publish\n", f.read())
 
@@ -101,7 +105,8 @@ class MainTests(unittest.TestCase):
             output = os.path.join(directory, "output")
 
             # Act
-            main(["decide", "--codegen-exit=1", "--changed=", "--tests-exit="], {"GITHUB_OUTPUT": output})
+            with redirect_stdout(io.StringIO()) as printed:
+                main(["decide", "--codegen-exit=1", "--changed=", "--tests-exit="], {"GITHUB_OUTPUT": output})
 
             # Assert
             with open(output, encoding="utf-8") as f:
