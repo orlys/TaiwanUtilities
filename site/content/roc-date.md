@@ -70,7 +70,7 @@ string chinese = built.ToString("民國日期"); // "民國前四年六月九日
 
 ## 怎麼解析民國日期字串？ {#parse}
 
-`RocDateTime.Parse` 認得用斜線或連字號分隔的「114/10/24」、沒有分隔的「1141024」、「民國114年10月24日」「民前4年6月9日」，以及中文數字與全形數字的寫法，後面還可以接時間。認不得的字串、不存在的日期，以及「2025-10-24」這種年份寫成四位數的西元日期都丟 `FormatException`，不想處理例外就用 `TryParse`。
+`RocDateTime.Parse` 認得用斜線或連字號分隔的「114/10/24」、沒有分隔的「1141024」、「民國114年10月24日」「民前4年6月9日」，以及中文數字與全形數字的寫法，後面還可以接時間。認不得的字串、不存在的日期，以及「2025-10-24」「20251024」這類西元日期（判斷方式見下文）都丟 `FormatException`，不想處理例外就用 `TryParse`。
 
 ```csharp 解析民國日期
 DateTime slash = RocDateTime.Parse("114/10/24");                   // 2025-10-24
@@ -83,7 +83,7 @@ DateTime withTime = RocDateTime.Parse("114/10/24 14:30");          // 2025-10-24
 bool ok = RocDateTime.TryParse("88/02/29", out _);                 // false（民國 88 年沒有 2 月 29 日）
 ```
 
-字串裡的空白會先去掉，`Parse` 的 `IFormatProvider` 參數與執行環境的文化設定都不影響結果。四位數年份接分隔的「2025-10-24」「2025/1024」視為西元日期；沒有分隔時，開頭那段數字若整段是 1800 到 2099 年的 `yyyyMMdd`（可再接時、分、秒），例如「20251024」，也視為西元，範圍外的年份仍照民國年拆開解析。西元字串怎麼轉，見[要注意](#pitfalls)。
+字串裡的空白會先去掉，`Parse` 的 `IFormatProvider` 參數與執行環境的文化設定都不影響結果。是不是西元日期，看字串裡的第一段數字（中文數字與全形數字換算後）：剛好四位數、介於 1800 到 2099，後面接 `/`、`-`、`年` 或空白，例如「2025-10-24」「2025/1024」「2025 10 24」，視為西元；8、10、12 或 14 位數、後面是字串結尾或空白，整段讀得成年份在 1800 到 2099 的 `yyyyMMdd`、`yyyyMMddHH`、`yyyyMMddHHmm` 或 `yyyyMMddHHmmss`，例如「20251024」，也視為西元。其餘照民國年解析，範圍外的年份會被拆成民國日期，例如「1799-12-31」讀成民國 179 年。西元字串怎麼轉，見[要注意](#pitfalls)。
 
 ## 有哪些格式字串？ {#formats}
 
@@ -140,7 +140,7 @@ DateTimeOffset offset = wallClock;         // 2025-10-24 20:00:00 +08:00
 
 `RocDateTime` 的問題多半出在輸入：西元字串交給 `Parse`、資料庫讀出的 UTC 時間沒有標記時區，或拿 `DateTime.MinValue` 這類預設值來轉換。輸出時則要留意自訂格式裡的「年月日」、照搬 `DateTime` 的格式字串，以及 JSON 的寫法。
 
-- **把西元日期字串交給 `RocDateTime.Parse`**：`Parse` 只認民國年，「2025/10/24」「2025-10-24」「20251024」都丟 `FormatException`。西元字串先用 `DateTime.Parse` 或 `DateTime.ParseExact` 解析，再指派給 `RocDateTime`。民國 18 到 20 年寫成六位數再直接接時間時，例如民國 20 年 1 月 1 日 14 時寫成「20010114」，會被當成西元 2001 年 1 月 14 日而丟例外；日期與時間之間加空白或分隔，寫成「200101 14:00」。
+- **把西元日期字串交給 `RocDateTime.Parse`**：`Parse` 只認民國年，「2025/10/24」「2025-10-24」「20251024」都丟 `FormatException`。西元字串先用 `DateTime.Parse` 或 `DateTime.ParseExact` 解析，再指派給 `RocDateTime`。民國 18 到 20 年的日期連同時間寫成一整段數字時，可能被當成西元：民國 20 年 1 月 1 日 14 時寫成「20010114」，讀得成西元 2001 年 1 月 14 日而丟例外。日期與時間之間加空白，寫成「200101 14:00」，或在時、分之間加「:」，寫成「20010114:00」。
 - **資料庫讀出的 UTC 時間直接轉換**：從資料庫讀出的 `DateTime` 通常是 `Unspecified`，會被當成臺北時間，結果差 8 小時。資料存的是 UTC 時，先用 `DateTime.SpecifyKind(value, DateTimeKind.Utc)` 標記，或改存 `DateTimeOffset`。
 - **拿 `DateTime.MinValue` 表示「沒有日期」**：它不在支援的範圍內，轉換時丟 `ArgumentOutOfRangeException`；反過來，`default(RocDateTime)` 是民國 1 年 1 月 1 日，也不代表空值。沒有日期時用 `RocDateTime?`，`RocDateTime.From(DateTime?)` 收到 `null` 會回傳 `null`。
 - **在自訂格式裡直接寫「年」「月」「日」**：這三個字本身就是格式字串，`ToString("yyy年MM月dd日")` 會得到 `112一百一十二年03三月05五日`。要「112年3月5日」用 `D`；要補零的「112年03月05日」，用字串插值 `$"{date:yyy}年{date:MM}月{date:dd}日"`。

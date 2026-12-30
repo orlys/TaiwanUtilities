@@ -69,7 +69,7 @@ Numeric formats mark years before the era with `^` (`RocDateTime.BeforeEraSymbol
 
 ## How do I parse an ROC date string? {#parse}
 
-`RocDateTime.Parse` understands 114/10/24 with slashes or hyphens, the compact 1141024, 民國114年10月24日 and 民前4年6月9日, as well as forms written in Chinese numerals or full-width digits, optionally followed by a time. Unrecognized strings, dates that don't exist, and Gregorian dates with a four-digit year such as 2025-10-24 all throw `FormatException`; use `TryParse` if you'd rather not handle exceptions.
+`RocDateTime.Parse` understands 114/10/24 with slashes or hyphens, the compact 1141024, 民國114年10月24日 and 民前4年6月9日, as well as forms written in Chinese numerals or full-width digits, optionally followed by a time. Unrecognized strings, dates that don't exist, and Gregorian dates such as 2025-10-24 or 20251024 (detected as described below) all throw `FormatException`; use `TryParse` if you'd rather not handle exceptions.
 
 ```csharp Parse ROC dates
 DateTime slash = RocDateTime.Parse("114/10/24");                   // 2025-10-24
@@ -82,7 +82,7 @@ DateTime withTime = RocDateTime.Parse("114/10/24 14:30");          // 2025-10-24
 bool ok = RocDateTime.TryParse("88/02/29", out _);                 // false (ROC year 88 has no February 29)
 ```
 
-Whitespace in the string is removed first, and neither the `IFormatProvider` argument of `Parse` nor the current culture affects the result. A four-digit year followed by a separator, as in 2025-10-24 or 2025/1024, is treated as a Gregorian date. Without separators, a leading run of digits that reads in full as a `yyyyMMdd` date from 1800 to 2099, optionally followed by hours, minutes and seconds, such as 20251024, is also treated as Gregorian; years outside that range are still split into an ROC date. The [pitfalls](#pitfalls) show how to convert Gregorian strings.
+Whitespace in the string is removed first, and neither the `IFormatProvider` argument of `Parse` nor the current culture affects the result. Whether a string is a Gregorian date depends on its first run of digits, counted after Chinese numerals and full-width digits are converted: exactly four digits from 1800 to 2099 followed by `/`, `-`, `年` or whitespace, as in 2025-10-24, 2025/1024 or 2025 10 24, is Gregorian; so is a run of 8, 10, 12 or 14 digits that ends the string or is followed by whitespace and reads in full as `yyyyMMdd`, `yyyyMMddHH`, `yyyyMMddHHmm` or `yyyyMMddHHmmss` with a year from 1800 to 2099, such as 20251024. Everything else is parsed as an ROC date, so years outside that range are split into ROC dates: 1799-12-31 reads as ROC year 179. The [pitfalls](#pitfalls) show how to convert Gregorian strings.
 
 ## What format strings are available? {#formats}
 
@@ -139,7 +139,7 @@ So even when your code runs on a cloud host set to UTC, `RocDateTime.Today` is s
 
 Most `RocDateTime` problems come from input: Gregorian strings passed to `Parse`, UTC times read from a database without a time zone marker, and default values such as `DateTime.MinValue`. On output, watch out for 年, 月 and 日 inside custom formats, format strings copied from `DateTime`, and how JSON writes the value.
 
-- **Passing a Gregorian date string to `RocDateTime.Parse`**: `Parse` reads only ROC years, so 2025/10/24, 2025-10-24 and 20251024 all throw `FormatException`. Parse Gregorian strings with `DateTime.Parse` or `DateTime.ParseExact` first, then assign the result to a `RocDateTime`. An ROC year 18 to 20 date written with six digits and followed directly by a time, such as 20010114 for 2 p.m. on January 1 of ROC year 20, is read as the Gregorian January 14, 2001 and throws; put a space or separator between the date and the time, as in 200101 14:00.
+- **Passing a Gregorian date string to `RocDateTime.Parse`**: `Parse` reads only ROC years, so 2025/10/24, 2025-10-24 and 20251024 all throw `FormatException`. Parse Gregorian strings with `DateTime.Parse` or `DateTime.ParseExact` first, then assign the result to a `RocDateTime`. An ROC year 18 to 20 date written together with its time as one run of digits may be read as Gregorian: 20010114, meant as 2 p.m. on January 1 of ROC year 20, reads as January 14, 2001 and throws. Put a space between the date and the time, as in 200101 14:00, or a `:` between the hour and the minutes, as in 20010114:00.
 - **Converting UTC times from a database directly**: a `DateTime` read from a database is usually `Unspecified`, so it is treated as Taipei time and ends up 8 hours off. If the stored value is UTC, mark it with `DateTime.SpecifyKind(value, DateTimeKind.Utc)` first, or store a `DateTimeOffset` instead.
 - **Using `DateTime.MinValue` to mean "no date"**: it is outside the supported range and throws `ArgumentOutOfRangeException` on conversion; conversely, `default(RocDateTime)` is January 1 of ROC year 1, which isn't an empty value either. Use `RocDateTime?` when there is no date; `RocDateTime.From(DateTime?)` returns `null` when given `null`.
 - **Writing 年, 月 or 日 literally in a custom format**: these characters are format strings themselves, so `ToString("yyy年MM月dd日")` gives `112一百一十二年03三月05五日`. For 112年3月5日 use `D`; for the zero-padded 112年03月05日 use string interpolation: `$"{date:yyy}年{date:MM}月{date:dd}日"`.

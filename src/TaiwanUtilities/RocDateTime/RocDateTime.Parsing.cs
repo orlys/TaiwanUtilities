@@ -45,7 +45,9 @@ partial struct RocDateTime
     /// <exception cref="ArgumentNullException"><paramref name="s"/> 為 <see langword="null"/></exception>
     /// <exception cref="FormatException"><paramref name="s"/> 為空白、格式錯誤或日期不存在</exception>
     /// <remarks>
-    /// 年份寫成四位數的西元日期（如 <c>2025-10-24</c>、<c>2025/10/24</c>、<c>20251024</c>）視為格式錯誤，不會被當成民國年。
+    /// 第一段數字是 1800–2099 的四位數再接 <c>/</c>、<c>-</c>、<c>年</c> 或空白（如 <c>2025-10-24</c>、<c>2025/1024</c>），
+    /// 或是整段讀得成年份在 1800–2099 的 <c>yyyyMMdd</c>（可再接時、分、秒）的 8、10、12、14 位數再接結尾或空白（如 <c>20251024</c>）時，
+    /// 視為西元日期而格式錯誤，不會被當成民國年。
     /// </remarks>
     public static RocDateTime Parse(string s)
     {
