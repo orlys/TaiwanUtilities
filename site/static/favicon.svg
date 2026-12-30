@@ -1,1 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" fill="#1f4e79"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><style>.bg{fill:#111}.fg{fill:#fff}@media (prefers-color-scheme:dark){.bg{fill:#eee}.fg{fill:#111}}</style><rect class="bg" width="32" height="32" rx="7"/><path class="fg" d="M4.5 8h11v3.5h-3.75V24h-3.5V11.5H4.5zM17 8h3.5v12.5h4V8H28v16H17z"/></svg>

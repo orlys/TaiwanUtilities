@@ -1,1 +1,478 @@
-/* 暫時的樣式，Task 7 會取代 */
+/* 色彩 token：淺色為預設，深色跟隨系統的 prefers-color-scheme */
+:root {
+  --paper: #fff;
+  --ink: #111;
+  --ink-2: #4a4a4a;
+  --ink-3: #6e6e6e;
+  --hair: #d9d9d9;
+  --panel: #f6f6f6;
+  --sans: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  --mono: "IBM Plex Mono", Consolas, monospace;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #111;
+    --ink: #eee;
+    --ink-2: #c4c4c4;
+    --ink-3: #a3a3a3;
+    --hair: #444;
+    --panel: #1f1f1f;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* 內容最寬 720px：760px 扣掉左右各 20px 的內距 */
+body {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 28px 20px 24px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 16px/1.75 var(--sans);
+  overflow-wrap: break-word;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* 跳到主要內容：平時移到畫面外，取得焦點時出現 */
+.skip {
+  position: absolute;
+  top: -100px;
+  left: 12px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 700;
+}
+
+.skip:focus {
+  top: 12px;
+}
+
+/* 版頭：右上角品牌標籤與粗黑線，下面是膠囊形主選單 */
+header {
+  margin-bottom: 16px;
+}
+
+.brand {
+  margin: 0 0 14px;
+  padding-bottom: 12px;
+  border-bottom: 4px solid var(--ink);
+  text-align: right;
+  text-transform: uppercase;
+  font-family: var(--mono);
+  line-height: 1.35;
+}
+
+.brand b {
+  display: block;
+  font-size: 13px;
+  letter-spacing: .24em;
+}
+
+.brand span {
+  color: var(--ink-3);
+  font-size: 12px;
+  letter-spacing: .18em;
+}
+
+nav ul,
+nav ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+header nav a {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+header nav a:hover {
+  background: var(--panel);
+}
+
+header nav a[aria-current="page"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+/* 麵包屑：等寬灰字，用 › 分隔 */
+main > nav ol {
+  align-items: center;
+  gap: 0;
+  color: var(--ink-3);
+  font: 13px/1.5 var(--mono);
+}
+
+main > nav li + li::before {
+  content: "›";
+  content: "›" / "";
+  margin: 0 8px;
+}
+
+/* 左右內距撐出 44px 寬的點擊範圍，負外距抵銷，字的位置不變 */
+main > nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 0 -9px;
+  padding: 0 9px;
+  color: var(--ink-2);
+}
+
+h1 {
+  margin: 8px 0 16px;
+  font-size: 28px;
+  line-height: 1.35;
+  letter-spacing: .16em;
+}
+
+h2 {
+  margin: 44px 0 12px;
+  font-size: 19px;
+  line-height: 1.5;
+  letter-spacing: .12em;
+}
+
+h3 {
+  margin: 28px 0 8px;
+  font-size: 16px;
+  letter-spacing: .06em;
+}
+
+p,
+ul,
+ol,
+table,
+pre {
+  margin: 0 0 20px;
+}
+
+ul,
+ol {
+  padding-left: 1.4em;
+}
+
+ul {
+  list-style: square;
+}
+
+main li + li {
+  margin-top: 6px;
+}
+
+main > nav li + li {
+  margin-top: 0;
+}
+
+.meta {
+  color: var(--ink-3);
+  font: 13px/1.6 var(--mono);
+}
+
+code {
+  font-family: var(--mono);
+  font-size: .9em;
+}
+
+:not(pre) > code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--panel);
+  overflow-wrap: anywhere;
+}
+
+/* 程式碼框：不做語法上色，手機上可以橫向捲動 */
+pre {
+  overflow-x: auto;
+  padding: 14px 16px;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  background: var(--panel);
+  font: 14px/1.65 var(--mono);
+}
+
+pre code {
+  font-size: inherit;
+}
+
+/* 外框畫在框內，不會跟粗框線疊在一起 */
+pre:focus-visible {
+  outline-offset: -6px;
+}
+
+/* copy.js 把程式碼框包進 .code，上方一列放標籤與複製按鈕 */
+.code {
+  position: relative;
+  margin: 0 0 20px;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  background: var(--panel);
+}
+
+/* 標籤已經在程式碼框的 aria-label 裡，替代文字留空避免重複朗讀 */
+.code::before {
+  content: attr(data-label);
+  content: attr(data-label) / "";
+  display: block;
+  padding: 15px 100px 15px 16px;
+  border-bottom: 1.5px solid var(--ink);
+  border-radius: 12px 12px 0 0;
+  background: var(--paper);
+  font: 700 13px/22px var(--mono);
+  letter-spacing: .12em;
+}
+
+.code pre {
+  margin: 0;
+  border: 0;
+  border-radius: 0 0 12px 12px;
+}
+
+.code button {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 700 14px var(--sans);
+  cursor: pointer;
+}
+
+.code button:hover {
+  background: var(--panel);
+}
+
+/* 複製結果的提示；清空時沒有內距，等於看不見 */
+.toast {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  margin: 0;
+  padding: 8px 18px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 700;
+  transform: translateX(-50%);
+}
+
+.toast:empty {
+  padding: 0;
+}
+
+/* 固定欄寬：長型別名稱在欄內換行，不會擠壓其他欄或撐出橫向捲動 */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 15px;
+}
+
+th,
+td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--hair);
+  text-align: left;
+  vertical-align: top;
+}
+
+th {
+  border-bottom: 2px solid var(--ink);
+}
+
+/* :::stats：每項是 <strong>大數字</strong> 加一行小灰字說明，手機兩欄 */
+.stats ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 12px;
+  padding: 6px 0;
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.5;
+  list-style: none;
+  text-align: center;
+}
+
+.stats li,
+.cards li {
+  margin: 0;
+}
+
+/* 項目數是單數時，最後一項獨佔一列置中 */
+.stats li:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+.stats strong {
+  display: block;
+  color: var(--ink);
+  font-size: 34px;
+  line-height: 1.15;
+}
+
+/* :::cards：卡片標題本身是連結，後面一句說明與等寬型別名稱 */
+.cards ul {
+  display: grid;
+  gap: 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.cards li {
+  padding: 8px 16px 14px;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  color: var(--ink-2);
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.cards li > a:first-child {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.cards li > a:first-child:hover {
+  text-decoration: underline;
+}
+
+.cards li > a:first-child::after {
+  content: "→";
+  content: "→" / "";
+  font-family: var(--mono);
+}
+
+/* :::checksum：有序清單，每步左邊一個圓形步驟編號，步驟之間用直線連起來 */
+.checksum ol {
+  padding: 16px;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  counter-reset: step;
+  list-style: none;
+}
+
+.checksum li {
+  position: relative;
+  min-height: 32px;
+  padding-left: 46px;
+  counter-increment: step;
+}
+
+.checksum li + li {
+  margin-top: 16px;
+}
+
+.checksum li::before {
+  content: counter(step);
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  font: 700 14px/1 var(--mono);
+}
+
+.checksum li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 34px;
+  bottom: -14px;
+  left: 15px;
+  width: 2px;
+  background: var(--ink);
+}
+
+/* 頁尾：左邊網址路徑、右邊版本，下面一行授權摘要 */
+footer {
+  margin-top: 48px;
+  padding-top: 10px;
+  border-top: 1px solid var(--hair);
+  color: var(--ink-3);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+footer p {
+  margin: 0 0 6px;
+}
+
+footer p:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  font: 13px/1.6 var(--mono);
+}
+
+footer span {
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 600px) {
+  h1 {
+    font-size: 34px;
+  }
+
+  .stats ul {
+    grid-template-columns: none;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+  }
+
+  .stats li:last-child:nth-child(odd) {
+    grid-column: auto;
+  }
+
+  .cards ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
