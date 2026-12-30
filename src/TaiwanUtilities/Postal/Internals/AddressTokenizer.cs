@@ -121,11 +121,6 @@ internal class AddressTokenizer
         TimeSpan.FromSeconds(1));
 
     /// <summary>
-    /// 門牌附號慣寫重排：「2號之3」→ 官方形式「2之3號」。
-    /// 僅限地址結尾，避免誤動「5樓之3」與「2號之3樓」等歧義形；
-    /// 附號允許中文數字（如 2號之三），重排時一併轉為阿拉伯數字。
-    /// </summary>
-    /// <summary>
     /// 「2號之3」後面還有字（樓層、室號）時，在去掉空白、轉換中文數字之前先重排成「2之3號」，
     /// 免得「2號之3 4樓」「2號之3五樓」的樓層數字併進附號。附號後面緊接數字、「號」「之」「樓」「F」時分不出界線，不動
     /// </summary>
@@ -134,6 +129,11 @@ internal class AddressTokenizer
         RegexOptions.Compiled,
         TimeSpan.FromSeconds(1));
 
+    /// <summary>
+    /// 門牌附號慣寫重排：「2號之3」→ 官方形式「2之3號」。
+    /// 僅限地址結尾，避免誤動「5樓之3」與「2號之3樓」等歧義形；
+    /// 附號允許中文數字（如 2號之三），重排時一併轉為阿拉伯數字。
+    /// </summary>
     private static readonly Regex s_trailingSubNoRegex = new Regex(
         @"(\d+)號((?:之(?:\d+|[〇零一二三四五六七八九十廿卅壹貳參叁肆伍陸柒捌玖拾佰仟百千]+))+)$",
         RegexOptions.Compiled,
@@ -192,13 +192,13 @@ internal class AddressTokenizer
     private static readonly char[] s_chineseNumerals = "〇零一二三四五六七八九十廿卅壹貳參叁肆伍陸柒捌玖拾佰仟百千".ToCharArray();
 
     /// <summary>
-    /// 正規化地址字串：統一格式、轉換數字等
-    /// </summary>
-    /// <summary>
     /// 地址最大長度限制，防止超長字串導致 CPU 高消耗
     /// </summary>
     private const int MAX_ADDRESS_LENGTH = 500;
 
+    /// <summary>
+    /// 正規化地址字串：統一格式、轉換數字等
+    /// </summary>
     internal static string Normalize(string s)
     {
         return ConvertNumbers(NormalizeCharacters(s));
