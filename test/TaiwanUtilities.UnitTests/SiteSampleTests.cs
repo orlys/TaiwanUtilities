@@ -88,6 +88,8 @@ public sealed class SiteSampleTests
         var streetSuggestions = ZipCode.GetSuggestions("台北市信義區富陽");
         var withoutCity = ZipCode.GetSuggestions("信義區市府");
         var unknownRoad = ZipCode.ValidateAddress("臺北市信義區不存在路1號");
+        var writtenPostcode = ZipCode.ValidateAddress("242新北市新莊區五工路1號");
+        var fiveDigitPostcode = ZipCode.Find("11008臺北市信義區市府路1號");
 
         // Assert
         var found = Assert.IsType<ZipCodeFoundResult>(result);
@@ -127,6 +129,12 @@ public sealed class SiteSampleTests
         Assert.Equal("110004", streetSuggestions[0].ZipCode);
         Assert.Empty(withoutCity);
         Assert.Empty(unknownRoad.Suggestions);
+
+        // 「要注意」：開頭寫的郵遞區號不採用，不一致時驗證多一則訊息；3+2 五碼不處理
+        Assert.True(writtenPostcode.IsValid);
+        Assert.Equal("248016", writtenPostcode.ZipCode);
+        Assert.Equal("地址開頭的郵遞區號 242 和查到的 248016 不一致", writtenPostcode.Messages[1]);
+        Assert.IsType<ZipCodeNotFoundResult>(fiveDigitPostcode);
     }
 
     // site/content/address.md
@@ -146,6 +154,7 @@ public sealed class SiteSampleTests
         var messy = PostalAddress.Parse(messyText);
         var section = PostalAddress.Parse("臺北市中正區忠孝東路1段1號");
         var floorShorthand = PostalAddress.Parse("臺北市大同區承德路三段83號B1F");
+        var leadingPostcode = PostalAddress.Parse("110 臺北市信義區市府路1號");
         var wholeChineseNumber = PostalAddress.Parse("臺北市中正區重慶南路一段一百二十二之一號");
         var twentyTwo = PostalAddress.Parse("臺北市中正區重慶南路一段廿二號");
         var chineseNumber = PostalAddress.Parse("臺北市信義區市府路一號");
@@ -224,6 +233,7 @@ public sealed class SiteSampleTests
         Assert.Equal(messyText, messy.RawAddress);
         Assert.Equal("一段", section.Section);
         Assert.Equal(1, chineseNumber.Number);
+        Assert.Equal("臺北市", leadingPostcode.City);
         Assert.Equal("地下1樓", floorShorthand.Floor);
         Assert.True(floorShorthand.IsBasement);
         Assert.Equal("122之1號", wholeChineseNumber.GetFullNumber());

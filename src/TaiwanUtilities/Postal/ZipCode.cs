@@ -133,12 +133,21 @@ public static class ZipCode
             return Fail(PostalValidationFailureReason.NumberOutOfRange, normalized, "門牌號碼不在任何投遞規則範圍內");
         }
 
+        var zipCode = PostalData.ZipCodePool[ruleSet.ZipCodeIndex(matched)];
+        var messages = new List<string> { "驗證通過" };
+
+        // 寫 3 碼比前 3 碼、寫 6 碼比整組；比的是比對到的投遞範圍，不是行政區的區號
+        if ((addr.WrittenZipCode is { } written) && !zipCode.StartsWith(written, StringComparison.Ordinal))
+        {
+            messages.Add($"地址開頭的郵遞區號 {written} 和查到的 {zipCode} 不一致");
+        }
+
         return new PostalValidationResult
         {
             IsValid = true,
-            ZipCode = PostalData.ZipCodePool[ruleSet.ZipCodeIndex(matched)],
+            ZipCode = zipCode,
             NormalizedAddress = normalized,
-            Messages = new List<string> { "驗證通過" }
+            Messages = messages
         };
     }
 

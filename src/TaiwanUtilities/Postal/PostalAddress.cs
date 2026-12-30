@@ -68,6 +68,11 @@ public partial class PostalAddress
     }
 
     private string? _roadKey;
+
+    /// <summary>
+    /// 地址開頭寫的郵遞區號（3 或 6 碼），沒寫時為 null；查詢不用它，驗證時拿來和查到的郵遞區號比對
+    /// </summary>
+    internal string? WrittenZipCode { get; set; }
     private (string? City, string? District, string? Road, string? Section, string? Locality) _roadKeySource;
 
     // 解析完成時呼叫：記下路名鍵對應的欄位值，供之後判斷它是否仍然有效

@@ -1,5 +1,7 @@
 namespace TaiwanUtilities.UnitTests;
 
+using System.Linq;
+
 using TaiwanUtilities;
 
 using Xunit;
@@ -213,5 +215,87 @@ public sealed class PostalInputFormsTests
         Assert.Equal(floor, parsed.Floor);
         Assert.Equal(isBasement, parsed.IsBasement);
         Assert.Equal(subFloor, parsed.SubFloor);
+    }
+
+    // 地址開頭寫了郵遞區號（3 碼或 3+3 共 6 碼）或國名：後面接縣市時拿掉再查
+    [Theory]
+    // 臺北市信義區市府路：「1號」110204
+    [InlineData("110臺北市信義區市府路1號")]
+    [InlineData("110 臺北市信義區市府路1號")]
+    [InlineData("１１０臺北市信義區市府路1號")]
+    [InlineData("110-臺北市信義區市府路1號")]
+    [InlineData("（110）臺北市信義區市府路1號")]
+    [InlineData("(110) 臺北市信義區市府路1號")]
+    [InlineData("110204臺北市信義區市府路1號")]
+    [InlineData("110204 臺北市信義區市府路1號")]
+    [InlineData("臺灣臺北市信義區市府路1號")]
+    [InlineData("台灣台北市信義區市府路1號")]
+    [InlineData("中華民國臺北市信義區市府路1號")]
+    [InlineData("中華民國110臺北市信義區市府路1號")]
+    // 板橋區文化路一段：「單  21號以下」220052（開頭寫錯郵遞區號、用舊縣名也照地址查）
+    [InlineData("220臺北縣板橋市文化路一段1號", "220052")]
+    public void Find_LeadingPostcodeOrCountry_IsIgnored(string address, string expected = "110204")
+    {
+        // Act
+        var result = ZipCode.Find(address);
+        var validation = ZipCode.ValidateAddress(address);
+        var english = PostalAddress.Parse(address).ToEnglish();
+
+        // Assert
+        var found = result.ShouldBeFound();
+        Assert.Equal(expected, found.ZipCode);
+        Assert.True(validation.IsValid);
+        Assert.Equal(expected, validation.ZipCode);
+        Assert.NotNull(english);
+        Assert.DoesNotContain("110", english!);
+    }
+
+    // 寫的郵遞區號和查到的不一致：照地址查，驗證仍通過，但多一則訊息；比的是比對到的那一列的 3+3 碼，不是行政區的區號
+    [Theory]
+    // 新莊區五工路：「連 100號以下」248016（新莊區的區號是 242，這段由 248 投遞）
+    [InlineData("242新北市新莊區五工路1號", "248016", true)]
+    [InlineData("248新北市新莊區五工路1號", "248016", false)]
+    [InlineData("248016新北市新莊區五工路1號", "248016", false)]
+    [InlineData("248017新北市新莊區五工路1號", "248016", true)]
+    // 市府路：「1號」110204、「全」110051
+    [InlineData("110051臺北市信義區市府路1號", "110204", true)]
+    [InlineData("110臺北市信義區市府路2號", "110051", false)]
+    public void ValidateAddress_LeadingPostcodeDiffersFromTheMatchedRow_AddsAMessage(string address, string expected, bool mismatch)
+    {
+        // Act
+        var result = ZipCode.Find(address);
+        var validation = ZipCode.ValidateAddress(address);
+
+        // Assert
+        Assert.Equal(expected, result.ShouldBeFound().ZipCode);
+        Assert.True(validation.IsValid);
+        Assert.Equal(expected, validation.ZipCode);
+        Assert.Equal(mismatch, validation.Messages.Any(m => m.Contains("郵遞區號")));
+    }
+
+    // 3+2 五碼的舊郵遞區號目前不處理（官方資料已下架、無法對照）：開頭寫五碼仍查不到
+    [Fact]
+    public void Find_LeadingFiveDigitPostcode_IsNotHandled()
+    {
+        // Act
+        var result = ZipCode.Find("11008臺北市信義區市府路1號");
+
+        // Assert
+        Assert.IsType<ZipCodeNotFoundResult>(result);
+    }
+
+    // 開頭的「臺灣」是路名或門牌數字後面不是縣市時，不能拿掉
+    [Theory]
+    [InlineData("臺灣大道二段186號", "臺灣大道", 186, null)]
+    [InlineData("150之1號", null, 150, 1)]
+    public void Parse_LeadingTextThatIsNotAPostcodePrefix_IsKept(string address, string road, int number, int? subNumber)
+    {
+        // Act
+        var parsed = PostalAddress.Parse(address);
+
+        // Assert
+        Assert.Equal(road, parsed.Road);
+        Assert.Equal(number, parsed.Number);
+        Assert.Equal(subNumber, parsed.SubNumbers is { Count: > 0 } ? parsed.SubNumbers[0] : null);
     }
 }

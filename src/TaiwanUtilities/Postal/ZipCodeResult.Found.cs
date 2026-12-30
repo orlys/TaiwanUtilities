@@ -34,8 +34,12 @@ public sealed class ZipCodeFoundResult : ZipCodeResult
     public string ZipCode { get; }
 
     /// <summary>
-    /// 郵遞區號的前 3 碼（行政區）
+    /// 郵遞區號的前 3 碼
     /// </summary>
+    /// <remarks>
+    /// 前 3 碼是負責投遞的郵局區號，多半和行政區的區號相同；由鄰區郵局投遞的路段不同，
+    /// 例如新北市新莊區的區號是 242，<c>新北市新莊區五工路1號</c> 卻是 <c>248016</c>
+    /// </remarks>
     public string ZipCode3 { get; }
 
     /// <summary>

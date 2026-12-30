@@ -85,7 +85,8 @@ partial class PostalAddress
         {
             RawAddress = address,
             NormalizedAddress = addr.Flat(),
-            RoadKey = addr.MatchedRoadKey
+            RoadKey = addr.MatchedRoadKey,
+            WrittenZipCode = addr.WrittenZipCode
         };
 
         // 使用啟發式規則提取各組件

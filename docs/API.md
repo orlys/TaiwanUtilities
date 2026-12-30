@@ -27,6 +27,8 @@ public static ZipCodeResult Find(string address)
 
 查地址的郵遞區號。查到回傳 `ZipCodeFoundResult`，查不到回傳 `ZipCodeNotFoundResult`；不會回傳 `null`，輸入不是地址也不會丟例外。
 
+地址開頭寫的郵遞區號（3 碼或 6 碼，可加括號、空白或連字號）與「臺灣」「中華民國」會先拿掉，只照地址查：`110 臺北市信義區市府路1號` 和 `臺北市信義區市府路1號` 結果相同。後面要接縣市才拿，所以 `臺灣大道…` 不受影響。舊的 3+2 五碼目前不處理，開頭寫五碼會查不到。
+
 ```csharp
 if (ZipCode.Find("臺北市信義區市府路1號") is ZipCodeFoundResult found)
 {
@@ -57,6 +59,15 @@ var bad = ZipCode.ValidateAddress("臺北市信義區富陽街200號");
 ```
 
 各種失敗原因見 [`PostalValidationFailureReason`](#postalvalidationfailurereason)。
+
+地址開頭寫了郵遞區號、但和查到的不一致時，驗證仍然通過，`Messages` 多一則說明。寫 3 碼比前 3 碼，寫 6 碼比整組；比的是比對到的投遞範圍的郵遞區號，不是行政區的區號：
+
+```csharp
+var written = ZipCode.ValidateAddress("242新北市新莊區五工路1號");
+// written.IsValid: true
+// written.ZipCode: "248016"
+// written.Messages[1]: "地址開頭的郵遞區號 242 和查到的 248016 不一致"
+```
 
 ### GetSuggestions
 
@@ -104,7 +115,7 @@ public sealed class ZipCodeNotFoundResult : ZipCodeResult
 | 屬性 | 型別 | 說明 |
 |------|------|------|
 | `ZipCode` | `string` | 3+3 共 6 碼的郵遞區號 |
-| `ZipCode3` | `string` | 前 3 碼（行政區） |
+| `ZipCode3` | `string` | 前 3 碼，是負責投遞的郵局區號；多半和行政區相同，由鄰區郵局投遞的路段不同（`新北市新莊區五工路1號` 是 `248016`，新莊區的區號是 242） |
 | `MatchedScope` | `string` | 比對到的投遞範圍 |
 | `Department` | `string?` | 大宗戶或大樓名稱，如「澄清醫院」「騰雲大樓」；只有專屬郵遞區號的機構或建築才有，其他地址為 `null` |
 | `Office` | `string?` | 投遞單位，即負責投遞的郵局投遞股與路線，如「臺北郵局中正投遞股-大宗8車」；資料沒有記載時為 `null` |

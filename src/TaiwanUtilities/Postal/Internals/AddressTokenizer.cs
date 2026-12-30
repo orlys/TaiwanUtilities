@@ -78,6 +78,14 @@ internal class AddressTokenizer
         TimeSpan.FromSeconds(1));
 
     /// <summary>
+    /// 地址開頭的郵遞區號（3 碼或 3+3 共 6 碼，可加括號或連字號）與國名；3+2 的五碼不處理
+    /// </summary>
+    private static readonly Regex s_leadingPostcodeRegex = new Regex(
+        @"^(?:[（(]?(?<zip>\d{6}|\d{3})(?!\d)[)）]?之?|中華民國|臺灣|台灣)+",
+        RegexOptions.Compiled,
+        TimeSpan.FromSeconds(1));
+
+    /// <summary>
     /// 門牌後面的 1F、B1F 樓層寫法，改寫成「1樓」「地下1樓」
     /// </summary>
     private static readonly Regex s_floorShorthandRegex = new Regex(
@@ -280,12 +288,14 @@ internal class AddressTokenizer
     /// <summary>
     /// 將地址字串分詞成 token 陣列
     /// </summary>
-    internal static List<string[]> Tokenize(string addrStr) => Tokenize(addrStr, out _);
+    internal static List<string[]> Tokenize(string addrStr) => Tokenize(addrStr, out _, out _);
 
-    internal static List<string[]> Tokenize(string addrStr, out string? matchedRoadKey)
+    /// <param name="writtenZipCode">地址開頭寫的郵遞區號（3 或 6 碼），沒寫時為 null</param>
+    internal static List<string[]> Tokenize(string addrStr, out string? matchedRoadKey, out string? writtenZipCode)
     {
         matchedRoadKey = null;
-        var text = s_southChinaSeaIslandsRegex.Replace(NormalizeCharacters(addrStr), "南海諸$1");
+        var text = StripLeadingPostcode(NormalizeCharacters(addrStr), out writtenZipCode);
+        text = s_southChinaSeaIslandsRegex.Replace(text, "南海諸$1");
         text = s_floorShorthandRegex.Replace(text, static m => (m.Groups[1].Success ? "地下" : string.Empty) + m.Groups[2].Value + "樓");
         var normalized = ConvertNumbers(text);
         var tokens = new List<string[]>();
@@ -427,6 +437,45 @@ internal class AddressTokenizer
         }
 
         return tokens;
+    }
+
+    /// <summary>
+    /// 拿掉地址開頭的郵遞區號與國名；後面要接縣市才拿，保住「臺灣大道」「150之1號」
+    /// </summary>
+    private static string StripLeadingPostcode(string text, out string? zipCode)
+    {
+        zipCode = null;
+        var match = s_leadingPostcodeRegex.Match(text);
+        if (!match.Success || !StartsWithCounty(text, match.Length))
+        {
+            return text;
+        }
+
+        var zip = match.Groups["zip"];
+        zipCode = zip.Success ? zip.Value : null;
+        return text[match.Length..];
+    }
+
+    private static bool StartsWithCounty(string text, int index)
+    {
+        var rest = text[index..];
+        foreach (var city in s_allCities)
+        {
+            if (StartsWithTaiEquivalent(rest, city))
+            {
+                return true;
+            }
+        }
+
+        foreach (var (legacy, _) in s_legacyCounties)
+        {
+            if (StartsWithTaiEquivalent(rest, legacy))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>
@@ -654,10 +703,16 @@ internal class AddressTokenizer
     /// <summary>命中資料庫的完整原生路名鍵（未拆解），未匹配時為 null。</summary>
     internal string? MatchedRoadKey { get; private set; }
 
+    /// <summary>
+    /// 地址開頭寫的郵遞區號（3 或 6 碼），沒寫時為 null
+    /// </summary>
+    internal string? WrittenZipCode { get; private set; }
+
     internal AddressTokenizer(string addrStr)
     {
-        Tokens = Tokenize(addrStr, out var roadKey);
+        Tokens = Tokenize(addrStr, out var roadKey, out var zipCode);
         MatchedRoadKey = roadKey;
+        WrittenZipCode = zipCode;
     }
 
     /// <summary>
