@@ -71,6 +71,8 @@ internal static class SiteBuild
             : ApiPages.Create(assembly, docs, contentPages, GetLastModified(repositoryRoot, "src/TaiwanUtilities", today, log), warning => log.WriteLine($"警告：{warning}"));
         IReadOnlyList<ContentPage> pages = [.. contentPages, .. apiPages];
         errors.AddRange(SiteChecks.CheckPages(pages));
+        errors.AddRange(SiteChecks.CheckTranslations(pages));
+        errors.AddRange(SiteChecks.CheckCodeParity(pages));
 
         if (errors.Count > 0)
         {
@@ -99,8 +101,9 @@ internal static class SiteBuild
             var html = PageLayout.Fill(template, new Dictionary<string, string>
             {
                 ["lang"] = page.Language,
-                ["head"] = PageLayout.BuildHead(page, versionPrefix),
+                ["head"] = PageLayout.BuildHead(page, pages, versionPrefix),
                 ["skip-label"] = text.SkipLink,
+                ["lang-switch"] = PageLayout.BuildLanguageSwitch(page, pages),
                 ["nav"] = PageLayout.BuildNav(pages, page),
                 ["breadcrumb"] = PageLayout.BuildBreadcrumb(page),
                 ["content"] = content,
@@ -127,7 +130,7 @@ internal static class SiteBuild
             majorLabel,
             pages.Max(page => page.LastModified).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
 
-        WriteText(outputDirectory, "llms.txt", LlmsText.CreateIndex(intro!, appliesLine, migrationTable!, guidePages, apiPages));
+        WriteText(outputDirectory, "llms.txt", LlmsText.CreateIndex(intro!, appliesLine, migrationTable!, guidePages, apiPages, pages));
         WriteText(outputDirectory, "llms-full.txt", LlmsText.CreateFull([.. guidePages.Select(page => MarkdownTwin.Create(page, majorLabel)), SignatureIndex.Create(assembly, docs!)]));
         CopyFolder(Path.Combine(siteRoot, "assets"), Path.Combine(outputDirectory, "assets"));
         CopyFolder(Path.Combine(siteRoot, "static"), outputDirectory);

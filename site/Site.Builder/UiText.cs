@@ -21,6 +21,7 @@ internal sealed class UiText
         ApiReference = "API 參考",
         LicenseLine = "程式碼採 MIT 授權；郵遞區號資料依中華郵政「3+3 郵遞區號」公開授權聲明；民國 106 年起的辦公日曆表採 OGDL-Taiwan-1.0。",
         LicenseLinkText = "授權說明",
+        ChineseLinkMarker = string.Empty,
         OgLocale = "zh_TW",
         OgImage = "og-zh.png",
         OgSquareImage = "og-zh-square.png",
@@ -41,8 +42,9 @@ internal sealed class UiText
         BreadcrumbLabel = "Breadcrumb",
         Home = "Home",
         ApiReference = "API reference",
-        LicenseLine = "Code: MIT. Postal code data: Chunghwa Post 3+3 postal code open licence. Office calendar (2017 onward): OGDL-Taiwan-1.0.",
+        LicenseLine = "Code: MIT. Zip code data: Chunghwa Post's open license statement for 3+3 zip codes. Office calendar (2017 onward): OGDL-Taiwan-1.0.",
         LicenseLinkText = "License details",
+        ChineseLinkMarker = " (Chinese)",
         OgLocale = "en_US",
         OgImage = "og-en.png",
         OgSquareImage = "og-en-square.png",
@@ -103,6 +105,11 @@ internal sealed class UiText
     /// 頁尾授權連結文字。
     /// </summary>
     public string LicenseLinkText { get; private init; } = string.Empty;
+
+    /// <summary>
+    /// 連到只有中文的文件時接在連結後面的標註（在連結文字外）；中文頁是空字串。
+    /// </summary>
+    public string ChineseLinkMarker { get; private init; } = string.Empty;
 
     /// <summary>
     /// og:locale 值。
