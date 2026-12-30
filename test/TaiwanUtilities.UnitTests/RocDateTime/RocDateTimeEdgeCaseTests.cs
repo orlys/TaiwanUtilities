@@ -412,6 +412,12 @@ public sealed class RocDateTimeEdgeCaseTests
     [InlineData("9901019-30")]
     [InlineData("2001010-30")]
     [InlineData("2001010 30")]
+    // 格式合法的拆法（月 01–12、日 01–31）日期不存在時不改拆法：791131 是 79/11/31，34229 可以是 34/2/29，20631 可以是 20/6/31
+    [InlineData("791131")]
+    [InlineData("101131")]
+    [InlineData("111131")]
+    [InlineData("34229")]
+    [InlineData("20631")]
     // 無效字元
     [InlineData("114,10,24")]
     [InlineData("114/10/24\n")]
@@ -470,7 +476,7 @@ public sealed class RocDateTimeEdgeCaseTests
     // D3 沒補零的緊湊日期：5 位數或讀不成 yyMMdd 的 6 位數，所有拆法裡只有一種合法
     [InlineData("11410", 11, 4, 10, 0, 0, 0)]
     [InlineData("114325", 114, 3, 25, 0, 0, 0)]
-    [InlineData("101131", 101, 1, 31, 0, 0, 0)]
+    [InlineData("99120", 99, 1, 20, 0, 0, 0)]
     // D2 直接接時間：8、10、12 位數是 6 位日期加 HH、HHmm、HHmmss，9、11、13 位數是 7 位日期加這些
     [InlineData("99010114", 99, 1, 1, 14, 0, 0)]
     [InlineData("9901011430", 99, 1, 1, 14, 30, 0)]

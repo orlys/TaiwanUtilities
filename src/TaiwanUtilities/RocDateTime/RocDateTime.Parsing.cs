@@ -35,8 +35,9 @@ partial struct RocDateTime
     /// <item><description>開頭可加「民國」；民前寫成「民前」「民國前」「前」、<c>^</c> 或 <c>-</c>，後面可以隔空白（<c>^0040609</c>）。</description></item>
     /// <item><description>有分隔的日期：年 1–3 位、月與日 1–2 位，分隔是 <c>/</c>、<c>-</c>、<c>.</c> 或空白，兩個分隔可以不同，符號前後可以有空白（<c>114.10.24</c>、<c>99 12 1</c>）。</description></item>
     /// <item><description>年月日標記：「日」可以省略或寫成「號」，標記前後可以有空白（<c>114年10月24日</c>）。標記不能與 <c>/</c>、<c>-</c> 混用。</description></item>
-    /// <item><description>補零的緊湊日期：6 位數是 yyMMdd、7 位數是 yyyMMdd（<c>990101</c>、<c>1141024</c>）。</description></item>
-    /// <item><description>沒補零的緊湊日期：5 位數，或讀不成合法 yyMMdd 的 6 位數。試遍年 1–3 位、月與日 1–2 位的拆法，只有一種合法才收（<c>11410</c> 是民國 11 年 4 月 10 日，<c>114325</c> 是 114 年 3 月 25 日；<c>114102</c> 有兩種讀法，是格式錯誤）。</description></item>
+    /// <item><description>補零的緊湊日期：月在 01–12、日在 01–31 的 6 位數是 yyMMdd，7 位數是 yyyMMdd（<c>990101</c>、<c>1141024</c>）；日期不存在是格式錯誤，不會改用別的拆法（<c>791131</c>）。</description></item>
+    /// <item><description>沒補零的緊湊日期：5 位數，或月、日不像 yyMMdd 的 6 位數。試遍年 1–3 位、月與日 1–2 位的拆法，只有一種拆法的月在 1–12、日在 1–31 才收，那一種的日期不存在也是格式錯誤
+    /// （<c>11410</c> 是民國 11 年 4 月 10 日，<c>114325</c> 是 114 年 3 月 25 日；<c>114102</c> 可以是 114/1/02 或 114/10/2，<c>34229</c> 可以是 34/2/29 或 342/2/9，都是格式錯誤）。</description></item>
     /// <item><description>補零的日期直接接時間：8 到 13 位數，偶數位時日期取 6 位、奇數取 7 位，剩下的是 HH、HHmm 或 HHmmss（<c>11410241430</c>）。</description></item>
     /// <item><description>補零的日期加一或兩位數的時，直接接「時」「點」或 <c>:</c>：只有一種拆法合法才收（<c>9901019時</c>、<c>11410249:30</c>）。</description></item>
     /// <item><description>時間接在空白後面；「日」後面可以直接相連；緊湊日期後面也可以隔一個 <c>-</c>，只有 <c>-</c> 沒有時間也可以。
@@ -406,14 +407,14 @@ partial struct RocDateTime
         return Combine(date.Year, date.Month, date.Day, time);
     }
 
-    // 7 位數是 yyyMMdd；6 位數先讀成 yyMMdd。5 位數與讀不成合法日期的 6 位數，
-    // 試遍年 1–3 位、月與日 1–2 位的拆法，只有一種合法才收
+    // 7 位數是 yyyMMdd；6 位數格式像 yyMMdd 就讀成 yyMMdd。5 位數與格式不像 yyMMdd 的 6 位數，
+    // 試遍年 1–3 位、月與日 1–2 位的拆法，只有一種格式合法才收；日期存不存在由建構式檢查，不改用別的拆法
     private static DateParts? ReadCompactDigits(string run, int sign)
     {
         if (run.Length is 6 or 7)
         {
             var padded = SplitDate(run, run.Length, sign, run.Length - 4, 2);
-            if ((run.Length == 7) || IsValidDate(padded))
+            if ((run.Length == 7) || IsWellFormedDate(padded))
             {
                 return padded;
             }
@@ -425,7 +426,7 @@ partial struct RocDateTime
             for (var monthLength = 1; monthLength <= 2; monthLength++)
             {
                 if (((run.Length - yearLength - monthLength) is < 1 or > 2) ||
-                    !IsValidDate(SplitDate(run, run.Length, sign, yearLength, monthLength)))
+                    !IsWellFormedDate(SplitDate(run, run.Length, sign, yearLength, monthLength)))
                 {
                     continue;
                 }
@@ -662,13 +663,16 @@ partial struct RocDateTime
             ToNumber(digits, yearLength + monthLength, dateLength - yearLength - monthLength));
     }
 
-    // 民國年不為 0、介於 -999–999，月 1–12，日不超過該月天數
+    // 格式合法：民國年不為 0、介於 -999–999，月 1–12，日 1–31
+    private static bool IsWellFormedDate(DateParts date)
+    {
+        return (date.Year is >= -999 and <= 999 and not 0) && (date.Month is >= 1 and <= 12) && (date.Day is >= 1 and <= 31);
+    }
+
+    // 格式合法，而且日不超過該月天數
     private static bool IsValidDate(DateParts date)
     {
-        return (date.Year is >= -999 and <= 999 and not 0) &&
-            (date.Month is >= 1 and <= 12) &&
-            (date.Day >= 1) &&
-            (date.Day <= DateTime.DaysInMonth(YearConversion.MinguoToEra(date.Year), date.Month));
+        return IsWellFormedDate(date) && (date.Day <= DateTime.DaysInMonth(YearConversion.MinguoToEra(date.Year), date.Month));
     }
 
     private static DateTimeParts Combine(int year, int month, int day, TimeParts time)
