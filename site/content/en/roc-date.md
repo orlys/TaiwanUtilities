@@ -96,6 +96,7 @@ Gregorian dates throw `FormatException`, judged by the first run of digits after
 
 - Exactly four digits followed by `/`, `-`, `.`, whitespace or 年, whatever the year, as in 2025/10/24 or 1799/1231; an ROC year has at most three digits.
 - A run of 8, 10, 12 or 14 digits that ends the string or is followed by whitespace and reads in full as `yyyyMMdd`, `yyyyMMddHH`, `yyyyMMddHHmm` or `yyyyMMddHHmmss` with a year from 1800 to 2099, such as 20251024.
+- A 6-digit run that isn't a valid `yyMMdd` and whose first 4 digits are 1800 to 2099 followed by 01 to 12 is a Gregorian year and month, such as 202510; 200101 reads as `yyMMdd` and stays January 1 of ROC year 20.
 
 A date before 1800 or after 2099 written as 8 digits that happen to read as a 6-digit date and a two-digit hour is read as an ROC form: 17010101 reads as 1:00 on January 1 of ROC year 17. The [pitfalls](#pitfalls) show how to convert Gregorian strings.
 

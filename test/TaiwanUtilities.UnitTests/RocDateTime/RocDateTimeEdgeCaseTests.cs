@@ -319,6 +319,11 @@ public sealed class RocDateTimeEdgeCaseTests
     [InlineData("1141/0214:30")]
     [InlineData("9911-1430")]
     [InlineData("9911/1430")]
+    // G3：讀不成合法 yyMMdd 的 6 位數，前 4 位是 1800–2099、後 2 位是 01–12，是西元年月
+    [InlineData("202510")]
+    [InlineData("202510 9")]
+    [InlineData("180001")]
+    [InlineData("209912")]
     // G2：開頭整段 8、10、12 或 14 位數，讀得成 1800–2099 年的 yyyyMMdd[HH[mm[ss]]]，後面是結尾或空白
     [InlineData("20251024")]
     [InlineData("20101024")]
@@ -476,6 +481,7 @@ public sealed class RocDateTimeEdgeCaseTests
     [InlineData("民國 1141024", 114, 10, 24, 0, 0, 0)]
     // 合法的 6 位數一律讀成 yyMMdd：100110 是民國 10 年 1 月 10 日，不是 100 年 1 月 10 日
     [InlineData("100110", 10, 1, 10, 0, 0, 0)]
+    [InlineData("200101", 20, 1, 1, 0, 0, 0)]
     [InlineData("100110 9", 10, 1, 10, 9, 0, 0)]
     // D3 沒補零的緊湊日期：5 位數或格式不像 yyMMdd 的 6 位數，所有拆法裡只有一種格式合法；5 位數也不能讀成年月
     [InlineData("114325", 114, 3, 25, 0, 0, 0)]

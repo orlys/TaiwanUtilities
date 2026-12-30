@@ -51,6 +51,7 @@ partial struct RocDateTime
     /// <list type="bullet">
     /// <item><description>剛好四位數，後面接分隔、空白或「年」，不論年份；民國年最多三位數（<c>2025/10/24</c>、<c>9901-01</c>）。</description></item>
     /// <item><description>8、10、12 或 14 位數，後面是結尾或空白，整段讀得成年份在 1800–2099 的 yyyyMMdd、yyyyMMddHH、yyyyMMddHHmm 或 yyyyMMddHHmmss（<c>20251024</c>）。</description></item>
+    /// <item><description>讀不成合法 yyMMdd 的 6 位數，前 4 位是 1800–2099、後 2 位是 01–12，是西元年月（<c>202510</c>）；<c>200101</c> 讀得成 yyMMdd，仍是民國 20 年 1 月 1 日。</description></item>
     /// </list>
     /// 1800 年以前、2099 年以後的西元日期寫成 8 位數，剛好讀得成 6 位日期加兩位數的時，會照民國的寫法讀（<c>17010101</c> 是民國 17 年 1 月 1 日 1 時）。
     /// </remarks>
@@ -319,12 +320,20 @@ partial struct RocDateTime
 
     // G1：剛好四位數，後面接分隔、空白或「年」，不論年份（民國年最多三位數）。
     // G2：8、10、12 或 14 位數，後面是結尾或空白，整段讀得成年份在 1800–2099 的 yyyyMMdd[HH[mm[ss]]]；
-    // 民國 18–20 年的 yyMMdd 直接接時間（20010114）也湊得成西元日期，這時當成西元
+    // 民國 18–20 年的 yyMMdd 直接接時間（20010114）也湊得成西元日期，這時當成西元。
+    // G3：讀不成合法 yyMMdd 的 6 位數，前 4 位是 1800–2099、後 2 位是 01–12，是西元年月（202510）
     private static bool IsGregorianDate(string run, Token next)
     {
         if (run.Length == 4)
         {
             return next is Token.Separator or Token.Hyphen or Token.Whitespace or Token.YearMarker;
+        }
+
+        if (run.Length == 6)
+        {
+            return !IsValidDate(SplitDate(run, 6, 1, 2, 2)) &&
+                (ToNumber(run, 0, 4) is >= 1800 and <= 2099) &&
+                (ToNumber(run, 4, 2) is >= 1 and <= 12);
         }
 
         if ((run.Length is not (8 or 10 or 12 or 14)) || (next is not (Token.End or Token.Whitespace)))
