@@ -471,287 +471,7 @@ class Program
             var rules = ReadDbfFileStructured(inputPath);
             Console.WriteLine($" {rules.Count:N0} 筆");
 
-            // 依 SCOOP 的意思編碼；結構化欄位有歧義（單一門牌與「以上」都只填 NO_BGN，前綴巷與巷端點都填 LANE）
-            var encodedRules = new Dictionary<PostalRuleData, EncodedRule>(rules.Count);
-            foreach (var rule in rules)
-            {
-                if (!ScopeText.TryParse(rule.Scope, out var scope))
-                {
-                    throw new InvalidDataException($"無法解析 SCOOP：{rule.City}{rule.Area}{rule.Road}「{rule.Scope}」");
-                }
-
-                encodedRules[rule] = ScopeRuleEncoder.Encode(scope);
-            }
-
-            // 2. 建立 string pools
-            var zipCodePool   = new List<string>();
-            var departments   = new List<string> { string.Empty };  // index 0 = empty
-            var offices       = new List<string> { string.Empty };
-            var scopes        = new List<string> { string.Empty };
-            var zipCodeIndex  = new Dictionary<string, int>(StringComparer.Ordinal);
-            var deptIndex     = new Dictionary<string, int>(StringComparer.Ordinal);
-            var officeIndex   = new Dictionary<string, int>(StringComparer.Ordinal);
-            var scopeIndex    = new Dictionary<string, int>(StringComparer.Ordinal);
-
-            int GetOrAddZip(string s)
-            {
-                if (zipCodeIndex.TryGetValue(s, out int idx)) return idx;
-                idx = zipCodePool.Count;
-                zipCodePool.Add(s);
-                zipCodeIndex[s] = idx;
-                return idx;
-            }
-
-            int GetOrAddPool(List<string> pool, Dictionary<string, int> index, string? s)
-            {
-                if (string.IsNullOrEmpty(s)) return 0;
-                if (index.TryGetValue(s!, out int idx)) return idx;
-                idx = pool.Count;
-                pool.Add(s!);
-                index[s!] = idx;
-                return idx;
-            }
-
-            // 3. 找出特殊路名（不以路/街/道結尾）
-            var normalSuffixes = new[] { "路", "街", "道" };
-            var specialRoadNames = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var rule in rules)
-            {
-                if (!string.IsNullOrEmpty(rule.Road) &&
-                    !normalSuffixes.Any(s => rule.Road!.EndsWith(s, StringComparison.Ordinal)))
-                {
-                    specialRoadNames.Add(rule.Road!);
-                }
-            }
-
-            // 4. 按 city|area|road 分組，各組按特異性排序
-            var groups = new Dictionary<string, List<PostalRuleData>>(5200, StringComparer.Ordinal);
-            foreach (var rule in rules)
-            {
-                var key = $"{rule.City}|{rule.Area}|{rule.Road}";
-                if (!groups.TryGetValue(key, out var list))
-                {
-                    list = new List<PostalRuleData>();
-                    groups[key] = list;
-                }
-                list.Add(rule);
-            }
-
-            // Sort each group by specificity descending
-            foreach (var kvp in groups)
-            {
-                kvp.Value.Sort((a, b) =>
-                {
-                    var left = encodedRules[a];
-                    var right = encodedRules[b];
-                    var bySpecificity = GetSpecificity(right).CompareTo(GetSpecificity(left));
-
-                    // 同分時窄的範圍優先：寬範圍裡另列的一段是例外（如大樓、大宗戶）
-                    return (bySpecificity != 0) ? bySpecificity : GetSpan(left).CompareTo(GetSpan(right));
-                });
-            }
-
-            // 5. 階層排序（縣市 → 行政區 → 路名，各層 Ordinal，需與 PostalLookup 的二分搜尋一致）
-            //    並攤平為階層索引 + 全域 SoA（primitive initializer → RVA blob，啟動零配置）
-            var flatGroups = groups
-                .Select(kvp =>
-                {
-                    var k  = kvp.Key;
-                    var p1 = k.IndexOf('|');
-                    var p2 = k.IndexOf('|', p1 + 1);
-                    return (city: k[..p1], district: k[(p1 + 1)..p2], road: k[(p2 + 1)..], rules: kvp.Value);
-                })
-                .OrderBy(e => e.city, StringComparer.Ordinal)
-                .ThenBy(e => e.district, StringComparer.Ordinal)
-                .ThenBy(e => e.road, StringComparer.Ordinal)
-                .ToList();
-
-            var cityNames            = new List<string>();
-            var englishCityNames     = new List<string>();
-            var cityDistrictOffsets  = new List<int> { 0 };
-            var districtNames        = new List<string>();
-            var englishDistrictNames = new List<string>();
-            var districtGroupOffsets = new List<int> { 0 };
-            var roadBlob             = new StringBuilder();
-            var englishRoadBlob      = new StringBuilder();
-            var roadOffsets          = new List<int> { 0 };
-            var englishRoadOffsets   = new List<int> { 0 };
-            var groupRuleOffsets     = new List<int> { 0 };
-            var districtKeys         = new List<(string City, string District)>();
-            var groupIndexByKey      = new Dictionary<(string, string, string), int>();
-
-            int total = rules.Count;
-            var ns  = new List<int>(total); var ne  = new List<int>(total);
-            var ls  = new List<int>(total); var le  = new List<int>(total);
-            var als = new List<int>(total); var ale = new List<int>(total);
-            var nss = new List<int>(total); var nse = new List<int>(total);
-            var ruleFlags = new List<int>(total);
-            var zi  = new List<int>(total); var di  = new List<int>(total);
-            var oi  = new List<int>(total); var sci = new List<int>(total);
-
-            foreach (var cityGroup in flatGroups.GroupBy(e => e.city))
-            {
-                cityNames.Add(cityGroup.Key);
-                englishCityNames.Add(CompleteEnglishCity(cityGroup.Key, FirstNonEmpty(cityGroup.SelectMany(e => e.rules).Select(r => r.EnglishCity))));
-                foreach (var distGroup in cityGroup.GroupBy(e => e.district))
-                {
-                    districtNames.Add(distGroup.Key);
-                    districtKeys.Add((cityGroup.Key, distGroup.Key));
-                    englishDistrictNames.Add(FirstNonEmpty(distGroup.SelectMany(e => e.rules).Select(r => r.EnglishArea)));
-                    foreach (var entry in distGroup)
-                    {
-                        groupIndexByKey[(entry.city, entry.district, entry.road)] = roadOffsets.Count - 1;
-                        roadBlob.Append(entry.road);
-                        roadOffsets.Add(roadBlob.Length);
-                        englishRoadBlob.Append(FirstNonEmpty(entry.rules.Select(r => r.EnglishRoad)));
-                        englishRoadOffsets.Add(englishRoadBlob.Length);
-
-                        foreach (var r in entry.rules)
-                        {
-                            var e = encodedRules[r];
-                            ns.Add(e.NumberStart);
-                            ne.Add(e.NumberEnd);
-
-                            // RuleFlags 位元佈局：bit0 HasLane, bit1 HasAlley, bits2-3 EvenOdd, bit4 CoversSubstreets
-                            int f = 0;
-                            if (e.LaneStart.HasValue)
-                            {
-                                f |= 1;
-                                ls.Add(e.LaneStart.Value);
-                                le.Add(e.LaneEnd!.Value);
-                            }
-                            else { ls.Add(0); le.Add(0); }
-
-                            if (e.AlleyStart.HasValue)
-                            {
-                                f |= 2;
-                                als.Add(e.AlleyStart.Value);
-                                ale.Add(e.AlleyEnd!.Value);
-                            }
-                            else { als.Add(0); ale.Add(0); }
-
-                            int eoVal = e.Parity;
-                            if (eoVal < 0 || eoVal > 2)
-                                throw new InvalidOperationException($"EvenOdd 值 {eoVal} 超出 flags 編碼範圍（0-2）");
-                            f |= eoVal << 2;
-                            if (e.CoversSubstreets)
-                            {
-                                f |= 16;
-                            }
-
-                            ruleFlags.Add(f);
-
-                            nss.Add(e.SubStart);
-                            nse.Add(e.SubEnd);
-                            zi.Add(GetOrAddZip(r.ZipCode));
-                            di.Add(GetOrAddPool(departments, deptIndex, r.Department));
-                            oi.Add(GetOrAddPool(offices, officeIndex, r.Office));
-                            sci.Add(GetOrAddPool(scopes, scopeIndex, r.Scope));
-                        }
-                        groupRuleOffsets.Add(ns.Count);
-                    }
-                    districtGroupOffsets.Add(roadOffsets.Count - 1);
-                }
-                cityDistrictOffsets.Add(districtNames.Count);
-            }
-
-            int groupCount = roadOffsets.Count - 1;
-
-            // 5b. 補充表：村里、村里別名、路名別名（與 rall1 同目錄，只讀固定檔名）
-            var supplement = BuildSupplement(inputPath, districtKeys, groupIndexByKey);
-
-            // 6. Write the generated file
-            Console.Write("生成 C# 原始碼...");
-            var generatedDate = DateTime.UtcNow.ToString("yyyy-MM-dd");
-            var outDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outDir) && !Directory.Exists(outDir))
-            {
-                Directory.CreateDirectory(outDir);
-            }
-
-            using var sw = new StreamWriter(outputPath, false, Encoding.UTF8);
-
-            sw.WriteLine("// <auto-generated/>");
-            sw.WriteLine("// SPDX-License-Identifier: MIT");
-            sw.WriteLine("// Postal code data from Chunghwa Post (3+3 郵遞區號公開授權聲明; see NOTICE.md)");
-            sw.WriteLine("// This file is generated by: dotnet run --project tools/postal/Postal.Builder -- codegen [dbf] [output]");
-            sw.WriteLine("// DO NOT EDIT MANUALLY.");
-            sw.WriteLine($"// Generated: {generatedDate} | Records: {rules.Count:N0} | Groups: {groupCount:N0}");
-            sw.WriteLine();
-            sw.WriteLine("#nullable enable");
-            sw.WriteLine();
-            sw.WriteLine("namespace TaiwanUtilities.Internals;");
-            sw.WriteLine();
-            sw.WriteLine("internal static class PostalData");
-            sw.WriteLine("{");
-            sw.WriteLine($"    internal static readonly string GeneratedDate = \"{generatedDate}\";");
-            sw.WriteLine($"    internal static readonly int RecordCount = {rules.Count};");
-            sw.WriteLine();
-
-            // 字串池以「換行分隔的單一字串常值」輸出，執行期切分一次。
-            // 若寫成 new[] { "a", "b", ... }，四個池共約 4.9 萬個字串常值會全部落在靜態建構式裡，
-            // 光是 JIT 那個巨大方法就要兩百多毫秒。
-            WriteStringPool(sw, "ZipCodePool", zipCodePool);
-            WriteStringPool(sw, "Departments", departments);
-            WriteStringPool(sw, "Offices", offices);
-            WriteStringPool(sw, "Scopes", scopes);
-
-            sw.WriteLine("    private static string[] SplitPool(string pool)");
-            sw.WriteLine("    {");
-            sw.WriteLine("        return pool.Split('\\n');");
-            sw.WriteLine("    }");
-            sw.WriteLine();
-
-            // SpecialRoadNames
-            sw.Write("    internal static readonly System.Collections.Generic.HashSet<string> SpecialRoadNames =");
-            sw.WriteLine();
-            sw.Write("        new System.Collections.Generic.HashSet<string>(System.StringComparer.Ordinal) { ");
-            sw.Write(string.Join(", ", specialRoadNames.OrderBy(r => r).Select(r => $"\"{EscapeString(r)}\"")));
-            sw.WriteLine(" };");
-            sw.WriteLine();
-
-            // ── 階層索引（ordinal 排序，供 PostalLookup 二分搜尋）──
-            WriteStringArray(sw, "CityNames", cityNames);
-            WriteStringArray(sw, "EnglishCityNames", englishCityNames);
-            WriteNumericArray(sw, "int", "CityDistrictOffsets", cityDistrictOffsets);
-            WriteStringArray(sw, "DistrictNames", districtNames);
-            WriteStringArray(sw, "EnglishDistrictNames", englishDistrictNames);
-            WriteNumericArray(sw, "int", "DistrictGroupOffsets", districtGroupOffsets);
-            WriteRoadBlob(sw, "RoadBlob", roadBlob.ToString());
-            WriteNumericArray(sw, "int", "RoadOffsets", roadOffsets);
-            WriteRoadBlob(sw, "EnglishRoadBlob", englishRoadBlob.ToString());
-            WriteNumericArray(sw, "int", "EnglishRoadOffsets", englishRoadOffsets);
-            WriteSupplement(sw, supplement);
-            WriteNumericArray(sw, "int", "GroupRuleOffsets", groupRuleOffsets);
-
-            // ── 規則 SoA（全域陣列，PostalRuleSet 以 Offset/Count 切片檢視）──
-            WriteNumericArray(sw, "int", "NumberStarts", ns);
-            WriteNumericArray(sw, "int", "NumberEnds", ne);
-            WriteNumericArray(sw, PickType(ls),  "LaneStarts", ls);
-            WriteNumericArray(sw, PickType(le),  "LaneEnds", le);
-            WriteNumericArray(sw, PickType(als), "AlleyStarts", als);
-            WriteNumericArray(sw, PickType(ale), "AlleyEnds", ale);
-            WriteNumericArray(sw, PickType(nss), "SubStarts", nss);
-            WriteNumericArray(sw, "int", "SubEnds", nse);
-            WriteNumericArray(sw, "byte", "RuleFlags", ruleFlags);
-            WriteNumericArray(sw, PickType(zi),  "ZipIdx", zi);
-            WriteNumericArray(sw, PickType(di),  "DeptIdx", di);
-            WriteNumericArray(sw, PickType(oi),  "OfficeIdx", oi);
-            WriteNumericArray(sw, PickType(sci), "ScopeIdx", sci);
-
-            sw.WriteLine("}");
-
-            Console.WriteLine(" 完成！");
-
-            var fi = new FileInfo(outputPath);
-            Console.WriteLine($"輸出大小: {fi.Length / 1024.0 / 1024.0:F2} MB");
-            Console.WriteLine($"路索引鍵數: {groupCount:N0}");
-            Console.WriteLine($"ZipCode pool: {zipCodePool.Count:N0}");
-            Console.WriteLine($"村里: {supplement.VillageOffsets.Count - 1:N0}");
-            Console.WriteLine($"村里別名: {supplement.VillageAliasOffsets.Count - 1:N0}");
-            Console.WriteLine($"路名別名: {supplement.RoadAliasOffsets.Count - 1:N0}");
-
-            return 0;
+            return Codegen(rules, inputPath, outputPath);
         }
         catch (Exception ex)
         {
@@ -759,6 +479,306 @@ class Program
             Console.WriteLine(ex.StackTrace);
             return 1;
         }
+    }
+
+    /// <summary>把 rall1 資料列編成 PostalData.g.cs；有 SCOOP 與結構化欄位對不上的資料列就不寫檔。</summary>
+    /// <param name="inputPath">rall1.dbf 的路徑，村里與路名補充表從同一個資料夾讀。</param>
+    internal static int Codegen(List<PostalRuleData> rules, string inputPath, string outputPath)
+    {
+        var issues = DatasetValidator.CheckScopeColumns(rules);
+        if (issues.Count > 0)
+        {
+            // 產生器不認得的寫法，編出來的規則就不可信，寧可不更新
+            Console.WriteLine($"\n❌ 錯誤: {issues.Count:N0} 筆資料列的 SCOOP 與結構化欄位對不上，不寫入 {outputPath}");
+            foreach (var issue in issues)
+            {
+                Console.WriteLine($"  {issue.Location}：{issue.Message}");
+            }
+
+            return 1;
+        }
+
+        // 依 SCOOP 的意思編碼；結構化欄位有歧義（單一門牌與「以上」都只填 NO_BGN，前綴巷與巷端點都填 LANE）
+        var encodedRules = new Dictionary<PostalRuleData, EncodedRule>(rules.Count);
+        foreach (var rule in rules)
+        {
+            if (!ScopeText.TryParse(rule.Scope, out var scope))
+            {
+                throw new InvalidDataException($"無法解析 SCOOP：{rule.City}{rule.Area}{rule.Road}「{rule.Scope}」");
+            }
+
+            encodedRules[rule] = ScopeRuleEncoder.Encode(scope);
+        }
+
+        // 2. 建立 string pools
+        var zipCodePool   = new List<string>();
+        var departments   = new List<string> { string.Empty };  // index 0 = empty
+        var offices       = new List<string> { string.Empty };
+        var scopes        = new List<string> { string.Empty };
+        var zipCodeIndex  = new Dictionary<string, int>(StringComparer.Ordinal);
+        var deptIndex     = new Dictionary<string, int>(StringComparer.Ordinal);
+        var officeIndex   = new Dictionary<string, int>(StringComparer.Ordinal);
+        var scopeIndex    = new Dictionary<string, int>(StringComparer.Ordinal);
+
+        int GetOrAddZip(string s)
+        {
+            if (zipCodeIndex.TryGetValue(s, out int idx)) return idx;
+            idx = zipCodePool.Count;
+            zipCodePool.Add(s);
+            zipCodeIndex[s] = idx;
+            return idx;
+        }
+
+        int GetOrAddPool(List<string> pool, Dictionary<string, int> index, string? s)
+        {
+            if (string.IsNullOrEmpty(s)) return 0;
+            if (index.TryGetValue(s!, out int idx)) return idx;
+            idx = pool.Count;
+            pool.Add(s!);
+            index[s!] = idx;
+            return idx;
+        }
+
+        // 3. 找出特殊路名（不以路/街/道結尾）
+        var normalSuffixes = new[] { "路", "街", "道" };
+        var specialRoadNames = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var rule in rules)
+        {
+            if (!string.IsNullOrEmpty(rule.Road) &&
+                !normalSuffixes.Any(s => rule.Road!.EndsWith(s, StringComparison.Ordinal)))
+            {
+                specialRoadNames.Add(rule.Road!);
+            }
+        }
+
+        // 4. 按 city|area|road 分組，各組按特異性排序
+        var groups = new Dictionary<string, List<PostalRuleData>>(5200, StringComparer.Ordinal);
+        foreach (var rule in rules)
+        {
+            var key = $"{rule.City}|{rule.Area}|{rule.Road}";
+            if (!groups.TryGetValue(key, out var list))
+            {
+                list = new List<PostalRuleData>();
+                groups[key] = list;
+            }
+            list.Add(rule);
+        }
+
+        // Sort each group by specificity descending
+        foreach (var kvp in groups)
+        {
+            kvp.Value.Sort((a, b) =>
+            {
+                var left = encodedRules[a];
+                var right = encodedRules[b];
+                var bySpecificity = GetSpecificity(right).CompareTo(GetSpecificity(left));
+
+                // 同分時窄的範圍優先：寬範圍裡另列的一段是例外（如大樓、大宗戶）
+                return (bySpecificity != 0) ? bySpecificity : GetSpan(left).CompareTo(GetSpan(right));
+            });
+        }
+
+        // 5. 階層排序（縣市 → 行政區 → 路名，各層 Ordinal，需與 PostalLookup 的二分搜尋一致）
+        //    並攤平為階層索引 + 全域 SoA（primitive initializer → RVA blob，啟動零配置）
+        var flatGroups = groups
+            .Select(kvp =>
+            {
+                var k  = kvp.Key;
+                var p1 = k.IndexOf('|');
+                var p2 = k.IndexOf('|', p1 + 1);
+                return (city: k[..p1], district: k[(p1 + 1)..p2], road: k[(p2 + 1)..], rules: kvp.Value);
+            })
+            .OrderBy(e => e.city, StringComparer.Ordinal)
+            .ThenBy(e => e.district, StringComparer.Ordinal)
+            .ThenBy(e => e.road, StringComparer.Ordinal)
+            .ToList();
+
+        var cityNames            = new List<string>();
+        var englishCityNames     = new List<string>();
+        var cityDistrictOffsets  = new List<int> { 0 };
+        var districtNames        = new List<string>();
+        var englishDistrictNames = new List<string>();
+        var districtGroupOffsets = new List<int> { 0 };
+        var roadBlob             = new StringBuilder();
+        var englishRoadBlob      = new StringBuilder();
+        var roadOffsets          = new List<int> { 0 };
+        var englishRoadOffsets   = new List<int> { 0 };
+        var groupRuleOffsets     = new List<int> { 0 };
+        var districtKeys         = new List<(string City, string District)>();
+        var groupIndexByKey      = new Dictionary<(string, string, string), int>();
+
+        int total = rules.Count;
+        var ns  = new List<int>(total); var ne  = new List<int>(total);
+        var ls  = new List<int>(total); var le  = new List<int>(total);
+        var als = new List<int>(total); var ale = new List<int>(total);
+        var nss = new List<int>(total); var nse = new List<int>(total);
+        var ruleFlags = new List<int>(total);
+        var zi  = new List<int>(total); var di  = new List<int>(total);
+        var oi  = new List<int>(total); var sci = new List<int>(total);
+
+        foreach (var cityGroup in flatGroups.GroupBy(e => e.city))
+        {
+            cityNames.Add(cityGroup.Key);
+            englishCityNames.Add(CompleteEnglishCity(cityGroup.Key, FirstNonEmpty(cityGroup.SelectMany(e => e.rules).Select(r => r.EnglishCity))));
+            foreach (var distGroup in cityGroup.GroupBy(e => e.district))
+            {
+                districtNames.Add(distGroup.Key);
+                districtKeys.Add((cityGroup.Key, distGroup.Key));
+                englishDistrictNames.Add(FirstNonEmpty(distGroup.SelectMany(e => e.rules).Select(r => r.EnglishArea)));
+                foreach (var entry in distGroup)
+                {
+                    groupIndexByKey[(entry.city, entry.district, entry.road)] = roadOffsets.Count - 1;
+                    roadBlob.Append(entry.road);
+                    roadOffsets.Add(roadBlob.Length);
+                    englishRoadBlob.Append(FirstNonEmpty(entry.rules.Select(r => r.EnglishRoad)));
+                    englishRoadOffsets.Add(englishRoadBlob.Length);
+
+                    foreach (var r in entry.rules)
+                    {
+                        var e = encodedRules[r];
+                        ns.Add(e.NumberStart);
+                        ne.Add(e.NumberEnd);
+
+                        // RuleFlags 位元佈局：bit0 HasLane, bit1 HasAlley, bits2-3 EvenOdd, bit4 CoversSubstreets
+                        int f = 0;
+                        if (e.LaneStart.HasValue)
+                        {
+                            f |= 1;
+                            ls.Add(e.LaneStart.Value);
+                            le.Add(e.LaneEnd!.Value);
+                        }
+                        else { ls.Add(0); le.Add(0); }
+
+                        if (e.AlleyStart.HasValue)
+                        {
+                            f |= 2;
+                            als.Add(e.AlleyStart.Value);
+                            ale.Add(e.AlleyEnd!.Value);
+                        }
+                        else { als.Add(0); ale.Add(0); }
+
+                        int eoVal = e.Parity;
+                        if (eoVal < 0 || eoVal > 2)
+                            throw new InvalidOperationException($"EvenOdd 值 {eoVal} 超出 flags 編碼範圍（0-2）");
+                        f |= eoVal << 2;
+                        if (e.CoversSubstreets)
+                        {
+                            f |= 16;
+                        }
+
+                        ruleFlags.Add(f);
+
+                        nss.Add(e.SubStart);
+                        nse.Add(e.SubEnd);
+                        zi.Add(GetOrAddZip(r.ZipCode));
+                        di.Add(GetOrAddPool(departments, deptIndex, r.Department));
+                        oi.Add(GetOrAddPool(offices, officeIndex, r.Office));
+                        sci.Add(GetOrAddPool(scopes, scopeIndex, r.Scope));
+                    }
+                    groupRuleOffsets.Add(ns.Count);
+                }
+                districtGroupOffsets.Add(roadOffsets.Count - 1);
+            }
+            cityDistrictOffsets.Add(districtNames.Count);
+        }
+
+        int groupCount = roadOffsets.Count - 1;
+
+        // 5b. 補充表：村里、村里別名、路名別名（與 rall1 同目錄，只讀固定檔名）
+        var supplement = BuildSupplement(inputPath, districtKeys, groupIndexByKey);
+
+        // 6. Write the generated file
+        Console.Write("生成 C# 原始碼...");
+        var generatedDate = DateTime.UtcNow.ToString("yyyy-MM-dd");
+        var outDir = Path.GetDirectoryName(outputPath);
+        if (!string.IsNullOrEmpty(outDir) && !Directory.Exists(outDir))
+        {
+            Directory.CreateDirectory(outDir);
+        }
+
+        using var sw = new StreamWriter(outputPath, false, Encoding.UTF8);
+
+        sw.WriteLine("// <auto-generated/>");
+        sw.WriteLine("// SPDX-License-Identifier: MIT");
+        sw.WriteLine("// Postal code data from Chunghwa Post (3+3 郵遞區號公開授權聲明; see NOTICE.md)");
+        sw.WriteLine("// This file is generated by: dotnet run --project tools/postal/Postal.Builder -- codegen [dbf] [output]");
+        sw.WriteLine("// DO NOT EDIT MANUALLY.");
+        sw.WriteLine($"// Generated: {generatedDate} | Records: {rules.Count:N0} | Groups: {groupCount:N0}");
+        sw.WriteLine();
+        sw.WriteLine("#nullable enable");
+        sw.WriteLine();
+        sw.WriteLine("namespace TaiwanUtilities.Internals;");
+        sw.WriteLine();
+        sw.WriteLine("internal static class PostalData");
+        sw.WriteLine("{");
+        sw.WriteLine($"    internal static readonly string GeneratedDate = \"{generatedDate}\";");
+        sw.WriteLine($"    internal static readonly int RecordCount = {rules.Count};");
+        sw.WriteLine();
+
+        // 字串池以「換行分隔的單一字串常值」輸出，執行期切分一次。
+        // 若寫成 new[] { "a", "b", ... }，四個池共約 4.9 萬個字串常值會全部落在靜態建構式裡，
+        // 光是 JIT 那個巨大方法就要兩百多毫秒。
+        WriteStringPool(sw, "ZipCodePool", zipCodePool);
+        WriteStringPool(sw, "Departments", departments);
+        WriteStringPool(sw, "Offices", offices);
+        WriteStringPool(sw, "Scopes", scopes);
+
+        sw.WriteLine("    private static string[] SplitPool(string pool)");
+        sw.WriteLine("    {");
+        sw.WriteLine("        return pool.Split('\\n');");
+        sw.WriteLine("    }");
+        sw.WriteLine();
+
+        // SpecialRoadNames
+        sw.Write("    internal static readonly System.Collections.Generic.HashSet<string> SpecialRoadNames =");
+        sw.WriteLine();
+        sw.Write("        new System.Collections.Generic.HashSet<string>(System.StringComparer.Ordinal) { ");
+        sw.Write(string.Join(", ", specialRoadNames.OrderBy(r => r).Select(r => $"\"{EscapeString(r)}\"")));
+        sw.WriteLine(" };");
+        sw.WriteLine();
+
+        // ── 階層索引（ordinal 排序，供 PostalLookup 二分搜尋）──
+        WriteStringArray(sw, "CityNames", cityNames);
+        WriteStringArray(sw, "EnglishCityNames", englishCityNames);
+        WriteNumericArray(sw, "int", "CityDistrictOffsets", cityDistrictOffsets);
+        WriteStringArray(sw, "DistrictNames", districtNames);
+        WriteStringArray(sw, "EnglishDistrictNames", englishDistrictNames);
+        WriteNumericArray(sw, "int", "DistrictGroupOffsets", districtGroupOffsets);
+        WriteRoadBlob(sw, "RoadBlob", roadBlob.ToString());
+        WriteNumericArray(sw, "int", "RoadOffsets", roadOffsets);
+        WriteRoadBlob(sw, "EnglishRoadBlob", englishRoadBlob.ToString());
+        WriteNumericArray(sw, "int", "EnglishRoadOffsets", englishRoadOffsets);
+        WriteSupplement(sw, supplement);
+        WriteNumericArray(sw, "int", "GroupRuleOffsets", groupRuleOffsets);
+
+        // ── 規則 SoA（全域陣列，PostalRuleSet 以 Offset/Count 切片檢視）──
+        WriteNumericArray(sw, "int", "NumberStarts", ns);
+        WriteNumericArray(sw, "int", "NumberEnds", ne);
+        WriteNumericArray(sw, PickType(ls),  "LaneStarts", ls);
+        WriteNumericArray(sw, PickType(le),  "LaneEnds", le);
+        WriteNumericArray(sw, PickType(als), "AlleyStarts", als);
+        WriteNumericArray(sw, PickType(ale), "AlleyEnds", ale);
+        WriteNumericArray(sw, PickType(nss), "SubStarts", nss);
+        WriteNumericArray(sw, "int", "SubEnds", nse);
+        WriteNumericArray(sw, "byte", "RuleFlags", ruleFlags);
+        WriteNumericArray(sw, PickType(zi),  "ZipIdx", zi);
+        WriteNumericArray(sw, PickType(di),  "DeptIdx", di);
+        WriteNumericArray(sw, PickType(oi),  "OfficeIdx", oi);
+        WriteNumericArray(sw, PickType(sci), "ScopeIdx", sci);
+
+        sw.WriteLine("}");
+
+        Console.WriteLine(" 完成！");
+
+        var fi = new FileInfo(outputPath);
+        Console.WriteLine($"輸出大小: {fi.Length / 1024.0 / 1024.0:F2} MB");
+        Console.WriteLine($"路索引鍵數: {groupCount:N0}");
+        Console.WriteLine($"ZipCode pool: {zipCodePool.Count:N0}");
+        Console.WriteLine($"村里: {supplement.VillageOffsets.Count - 1:N0}");
+        Console.WriteLine($"村里別名: {supplement.VillageAliasOffsets.Count - 1:N0}");
+        Console.WriteLine($"路名別名: {supplement.RoadAliasOffsets.Count - 1:N0}");
+
+        return 0;
     }
 
     static int GetSpecificity(EncodedRule rule)
