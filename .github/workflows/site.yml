@@ -1,0 +1,105 @@
+name: Site
+
+# 產生器也讀 docs/MIGRATION_3_0.md 與 Directory.Build.props（版本文字），所以這兩個檔變動也重建網站
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'site/**'
+      - 'src/**'
+      - 'docs/MIGRATION_3_0.md'
+      - 'Directory.Build.props'
+      - '.github/workflows/site.yml'
+  pull_request:
+    paths:
+      - 'site/**'
+      - 'src/**'
+      - 'docs/MIGRATION_3_0.md'
+      - 'Directory.Build.props'
+      - '.github/workflows/site.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build site
+    runs-on: ubuntu-latest
+    steps:
+    # sitemap 的 lastmod 取每頁最後一次 commit 的時間，需要完整的 git 歷史
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v4
+      with:
+        global-json-file: global.json
+
+    - name: Install T4 Text Template Tool
+      run: dotnet tool install -g dotnet-t4
+
+    # RocHolidayDataSet.g.cs 沒有進版控，不先產生就建置不過
+    - name: Generate holiday data
+      run: t4 src/TaiwanUtilities/RocDateTime/RocHolidayDataSet.tt
+
+    - name: Build site
+      run: dotnet run --project site/Site.Builder -c Release -- . artifacts/site
+
+    - uses: actions/upload-pages-artifact@v3
+      with:
+        path: artifacts/site
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    # 只讓部署排隊：同時只跑一次部署，也不中斷進行中的部署；PR 的建置不進這個群組
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+    - uses: actions/deploy-pages@v4
+      id: deployment
+
+  # Pages 對無副檔名網址與 404 的實際行為以這裡為準；部署後 CDN 可能還沒更新，每個網址最多重試 10 次
+  smoke:
+    name: Smoke test
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+    - name: Check URLs
+      shell: bash
+      run: |
+        BASE=https://orlys.github.io/TaiwanUtilities
+        FAILED=0
+        check() {
+          local path="$1" expected="$2" status=""
+          for attempt in $(seq 1 10); do
+            status=$(curl -s -o /dev/null -w '%{http_code}' "$BASE$path" || true)
+            if [ "$status" = "$expected" ]; then
+              echo "OK   $path → $status"
+              return 0
+            fi
+            echo "wait $path → $status（預期 $expected，第 $attempt 次）"
+            if [ "$attempt" -lt 10 ]; then sleep 15; fi
+          done
+          echo "FAIL $path → $status（預期 $expected）"
+          FAILED=1
+        }
+        check / 200
+        check /identifiers 200
+        check /identifiers.md 200
+        check /llms.txt 200
+        check /sitemap.xml 200
+        check /this-page-does-not-exist 404
+        exit "$FAILED"

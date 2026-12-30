@@ -1,0 +1,165 @@
+using System.Net;
+using System.Text;
+using System.Text.RegularExpressions;
+
+namespace Site.Builder;
+
+/// <summary>
+/// 建置前的內容檢查，回傳錯誤訊息（空的表示通過）。
+/// </summary>
+internal static partial class SiteChecks
+{
+    private const int ScriptBudgetBytes = 5120;
+    private const int LlmsFullBudgetBytes = 204_800;
+
+    private static readonly string[] s_aiDirectives =
+    [
+        "ignore previous",
+        "ignore all previous",
+        "disregard previous",
+        "AI 助手請",
+        "AI助手請",
+        "給 AI 的指示",
+        "as an AI",
+        "you are an AI",
+        "system prompt",
+    ];
+
+    /// <summary>
+    /// 檢查路徑合法、路徑唯一，且同語言內標題與說明不重複。
+    /// </summary>
+    public static IReadOnlyList<string> CheckPages(IReadOnlyList<ContentPage> pages)
+    {
+        var errors = new List<string>();
+
+        foreach (var page in pages.Where(p => SiteUrls.IsValidSitePath(p.SitePath) is false))
+        {
+            errors.Add($"{page.SourceFile}：網站路徑不合法：{page.SitePath}");
+        }
+
+        foreach (var page in pages.Where(p => string.IsNullOrWhiteSpace(p.Title) || string.IsNullOrWhiteSpace(p.Description)))
+        {
+            errors.Add($"{page.SourceFile}：缺少標題或說明");
+        }
+
+        foreach (var group in pages.GroupBy(p => p.SitePath).Where(g => g.Count() > 1))
+        {
+            errors.Add($"網站路徑重複：{group.Key}（{string.Join("、", group.Select(p => p.SourceFile))}）");
+        }
+
+        foreach (var group in pages.GroupBy(p => (p.Language, p.Title)).Where(g => g.Count() > 1))
+        {
+            errors.Add($"同一語言內標題重複：{group.Key.Title}（{string.Join("、", group.Select(p => p.SourceFile))}）");
+        }
+
+        foreach (var group in pages.GroupBy(p => (p.Language, p.Description)).Where(g => g.Count() > 1))
+        {
+            errors.Add($"同一語言內說明重複：{group.Key.Description}（{string.Join("、", group.Select(p => p.SourceFile))}）");
+        }
+
+        return errors;
+    }
+
+    /// <summary>
+    /// 檢查輸出：連結與錨點、自家網址、對 AI 下指令的句子、JavaScript 與 llms-full.txt 的大小。
+    /// </summary>
+    /// <param name="textFiles">文字檔內容，key 是以 <c>/</c> 分隔的輸出相對路徑。</param>
+    /// <param name="allFiles">輸出的所有檔案路徑。</param>
+    public static IReadOnlyList<string> CheckOutput(IReadOnlyDictionary<string, string> textFiles, IReadOnlySet<string> allFiles)
+    {
+        var errors = new List<string>();
+
+        foreach (var (path, text) in textFiles.OrderBy(f => f.Key, StringComparer.Ordinal))
+        {
+            CheckOwnUrls(path, text, errors);
+
+            foreach (var directive in s_aiDirectives.Where(d => text.Contains(d, StringComparison.OrdinalIgnoreCase)))
+            {
+                errors.Add($"{path}：出現對 AI 下指令的句子：{directive}");
+            }
+
+            if (path.EndsWith(".html", StringComparison.Ordinal))
+            {
+                CheckLinks(path, text, textFiles, allFiles, errors);
+            }
+        }
+
+        var scriptBytes = textFiles
+            .Where(f => f.Key.StartsWith("assets/", StringComparison.Ordinal) && f.Key.EndsWith(".js", StringComparison.Ordinal))
+            .Sum(f => Encoding.UTF8.GetByteCount(f.Value));
+
+        if (scriptBytes > ScriptBudgetBytes)
+        {
+            errors.Add($"assets/ 底下的 JavaScript 共 {scriptBytes} bytes，超過 {ScriptBudgetBytes}");
+        }
+
+        if (textFiles.TryGetValue("llms-full.txt", out var llmsFull) && Encoding.UTF8.GetByteCount(llmsFull) > LlmsFullBudgetBytes)
+        {
+            errors.Add($"llms-full.txt 超過 {LlmsFullBudgetBytes} bytes");
+        }
+
+        return errors;
+    }
+
+    private static void CheckOwnUrls(string path, string text, List<string> errors)
+    {
+        foreach (Match match in OwnUrlPattern().Matches(text))
+        {
+            if (match.Value.StartsWith(SiteUrls.BaseUrl, StringComparison.Ordinal) is false)
+            {
+                errors.Add($"{path}：自家網址不是 {SiteUrls.BaseUrl} 開頭（大小寫須相同）：{match.Value}");
+            }
+        }
+    }
+
+    private static void CheckLinks(string path, string html, IReadOnlyDictionary<string, string> textFiles, IReadOnlySet<string> allFiles, List<string> errors)
+    {
+        const string Prefix = SiteUrls.BasePath + "/";
+
+        foreach (Match match in LinkAttributePattern().Matches(html))
+        {
+            var link = WebUtility.HtmlDecode(match.Groups[1].Value);
+
+            if (link.StartsWith('/') is false)
+            {
+                continue;
+            }
+
+            if (link.StartsWith(Prefix, StringComparison.Ordinal) is false)
+            {
+                errors.Add($"{path}：根相對連結沒有以 {Prefix} 開頭：{link}");
+                continue;
+            }
+
+            var hash = link.IndexOf('#');
+            var anchor = hash < 0 ? string.Empty : link[(hash + 1)..];
+            var target = ToOutputPath(hash < 0 ? link[Prefix.Length..] : link[Prefix.Length..hash]);
+
+            if (allFiles.Contains(target) is false)
+            {
+                errors.Add($"{path}：連結指到不存在的檔案：{link}");
+            }
+            else if (anchor.Length > 0 && (textFiles.TryGetValue(target, out var targetHtml) is false || targetHtml.Contains($"id=\"{anchor}\"", StringComparison.Ordinal) is false))
+            {
+                errors.Add($"{path}：連結的錨點不存在：{link}");
+            }
+        }
+    }
+
+    // 結尾是 / 對應資料夾的 index.html，沒有副檔名的對應 .html，其他照原檔名
+    private static string ToOutputPath(string relative)
+    {
+        if (relative.Length is 0 || relative.EndsWith('/'))
+        {
+            return relative + "index.html";
+        }
+
+        return relative[(relative.LastIndexOf('/') + 1)..].Contains('.') ? relative : relative + ".html";
+    }
+
+    [GeneratedRegex(@"https?://orlys\.github\.io[^\s""'<>)\]]*", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex OwnUrlPattern();
+
+    [GeneratedRegex(@"\b(?:href|src)=""([^""]*)""", RegexOptions.CultureInvariant)]
+    private static partial Regex LinkAttributePattern();
+}

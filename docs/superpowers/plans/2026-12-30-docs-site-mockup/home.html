@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>首頁</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&amp;family=IBM+Plex+Mono:wght@400;500;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#111;text-decoration:none}a:hover{color:#4a4a4a}
+</style>
+</helmet>
+<div style="width: 390px; height: 1700px; box-sizing: border-box; padding: 28px 20px 24px; background: #fff; color: #111; font-family: 'Noto Sans TC', 'Microsoft JhengHei', sans-serif; line-height: 1.5; display: flex; flex-direction: column; gap: 24px">
+  <header style="display: flex; flex-direction: column; gap: 14px">
+    <div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 12px">
+      <h1 style="margin: 0; font-size: 30px; line-height: 1.15; letter-spacing: .2em; font-weight: 900">台灣<br>在地資料</h1>
+      <div style="text-align: right; font-family: 'IBM Plex Mono', monospace; line-height: 1.35">
+        <b style="display: block; font-size: 13px; letter-spacing: .24em">TAIWANUTILITIES</b>
+        <span style="font-size: 12px; letter-spacing: .18em; color: #6e6e6e">.NET · NUGET</span>
+      </div>
+    </div>
+    <div style="height: 4px; background: #111"></div>
+  </header>
+
+  <nav style="display: flex; flex-wrap: wrap; gap: 8px">
+    <a href="#" style="font-size: 14px; border: 1.5px solid #111; border-radius: 999px; padding: 8px 14px; font-weight: 500">郵遞區號</a>
+    <a href="#" style="font-size: 14px; border: 1.5px solid #111; border-radius: 999px; padding: 8px 14px; font-weight: 500">地址</a>
+    <a href="Page.dc.html" style="font-size: 14px; border: 1.5px solid #111; border-radius: 999px; padding: 8px 14px; font-weight: 500">證號</a>
+    <a href="#" style="font-size: 14px; border: 1.5px solid #111; border-radius: 999px; padding: 8px 14px; font-weight: 500">民國日期</a>
+    <a href="#" style="font-size: 14px; border: 1.5px solid #111; border-radius: 999px; padding: 8px 14px; font-weight: 500">中文數字</a>
+    <a href="#" style="font-size: 14px; border: 1.5px solid #111; border-radius: 999px; padding: 8px 14px; font-weight: 500">髒話過濾</a>
+  </nav>
+
+  <p style="margin: 0; font-size: 16px; line-height: 1.75">處理台灣在地資料的 .NET 程式庫：地址與郵遞區號、中文數字與金額、民國日期與國定假日、證號驗證、中文髒話過濾。資料都編在套件裡，執行期不讀檔也不連線。</p>
+
+  <section style="display: flex; flex-direction: column; gap: 10px">
+    <h2 style="margin: 0; font-size: 14px; letter-spacing: .26em; font-weight: 700">安裝<em style="font-style: normal; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: .16em; color: #6e6e6e; margin-left: 8px">NUGET</em></h2>
+    <div style="border: 2px solid #111; border-radius: 999px; background: #f6f6f6; padding: 12px 18px; text-align: center; font-family: 'IBM Plex Mono', monospace; font-size: 14px; font-weight: 500">dotnet add package TaiwanUtilities</div>
+  </section>
+
+  <section style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 12px; text-align: center; padding: 6px 0">
+    <div><div style="font-size: 38px; font-weight: 900; line-height: 1.1">79,812</div><div style="font-size: 13px; color: #4a4a4a">郵局投遞規則</div></div>
+    <div><div style="font-size: 38px; font-weight: 900; line-height: 1.1">7,733</div><div style="font-size: 13px; color: #4a4a4a">村里正名與英譯</div></div>
+    <div><div style="font-size: 38px; font-weight: 900; line-height: 1.1">5</div><div style="font-size: 13px; color: #4a4a4a">種證號驗證</div></div>
+    <div><div style="font-size: 38px; font-weight: 900; line-height: 1.1">4</div><div style="font-size: 13px; color: #4a4a4a">個 .NET 目標框架</div></div>
+  </section>
+
+  <section style="display: flex; flex-direction: column; gap: 10px">
+    <h2 style="margin: 0; font-size: 14px; letter-spacing: .26em; font-weight: 700">功能<em style="font-style: normal; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: .16em; color: #6e6e6e; margin-left: 8px">MODULES · 6</em></h2>
+    <a href="#" style="display: block; border: 2px solid #111; border-radius: 14px; padding: 13px 16px">
+      <div style="display: flex; justify-content: space-between; align-items: baseline"><b style="font-size: 17px">郵遞區號查詢</b><span style="font-family: 'IBM Plex Mono', monospace">→</span></div>
+      <div style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #6e6e6e">ZipCode</div>
+      <div style="font-size: 14px; color: #4a4a4a; margin-top: 4px">地址查 3+3 郵遞區號、驗證地址、自動完成</div>
+    </a>
+    <a href="#" style="display: block; border: 2px solid #111; border-radius: 14px; padding: 13px 16px">
+      <div style="display: flex; justify-content: space-between; align-items: baseline"><b style="font-size: 17px">地址解析與英文地址</b><span style="font-family: 'IBM Plex Mono', monospace">→</span></div>
+      <div style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #6e6e6e">PostalAddress</div>
+      <div style="font-size: 14px; color: #4a4a4a; margin-top: 4px">拆出縣市、村里、路、巷、號、樓，轉官方英譯</div>
+    </a>
+    <a href="Page.dc.html" style="display: block; border: 2px solid #111; border-radius: 14px; padding: 13px 16px">
+      <div style="display: flex; justify-content: space-between; align-items: baseline"><b style="font-size: 17px">身分證與統一編號驗證</b><span style="font-family: 'IBM Plex Mono', monospace">→</span></div>
+      <div style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #6e6e6e">TaiwanIdentifiers</div>
+      <div style="font-size: 14px; color: #4a4a4a; margin-top: 4px">五種證號的檢查碼驗證，也能產生測試號碼</div>
+    </a>
+    <a href="#" style="display: block; border: 2px solid #111; border-radius: 14px; padding: 13px 16px">
+      <div style="display: flex; justify-content: space-between; align-items: baseline"><b style="font-size: 17px">民國日期與國定假日</b><span style="font-family: 'IBM Plex Mono', monospace">→</span></div>
+      <div style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #6e6e6e">RocDateTime</div>
+      <div style="font-size: 14px; color: #4a4a4a; margin-top: 4px">民國年解析與格式化，查是否放假</div>
+    </a>
+    <a href="#" style="display: block; border: 2px solid #111; border-radius: 14px; padding: 13px 16px">
+      <div style="display: flex; justify-content: space-between; align-items: baseline"><b style="font-size: 17px">中文數字與大寫金額</b><span style="font-family: 'IBM Plex Mono', monospace">→</span></div>
+      <div style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #6e6e6e">ChineseNumeric · ChineseCurrency</div>
+      <div style="font-size: 14px; color: #4a4a4a; margin-top: 4px">壹萬貳仟元整與 decimal 互轉，支票格式</div>
+    </a>
+    <a href="#" style="display: block; border: 2px solid #111; border-radius: 14px; padding: 13px 16px">
+      <div style="display: flex; justify-content: space-between; align-items: baseline"><b style="font-size: 17px">中文髒話過濾</b><span style="font-family: 'IBM Plex Mono', monospace">→</span></div>
+      <div style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #6e6e6e">ChineseProfanity</div>
+      <div style="font-size: 14px; color: #4a4a4a; margin-top: 4px">偵測或遮蔽，含台語與諧音寫法</div>
+    </a>
+  </section>
+
+  <section style="display: flex; flex-direction: column; gap: 10px">
+    <h2 style="margin: 0; font-size: 14px; letter-spacing: .26em; font-weight: 700">要知道的事</h2>
+    <ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 9px; font-size: 15px">
+      <li style="display: flex; gap: 10px"><span style="flex: none; width: 9px; height: 9px; background: #111; margin-top: 8px"></span><span><b>資料內嵌</b> · 執行期不讀檔、不連線</span></li>
+      <li style="display: flex; gap: 10px"><span style="flex: none; width: 9px; height: 9px; background: #111; margin-top: 8px"></span><span><b>目標框架</b> · <code style="font-family: 'IBM Plex Mono', monospace; font-size: 13px">net10.0</code>、<code style="font-family: 'IBM Plex Mono', monospace; font-size: 13px">net8.0</code>、<code style="font-family: 'IBM Plex Mono', monospace; font-size: 13px">netstandard2.0</code>、<code style="font-family: 'IBM Plex Mono', monospace; font-size: 13px">net472</code></span></li>
+      <li style="display: flex; gap: 10px"><span style="flex: none; width: 9px; height: 9px; background: #111; margin-top: 8px"></span><span><b>郵遞資料</b> · 中華郵政 3+3，每季自動更新</span></li>
+      <li style="display: flex; gap: 10px"><span style="flex: none; width: 9px; height: 9px; background: #111; margin-top: 8px"></span><span><b>假日資料</b> · 行政院人事行政總處辦公日曆表</span></li>
+      <li style="display: flex; gap: 10px"><span style="flex: none; width: 9px; height: 9px; background: #111; margin-top: 8px"></span><span><b>授權</b> · 程式碼 MIT，資料依各自來源</span></li>
+    </ul>
+  </section>
+
+  <footer style="margin-top: auto; border-top: 1px solid #d9d9d9; padding-top: 10px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #6e6e6e">
+    <span>orlys.github.io/TaiwanUtilities</span><span>v3.0</span>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1700}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

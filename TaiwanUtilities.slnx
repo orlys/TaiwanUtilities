@@ -1,8 +1,13 @@
 <Solution>
+  <Folder Name="/site/">
+    <Project Path="site/Site.Builder.UnitTests/Site.Builder.UnitTests.csproj" />
+    <Project Path="site/Site.Builder/Site.Builder.csproj" />
+  </Folder>
   <Folder Name="/Solution Items/">
     <File Path=".editorconfig" />
     <File Path=".gitattributes" />
     <File Path=".github/workflows/ci.yml" />
+    <File Path=".github/workflows/site.yml" />
     <File Path=".github/workflows/update-dotnet-versions.yml" />
     <File Path=".github/workflows/update-holidays.yml" />
     <File Path=".github/workflows/update-postal-database.yml" />

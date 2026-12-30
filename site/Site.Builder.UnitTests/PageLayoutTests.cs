@@ -1,0 +1,153 @@
+namespace Site.Builder.UnitTests;
+
+public sealed class PageLayoutTests
+{
+    private static ContentPage Page(string title = "郵遞區號", string description = "說明", string sitePath = "/zipcode", PageKind kind = PageKind.Guide, string language = "zh-Hant-TW")
+    {
+        return new ContentPage(sitePath, language, kind, title, description, 1, "郵遞區號", [], "內文", "content/zipcode.md", new DateOnly(2026, 12, 30));
+    }
+
+    [Fact]
+    public void Fill_WithAllPlaceholders_ReplacesThem()
+    {
+        // Arrange
+        var values = new Dictionary<string, string> { ["lang"] = "en", ["skip-label"] = "x" };
+
+        // Act
+        var actual = PageLayout.Fill("<html lang=\"{{lang}}\">{{skip-label}}", values);
+
+        // Assert
+        Assert.Equal("<html lang=\"en\">x", actual);
+    }
+
+    [Fact]
+    public void Fill_WithMissingValue_ThrowsInvalidOperationException()
+    {
+        // Act & Assert
+        Assert.Throws<InvalidOperationException>(() => PageLayout.Fill("{{head}}", new Dictionary<string, string>()));
+    }
+
+    [Fact]
+    public void BuildHead_ForGuidePage_ContainsCanonicalTwinAndSocialTags()
+    {
+        // Act
+        var actual = PageLayout.BuildHead(Page(), "3.0");
+
+        // Assert
+        Assert.Contains("<link rel=\"canonical\" href=\"https://orlys.github.io/TaiwanUtilities/zipcode\">", actual);
+        Assert.Contains("<link rel=\"alternate\" type=\"text/markdown\" href=\"https://orlys.github.io/TaiwanUtilities/zipcode.md\">", actual);
+        Assert.Contains("<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">", actual);
+        Assert.Contains("content=\"https://orlys.github.io/TaiwanUtilities/og-zh.png\"", actual);
+        Assert.Contains("content=\"zh_TW\"", actual);
+        Assert.Contains("content=\"summary_large_image\"", actual);
+        Assert.Contains("application/ld+json", actual);
+    }
+
+    [Fact]
+    public void BuildHead_WithQuoteAndAmpersand_EncodesAttributes()
+    {
+        // Act
+        var actual = PageLayout.BuildHead(Page(title: "A&B <C#>", description: "他說 \"A&B\""), "3.0");
+
+        // Assert
+        Assert.Contains("content=\"他說 &quot;A&amp;B&quot;\"", actual);
+        Assert.Contains("<title>A&amp;B &lt;C#&gt;</title>", actual);
+        Assert.DoesNotContain("<C#>", actual);
+    }
+
+    [Fact]
+    public void BuildHead_ForNotFoundPage_HasNoindexWithoutCanonical()
+    {
+        // Act
+        var actual = PageLayout.BuildHead(Page(sitePath: "/404", kind: PageKind.NotFound), "3.0");
+
+        // Assert
+        Assert.Contains("<meta name=\"robots\" content=\"noindex\">", actual);
+        Assert.DoesNotContain("canonical", actual);
+        Assert.DoesNotContain("text/markdown", actual);
+        Assert.DoesNotContain("ld+json", actual);
+    }
+
+    [Fact]
+    public void BuildNav_ListsSameLanguagePagesByOrderAndMarksCurrent()
+    {
+        // Arrange
+        var a = Page(sitePath: "/a") with { Order = 2, NavLabel = "乙" };
+        var b = Page(sitePath: "/b") with { Order = 1, NavLabel = "甲" };
+        var en = Page(sitePath: "/en/c", language: "en") with { Order = 0, NavLabel = "C" };
+
+        // Act
+        var actual = PageLayout.BuildNav([a, b, en], a);
+
+        // Assert
+        Assert.True(actual.IndexOf("甲", StringComparison.Ordinal) < actual.IndexOf("乙", StringComparison.Ordinal));
+        Assert.Contains("<a href=\"/TaiwanUtilities/a\" aria-current=\"page\">乙</a>", actual);
+        Assert.DoesNotContain(">C<", actual);
+    }
+
+    [Fact]
+    public void BuildBreadcrumb_ForGuidePage_LinksHomeAndMarksCurrent()
+    {
+        // Act
+        var actual = PageLayout.BuildBreadcrumb(Page());
+
+        // Assert
+        Assert.Contains("<nav aria-label=\"麵包屑\">", actual);
+        Assert.Contains("<a href=\"/TaiwanUtilities/\">首頁</a>", actual);
+        Assert.Contains("<span aria-current=\"page\">郵遞區號</span>", actual);
+    }
+
+    [Fact]
+    public void BuildBreadcrumb_ForHomePage_ReturnsEmpty()
+    {
+        // Act
+        var actual = PageLayout.BuildBreadcrumb(Page(sitePath: "/"));
+
+        // Assert
+        Assert.Equal(string.Empty, actual);
+    }
+
+    [Fact]
+    public void BuildMetaLine_ForPage_ShowsVersionAndDate()
+    {
+        // Act
+        var actual = PageLayout.BuildMetaLine(Page(), "3.x");
+
+        // Assert
+        Assert.Contains("適用 TaiwanUtilities 3.x · 最後更新", actual);
+        Assert.Contains("<time datetime=\"2026-12-30\">2026-12-30</time>", actual);
+    }
+
+    [Fact]
+    public void InsertMetaLine_AfterLeadParagraph_InsertsAfterFirstParagraph()
+    {
+        // Act
+        var actual = PageLayout.InsertMetaLine("<h1>T</h1>\n<p>a</p>\n<p>b</p>", "<p>M</p>");
+
+        // Assert
+        Assert.Equal("<h1>T</h1>\n<p>a</p>\n<p>M</p>\n<p>b</p>", actual);
+    }
+
+    [Fact]
+    public void InsertMetaLine_WithoutParagraph_InsertsAfterHeading()
+    {
+        // Act
+        var actual = PageLayout.InsertMetaLine("<h1>T</h1>", "<p>M</p>");
+
+        // Assert
+        Assert.Equal("<h1>T</h1>\n<p>M</p>", actual);
+    }
+
+    [Fact]
+    public void BuildFooter_ForPage_ShowsPathVersionAndLicense()
+    {
+        // Act
+        var actual = PageLayout.BuildFooter(Page(), "3.0");
+
+        // Assert
+        Assert.Contains("orlys.github.io/TaiwanUtilities/zipcode", actual);
+        Assert.Contains("v3.0", actual);
+        Assert.Contains("<a href=\"https://github.com/orlys/TaiwanUtilities/blob/main/docs/LICENSING.md\">授權說明</a>", actual);
+        Assert.Contains("民國 106 年起的辦公日曆表採 OGDL-Taiwan-1.0", actual);
+    }
+}
