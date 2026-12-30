@@ -2,6 +2,8 @@
 
 `ZipCode`、`PostalAddress` 與相關型別的成員。入門範例見[快速入門](QUICKSTART.md)；測試用的地址產生器另有[一份文件](POSTAL_ADDRESS_GENERATOR_API.md)。
 
+每個公開型別在文件網站都有一頁，見 [API 參考](https://orlys.github.io/TaiwanUtilities/api/)。
+
 所有型別都在 `TaiwanUtilities` 命名空間。
 
 - [`ZipCode`](#zipcode)：查郵遞區號、驗證地址、自動完成
