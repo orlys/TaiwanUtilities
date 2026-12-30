@@ -339,4 +339,29 @@ public sealed class PostalScopeEncodingTests
         Assert.Equal("臺中市西屯區西屯路二段297之8巷12弄10號", address.ToAddressString());
         Assert.Equal("No. 10, Aly. 12, Ln. 297-8, Sec. 2, Xitun Rd., Xitun Dist., Taichung City", address.ToEnglish());
     }
+
+    // 範圍寫到「N之k號」、旁邊另列「N號」：N之1 到 N之k 屬於範圍，N號 和其他附號屬於「N號」
+    [Theory]
+    // 館南：「連 239號至 261之   2號」363006、「 261號」363201
+    [InlineData("苗栗縣公館鄉館南261之1號", "363006")]
+    [InlineData("苗栗縣公館鄉館南261之2號", "363006")]
+    [InlineData("苗栗縣公館鄉館南261號", "363201")]
+    [InlineData("苗栗縣公館鄉館南261之3號", "363201")]
+    // 豐原區中山路：「單   3號至 231之   1號」420007、「 231號」420401
+    [InlineData("臺中市豐原區中山路231之1號", "420007")]
+    [InlineData("臺中市豐原區中山路231號", "420401")]
+    [InlineData("臺中市豐原區中山路231之2號", "420401")]
+    // 曾子路：「單 467號至 525之   2號」813025、「 525號」813270
+    [InlineData("高雄市左營區曾子路525之1號", "813025")]
+    [InlineData("高雄市左營區曾子路525之2號", "813025")]
+    [InlineData("高雄市左營區曾子路525號", "813270")]
+    [InlineData("高雄市左營區曾子路525之3號", "813270")]
+    public void Find_RangeEndingAtASubNumberOfAPointRow_SplitsThatNumber(string address, string expected)
+    {
+        // Act
+        var result = ZipCode.Find(address);
+
+        // Assert
+        Assert.Equal(expected, result.ShouldBeFound().ZipCode);
+    }
 }

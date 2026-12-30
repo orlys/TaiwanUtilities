@@ -129,4 +129,16 @@ public sealed class RuleSelfCheckTests
         Assert.Equal(2, result.Own);
         Assert.Empty(result.Suspects);
     }
+
+    [Fact]
+    public void Run_RangeEndingAtASubNumberOfAPointRow_KeepsThoseSubNumbers()
+    {
+        // Act（rall1 館南：「連 239號至 261之   2號」363006、「 261號」363201）
+        var result = Check(("連 239號至 261之   2號", "363006"), (" 261號", "363201"));
+
+        // Assert
+        Assert.Equal(3, result.Own);
+        Assert.Equal(0, result.Claimed);
+        Assert.Empty(result.Suspects);
+    }
 }

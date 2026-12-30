@@ -36,12 +36,13 @@ internal static class RuleSelfCheck
         {
             foreach (var row in group)
             {
-                if (!ScopeText.TryParse(row.Scope, out var scope))
+                // 補上的附號段沒有自己的 SCOOP，由範圍那一列的迄點查到它
+                var rule = encoded[row];
+                if (rule.IsEndSubNumberPiece || !ScopeText.TryParse(row.Scope, out var scope))
                 {
                     continue;
                 }
 
-                var rule = encoded[row];
                 var seen = new HashSet<string>();
                 foreach (var point in new[] { scope.Start, scope.End })
                 {

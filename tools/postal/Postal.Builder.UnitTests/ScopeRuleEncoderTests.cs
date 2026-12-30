@@ -356,4 +356,42 @@ public sealed class ScopeRuleEncoderTests
         Assert.Equal(1, rule.SubStart);
         Assert.True(rule.StartsAtSubstreet);
     }
+
+    [Fact]
+    public void Order_RangeEndingAtASubNumberOfAPointRow_AddsTheSubNumberPieceFirst()
+    {
+        // Arrange（rall1 館南：「連 239號至 261之   2號」363006、「 261號」363201）
+        var range = new PostalRuleData { ZipCode = "363006", Scope = "連 239號至 261之   2號" };
+        var point = new PostalRuleData { ZipCode = "363201", Scope = " 261號" };
+        var group = new List<PostalRuleData> { range, point };
+        var encoded = new Dictionary<PostalRuleData, EncodedRule> { [range] = Encode(range.Scope), [point] = Encode(point.Scope) };
+
+        // Act
+        ScopeRuleEncoder.Order(group, encoded);
+
+        // Assert
+        Assert.Equal(3, group.Count);
+        var piece = encoded[group[0]];
+        Assert.Equal("363006", group[0].ZipCode);
+        Assert.Equal(range.Scope, group[0].Scope);
+        Assert.Equal((261, 1, 261, 2), (piece.NumberStart, piece.SubStart, piece.NumberEnd, piece.SubEnd));
+        Assert.True(piece.IsEndSubNumberPiece);
+        Assert.Same(point, group[1]);
+        Assert.Same(range, group[2]);
+    }
+
+    [Fact]
+    public void Order_RangeEndingAtASubNumberWithoutAPointRow_AddsNothing()
+    {
+        // Arrange
+        var range = new PostalRuleData { ZipCode = "363006", Scope = "連 239號至 261之   2號" };
+        var group = new List<PostalRuleData> { range };
+        var encoded = new Dictionary<PostalRuleData, EncodedRule> { [range] = Encode(range.Scope) };
+
+        // Act
+        ScopeRuleEncoder.Order(group, encoded);
+
+        // Assert
+        Assert.Single(group);
+    }
 }
