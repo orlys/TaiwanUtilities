@@ -406,6 +406,8 @@ public sealed class RocDateTimeEdgeCaseTests
     [InlineData("1141024 -")]
     [InlineData("1141024- 1430")]
     [InlineData("1141024 - 1430")]
+    // 「日」只接在年月日標記的寫法後面
+    [InlineData("114/10/24日")]
     [InlineData("二〇〇一〇一十四時")]
     [InlineData("二〇〇一〇一十四")]
     // 空白把中文數字分成兩段：二十 四 是 20 與 4，「4日」不是時間
@@ -414,6 +416,12 @@ public sealed class RocDateTimeEdgeCaseTests
     [InlineData("114/10/24 25")]
     [InlineData("114/10/32")]
     [InlineData("114/10/24 9:60")]
+    [InlineData("114/13/01")]
+    [InlineData("114/10/24 24:00")]
+    [InlineData("114/10/24 14:30:60")]
+    [InlineData("0/1/1")]
+    [InlineData("000101")]
+    [InlineData("民前0年1月1日")]
     [InlineData("9901019-30")]
     [InlineData("2001010-30")]
     [InlineData("2001010 30")]
