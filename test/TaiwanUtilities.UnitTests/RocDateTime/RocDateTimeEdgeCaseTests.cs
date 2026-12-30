@@ -242,6 +242,12 @@ public sealed class RocDateTimeEdgeCaseTests
     [InlineData("114102 14")]
     [InlineData("114102-4")]
     [InlineData("114101-1")]
+    // 緊湊寫法照位數拆：偶數位是 yyMMdd、奇數位是 yyyMMdd，後面是兩位數的時、分、秒；兩種拆法都不合法就丟例外
+    [InlineData("19991231-1")]
+    [InlineData("17991231")]
+    [InlineData("21001231")]
+    [InlineData("114102")]
+    [InlineData("11410249")]
     // 其他認不得的寫法：無效字元、四位數的民國年、日期與時間黏在一起的西元
     [InlineData("114.10.24")]
     [InlineData("１１４／１０／２４")]
@@ -343,6 +349,8 @@ public sealed class RocDateTimeEdgeCaseTests
     [InlineData("2001011430", 20, 1, 1, 14, 30, 0)]
     [InlineData("1801011430", 18, 1, 1, 14, 30, 0)]
     [InlineData("20010114:30", 20, 1, 1, 14, 30, 0)]
+    [InlineData("20010114時", 20, 1, 1, 14, 0, 0)]
+    [InlineData("11410249:30", 114, 10, 24, 9, 30, 0)]
     // 說明頁「要注意」的兩種寫法
     [InlineData("200101 14:00", 20, 1, 1, 14, 0, 0)]
     [InlineData("20010114:00", 20, 1, 1, 14, 0, 0)]
@@ -418,10 +426,10 @@ public sealed class RocDateTimeEdgeCaseTests
         Assert.Equal(new RocDateTime(year, month, day, hour, minute, second), value);
     }
 
-    // 年份在 1800–2099 以外的西元寫法不擋，照民國年的規則拆開；釘住現況，改動時要看得到
+    // 1800–2099 以外的西元年份寫成 8 位數，不會被當成西元；照民國年的緊湊寫法讀得通（yyMMddHH）就照讀，這是說明頁寫明的限制
     [Theory]
-    [InlineData("21001231", 210, 1, 23, 1, 0, 0)]
-    [InlineData("17991231", 17, 9, 9, 12, 31, 0)]
+    [InlineData("17010101", 17, 1, 1, 1, 0, 0)]
+    [InlineData("21010101", 21, 1, 1, 1, 0, 0)]
     public void TryParse_GregorianYearOutsideTheRejectedRange_IsSplitAsAnRocDate(
         string input,
         int year,

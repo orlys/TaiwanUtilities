@@ -271,20 +271,69 @@ partial struct RocDateTime
 
         return true;
 
-        // 6 或 7 位數的緊湊日期後面接空白或連字號時，分隔是日期與時間的分界：日期照 yyMMdd、yyyMMdd 改寫成「年月日」，
-        // 時間接在「日」後面，去掉空白後不會跟日期黏在一起（990101 9 → 99年01月01日9，不會讀成 990/10/19）。
-        // 日期的月或日不合法回傳 null；不是這種寫法原樣回傳
+        // 開頭是 6–13 位數的緊湊寫法照固定位數拆開，改寫成「年月日時:分:秒」再交給正規表示式；
+        // 正規表示式自己拆會把月、日拆成一位數（17991231 → 民國 17 年 9 月 9 日 12:31）。
+        // - 6 或 7 位數後面接空白或連字號：整段是日期（yyMMdd、yyyMMdd），分隔後面是時間（990101 9、1141024-1430）；
+        // - 其餘：偶數位時前 6 位、奇數位時前 7 位是日期，剩下的是兩位數的時再接分、秒；
+        //   時只有一位數時後面要接「-」「:」或「時」（11410249:30），這時改取另一種長度的日期。
+        // 拆不出合法的月、日、時、分、秒回傳 null；不是這種寫法原樣回傳
         static string? ExpandCompactDate(string text)
         {
-            var match = Regex.Match(text, @"^(?<PREFIX>(民[國国]?)?[前\-\^]?)(?<DATE>[0-9]{6,7})(\s*-\s*|\s+)(?<TIME>.*)$", RegexOptions.Singleline);
+            var match = Regex.Match(text, @"^(?<PREFIX>(民[國国]?)?[前\-\^]?)(?<DIGITS>[0-9]{6,13})(?<REST>.*)$", RegexOptions.Singleline);
             if (!match.Success)
             {
                 return text;
             }
 
-            return FormatDate(match.Groups["DATE"].Value) is { } date
-                ? match.Groups["PREFIX"].Value + date + match.Groups["TIME"].Value
-                : null;
+            var prefix = match.Groups["PREFIX"].Value;
+            var digits = match.Groups["DIGITS"].Value;
+            var rest = match.Groups["REST"].Value;
+            var boundary = Regex.Match(rest, @"^(\s*-\s*|\s+)");
+            if ((digits.Length <= 7) && boundary.Success)
+            {
+                return FormatDate(digits) is { } date ? prefix + date + rest.Substring(boundary.Length) : null;
+            }
+
+            // 後面接 /、年、日這類日期的字就不是緊湊寫法，交給正規表示式
+            if (!Regex.IsMatch(rest, @"^([\s\-:時點点时]|$)"))
+            {
+                return text;
+            }
+
+            var timeFollows = Regex.IsMatch(rest, @"^[\-:時點点时]");
+            foreach (var dateLength in (digits.Length % 2 == 0) ? new[] { 6, 7 } : new[] { 7, 6 })
+            {
+                var time = digits.Substring(Math.Min(dateLength, digits.Length));
+                var hourLength = (time.Length % 2 == 0) ? 2 : 1;
+                if ((dateLength > digits.Length) || (time.Length > 6) || ((hourLength == 1) && !timeFollows))
+                {
+                    continue;
+                }
+
+                if ((FormatDate(digits.Substring(0, dateLength)) is { } date) && (FormatTime(time, hourLength) is { } clock))
+                {
+                    return prefix + date + clock + rest;
+                }
+            }
+
+            return null;
+        }
+
+        // 時（一或兩位數）、分、秒改寫成「時:分:秒」；時超過 23 或分、秒超過 59 回傳 null
+        static string? FormatTime(string digits, int hourLength)
+        {
+            var parts = new List<string>();
+            for (var index = 0; index < digits.Length; index += (index == 0) ? hourLength : 2)
+            {
+                var part = digits.Substring(index, (index == 0) ? hourLength : 2);
+                if (int.Parse(part, CultureInfo.InvariantCulture) > ((index == 0) ? 23 : 59))
+                {
+                    return null;
+                }
+                parts.Add(part);
+            }
+
+            return string.Join(":", parts);
         }
 
         // yyMMdd、yyyMMdd 改寫成「年月日」；月不在 1–12 或日不在 1–31 時回傳 null
