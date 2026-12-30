@@ -28,7 +28,7 @@ jobs:
     - name: Setup .NET
       uses: actions/setup-dotnet@v4
       with:
-        dotnet-version: 10.x
+        global-json-file: global.json
 
     - name: Install T4 Text Template Tool
       run: dotnet tool install -g dotnet-t4
@@ -57,6 +57,17 @@ jobs:
       with:
         name: test-results-${{ matrix.os }}
         path: '**/test-results.trx'
+
+  # update-dotnet-versions.yml 用的腳本：改了腳本，每次 push 與 PR 都會跑到它的單元測試
+  script-tests:
+    name: Test .NET version update script
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Test
+      run: python3 -m unittest discover -s tools/dotnet-versions
 
   # 只有「會改變已發佈 nupkg」的變動才發版。準則：進 nupkg 或直接定義套件內容/版號者觸發。
   #   觸發：src/（程式碼 + PostalData.g.cs）、data/（假日 CSV 經 T4 嵌入）、
@@ -108,7 +119,7 @@ jobs:
     - name: Setup .NET
       uses: actions/setup-dotnet@v4
       with:
-        dotnet-version: 10.x
+        global-json-file: global.json
 
     - name: Install T4 Text Template Tool
       run: dotnet tool install -g dotnet-t4
@@ -225,7 +236,7 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 10.x
+          global-json-file: global.json
 
       - name: Install T4 Text Template Tool
         run: dotnet tool install -g dotnet-t4

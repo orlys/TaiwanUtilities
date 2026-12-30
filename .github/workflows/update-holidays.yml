@@ -18,7 +18,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           # 直接打 REST API：對啟用中的 workflow 也一定送出（回 204）
-          for wf in update-holidays.yml update-postal-database.yml; do
+          for wf in update-holidays.yml update-postal-database.yml update-dotnet-versions.yml; do
             gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/$wf/enable"
           done
 

@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFrameworks>net10.0;net8.0;netstandard2.0;net472</TargetFrameworks>
+    <TargetFrameworks>$(SupportedNetTargetFrameworks);netstandard2.0;net472</TargetFrameworks>
     <Title>TaiwanUtilities：台灣郵遞區號、地址、證號與民國日期</Title>
     <Description>台灣在地資料的 .NET 程式庫：中華郵政 3+3 郵遞區號查詢、地址解析與官方英文地址、身分證字號／統一編號／自然人憑證／電子發票載具與捐贈碼的驗證與產生、民國日期與國定假日、中文數字與大寫金額、中文髒話過濾。資料內嵌於套件，執行期不讀檔、不連線。Taiwan utilities for .NET: 3+3 postal code lookup, address parsing and English address formatting, national ID and unified business number validation, ROC (Minguo) calendar and public holidays, Chinese numerals and currency, Chinese profanity filter.</Description>
     <Authors>Orlys</Authors>
