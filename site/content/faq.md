@@ -11,11 +11,13 @@ nav: 常見問題
 
 ## 支援哪些 .NET 版本？ {#dotnet-versions}
 
-TaiwanUtilities 支援 .NET 10、.NET 8、.NET Standard 2.0 與 .NET Framework 4.7.2，NuGet 套件裡有這四個目標框架的組件。.NET 10 與 8 沒有執行期的第三方相依；.NET Standard 2.0 與 .NET Framework 4.7.2 會帶入 System.Text.Json、Microsoft.Bcl.TimeProvider、System.Collections.Immutable、Microsoft.Bcl.HashCode 等相容套件，.NET Framework 4.7.2 另外帶入 Lib.Harmony 與 System.Net.Http。
+TaiwanUtilities 支援 Microsoft 仍在支援期內的每一個 .NET LTS 版本，另外加上 .NET Standard 2.0 與 .NET Framework 4.7.2。套件每個月對照一次 Microsoft 的支援清單，新的 LTS 版本會自動加入，已結束支援的版本會自動移除，不需要等人手動更新。
 
-沒有列出的版本由 NuGet 挑最接近的組件，例如 .NET 9 用 net8.0 的組件，.NET 6 用 netstandard2.0 的組件。
+現行的目標框架列在 [NuGet 頁面](https://www.nuget.org/packages/TaiwanUtilities)。LTS 版本的組件沒有執行期的第三方相依；.NET Standard 2.0 與 .NET Framework 4.7.2 會帶入 System.Text.Json、Microsoft.Bcl.TimeProvider、System.Collections.Immutable、Microsoft.Bcl.HashCode 等相容套件，.NET Framework 4.7.2 另外帶入 Lib.Harmony 與 System.Net.Http。
 
-- `IParsable<T>` 這類泛型解析介面只有 .NET 7 以上才有；舊框架請直接呼叫 `Parse`、`TryParse`。
+其他版本由 NuGet 挑最接近的組件：比目前 LTS 更新的非 LTS 版本（例如 .NET 11）用最新 LTS 的組件；已結束支援的版本（例如 .NET 8、.NET 9、.NET 6）用 .NET Standard 2.0 的組件。
+
+- `IParsable<T>` 這類泛型解析介面只有 LTS 版本的組件才有；拿到 .NET Standard 2.0 組件的專案（含已結束支援的 .NET 8、.NET 9）請直接呼叫 `Parse`、`TryParse`。
 - .NET Framework 4.7.2 會修補 `JavaScriptSerializer`：套件相依 Lib.Harmony，組件載入時修補整個行程內的 `System.Web.Script.Serialization.JavaScriptSerializer`，讓它把 `ChineseNumeric`、`RocDateTime`、`PostalAddress` 序列化成字串。其他型別的序列化結果不變，其他框架也沒有這項修補。
 
 ## 執行期會讀檔或連網嗎？ {#offline}

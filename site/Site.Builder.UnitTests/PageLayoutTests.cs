@@ -148,5 +148,6 @@ public sealed class PageLayoutTests
         Assert.Contains("orlys.github.io/TaiwanUtilities/zipcode", actual);
         Assert.Contains("v3.0", actual);
         Assert.Contains("<a href=\"https://github.com/orlys/TaiwanUtilities/blob/main/docs/LICENSING.md\">授權說明</a>", actual);
+        Assert.Contains("民國 106 年起的辦公日曆表採 OGDL-Taiwan-1.0", actual);
     }
 }

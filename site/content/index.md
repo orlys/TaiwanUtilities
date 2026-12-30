@@ -16,7 +16,7 @@ order: 0
 
 ## 怎麼安裝與開始使用？ {#install}
 
-用 .NET CLI 從 NuGet 安裝 TaiwanUtilities 套件。所有型別都在 `TaiwanUtilities` 命名空間，加上 `using TaiwanUtilities;` 就能直接呼叫，不需要初始化或設定。套件支援 .NET 10、.NET 8、.NET Standard 2.0 與 .NET Framework 4.7.2，各版本的差異見[常見問題](/faq#dotnet-versions)。
+用 .NET CLI 從 NuGet 安裝 TaiwanUtilities 套件。所有型別都在 `TaiwanUtilities` 命名空間，加上 `using TaiwanUtilities;` 就能直接呼叫，不需要初始化或設定。套件支援現行仍受支援的 .NET LTS 版本、.NET Standard 2.0 與 .NET Framework 4.7.2，各版本的差異見[常見問題](/faq#dotnet-versions)。
 
 ```shell 安裝指令
 dotnet add package TaiwanUtilities
