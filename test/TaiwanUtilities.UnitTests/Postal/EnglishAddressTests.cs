@@ -246,7 +246,7 @@ public class EnglishAddressTests
         var result = ToEnglishAddress("臺北市大安區忠孝東路三段217巷3弄1之2號5樓之3");
 
         Assert.NotNull(result);
-        var parts = result!.Split(", ");
+        var parts = result!.Split([", "], StringSplitOptions.None);
 
         // 找各組件的位置
         int floorIdx    = IndexOfContaining(parts, "F.");
@@ -273,7 +273,7 @@ public class EnglishAddressTests
         var result = ToEnglishAddress("臺北市中正區忠孝東路一段1號5樓");
 
         Assert.NotNull(result);
-        var parts = result!.Split(", ");
+        var parts = result!.Split([", "], StringSplitOptions.None);
 
         int noIdx    = IndexOfContaining(parts, "No.");
         int roadIdx  = IndexOfContaining(parts, "Rd.");

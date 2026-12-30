@@ -77,7 +77,11 @@ public sealed class ZipCodeLookupEquivalenceTests
         var firstGroupByText = new Dictionary<string, int>(StringComparer.Ordinal);
         foreach (var (city, district, road, group) in PostalLookup.EnumerateGroups())
         {
-            firstGroupByText.TryAdd(city + district + road, group);
+            var text = city + district + road;
+            if (!firstGroupByText.ContainsKey(text))
+            {
+                firstGroupByText[text] = group;
+            }
         }
 
         // Act

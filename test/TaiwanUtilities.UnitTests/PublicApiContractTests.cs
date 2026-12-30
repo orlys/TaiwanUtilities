@@ -457,6 +457,8 @@ public sealed class PublicApiContractTests
         Assert.Equal(new ChineseCurrency(100m), fromNumber);
     }
 
+#if NET7_0_OR_GREATER
+    // IParsable<T> 只有 LTS 版本的組件才有
     [Fact]
     public void B7_ChineseCurrency_GenericParsable_ParsesThroughInterface()
     {
@@ -466,6 +468,7 @@ public sealed class PublicApiContractTests
         // Assert
         Assert.Equal(new ChineseCurrency(100m), amount);
     }
+#endif
 
     [Theory]
     [InlineData("\"xyz\"")]
@@ -659,9 +662,11 @@ public sealed class PublicApiContractTests
         Assert.Null(fromText);
     }
 
+#if NET7_0_OR_GREATER
     private static T ParseGeneric<T>(string text)
         where T : IParsable<T>
     {
         return T.Parse(text, null);
     }
+#endif
 }

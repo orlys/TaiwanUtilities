@@ -1,3 +1,4 @@
+#if NETCOREAPP
 namespace TaiwanUtilities.UnitTests;
 
 using TaiwanUtilities;
@@ -6,6 +7,7 @@ using Xunit;
 
 // 以每次呼叫的配置量上限擋住量級上的效能退步（例如又回到每次配置數 MB）。
 // 預算刻意抓在實測值的數倍；不斷言耗時，耗時會隨機器負載浮動。
+// 預算是在 .NET 上量的，.NET Framework 沒有 GC.GetAllocatedBytesForCurrentThread，也不跑這組
 [Trait("Category", "Unit")]
 public sealed class AllocationBudgetTests
 {
@@ -62,3 +64,4 @@ public sealed class AllocationBudgetTests
         Assert.True(perCall <= budgetBytes, $"{name}: {perCall:N0} bytes per call, budget {budgetBytes:N0}");
     }
 }
+#endif

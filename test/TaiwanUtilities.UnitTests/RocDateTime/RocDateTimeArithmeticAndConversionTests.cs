@@ -133,6 +133,8 @@ public sealed class RocDateTimeArithmeticAndConversionTests
         Assert.Equal(s_sample, RocDateTime.From((DateTimeOffset?)s_sample.ToDateTimeOffset()));
     }
 
+#if NET6_0_OR_GREATER
+    // DateOnly、TimeOnly 只有 LTS 版本的組件才有
     [Fact]
     public void Deconstruct_Sample_SplitsIntoWesternDateAndTime()
     {
@@ -143,6 +145,7 @@ public sealed class RocDateTimeArithmeticAndConversionTests
         Assert.Equal(new DateOnly(2025, 10, 24), date);
         Assert.Equal(new TimeOnly(13, 45, 30), time);
     }
+#endif
 
     [Fact]
     public void TypeConverter_SupportedTypes_ConvertBothWays()

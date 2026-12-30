@@ -1,7 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>$(LatestNetTargetFramework)</TargetFramework>
+    <TargetFrameworks>$(LatestNetTargetFramework)</TargetFrameworks>
+    <!-- .NET Framework 只能在 Windows 執行：CI 的 windows-latest 會多跑一次 net472，netstandard2.0 的程式碼路徑大多與它相同 -->
+    <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('Windows'))">$(TargetFrameworks);net472</TargetFrameworks>
+    <LangVersion>latest</LangVersion>
     <ImplicitUsings>enable</ImplicitUsings>
     <IsPackable>false</IsPackable>
     <OutputType>Library</OutputType>

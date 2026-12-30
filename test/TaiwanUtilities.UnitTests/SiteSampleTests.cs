@@ -1025,7 +1025,7 @@ public sealed class SiteSampleTests
         var replaceNull = ChineseProfanity.Replace(null);
         var undefinedMode = Record.Exception(() => ChineseProfanity.Contains(text, (ChineseProfanityMode)2));
         var parsedNumber = Enum.TryParse<ChineseProfanityMode>("2", out var parsedMode);
-        var parsedIsDefined = Enum.IsDefined(parsedMode);
+        var parsedIsDefined = Enum.IsDefined(typeof(ChineseProfanityMode), parsedMode);
 
         // 跟其他做法比較
         var naivePlayground = playground.Contains('操');
