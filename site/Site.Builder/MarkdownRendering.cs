@@ -20,17 +20,28 @@ namespace Site.Builder;
 internal sealed record Heading(int Level, string Id, string Text);
 
 /// <summary>
+/// 一個 <c>##</c> 或 <c>###</c> 段落，給搜尋索引用。
+/// </summary>
+/// <param name="Level">層級（2 或 3）。</param>
+/// <param name="Id">明確指定的錨點，沒有則為空字串。</param>
+/// <param name="Heading">標題文字。</param>
+/// <param name="Text">標題之後、下一個同級或更高級標題之前的純文字，空白合併成一個空格。</param>
+internal sealed record Section(int Level, string Id, string Heading, string Text);
+
+/// <summary>
 /// 轉換結果。
 /// </summary>
 /// <param name="Html">內文 HTML。</param>
 /// <param name="H1">頁面的 H1 文字。</param>
 /// <param name="Headings">所有標題。</param>
+/// <param name="Sections">每個 <c>##</c>、<c>###</c> 段落的純文字。</param>
 /// <param name="Links">內文裡的站內連結（改寫前，含錨點）。</param>
 /// <param name="Errors">內容檢查的錯誤，每筆含頁面路徑。</param>
 internal sealed record RenderedPage(
     string Html,
     string H1,
     IReadOnlyList<Heading> Headings,
+    IReadOnlyList<Section> Sections,
     IReadOnlyList<string> Links,
     IReadOnlyList<string> Errors);
 
@@ -65,6 +76,7 @@ internal static partial class MarkdownRendering
 
         CheckStructure(page, document, errors, headings);
         CheckBlocks(page, document, errors);
+        var sections = BuildSections(document);
         RewriteLinks(document, links);
 
         var writer = new StringWriter();
@@ -78,7 +90,7 @@ internal static partial class MarkdownRendering
 
         var h1 = headings.FirstOrDefault(heading => heading.Level is 1)?.Text ?? string.Empty;
 
-        return new RenderedPage(writer.ToString(), h1, headings, links, errors);
+        return new RenderedPage(writer.ToString(), h1, headings, sections, links, errors);
     }
 
     private static void CheckStructure(ContentPage page, MarkdownDocument document, List<string> errors, List<Heading> headings)
@@ -106,6 +118,56 @@ internal static partial class MarkdownRendering
         if (h1Count > 1)
         {
             errors.Add($"{page.SitePath}: 「# 」標題有 {h1Count} 個，只能有一個");
+        }
+    }
+
+    private static List<Section> BuildSections(MarkdownDocument document)
+    {
+        var sections = new List<Section>();
+        var blocks = document.ToList();
+
+        for (var index = 0; index < blocks.Count; index++)
+        {
+            if (blocks[index] is not HeadingBlock { Level: 2 or 3 } heading)
+            {
+                continue;
+            }
+
+            var builder = new StringBuilder();
+
+            for (var next = index + 1; next < blocks.Count; next++)
+            {
+                if (blocks[next] is HeadingBlock follower && follower.Level <= heading.Level)
+                {
+                    break;
+                }
+
+                AppendPlainText(blocks[next], builder);
+            }
+
+            var text = WhitespacePattern().Replace(builder.ToString(), " ").Trim();
+            sections.Add(new Section(heading.Level, heading.TryGetAttributes()?.Id ?? string.Empty, GetText(heading.Inline), text));
+        }
+
+        return sections;
+    }
+
+    private static void AppendPlainText(Block block, StringBuilder builder)
+    {
+        var leaves = block is LeafBlock leaf ? [leaf] : block.Descendants<LeafBlock>().ToList();
+
+        foreach (var item in leaves)
+        {
+            if (item is CodeBlock code)
+            {
+                builder.Append(code.Lines.ToString());
+            }
+            else
+            {
+                builder.Append(GetText(item.Inline));
+            }
+
+            builder.Append(' ');
         }
     }
 
@@ -214,6 +276,9 @@ internal static partial class MarkdownRendering
     {
         return HiddenAttributePattern().IsMatch(html);
     }
+
+    [GeneratedRegex(@"\s+")]
+    private static partial Regex WhitespacePattern();
 
     [GeneratedRegex(@"\s(style|hidden)(\s*=|[\s/>])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex HiddenAttributePattern();
