@@ -11,7 +11,7 @@ using System.Text;
 /// <list type="bullet">
 ///   <item><term>Parse</term><description>解析含「元」的中文貨幣字串（如「壹佰貳拾參元壹角整」）</description></item>
 ///   <item><term>ToString()</term><description>一般貨幣格式（twd），自動偵測精度</description></item>
-///   <item><term>ToString("TWD")</term><description>支票模式，遵循中央銀行規範，角分不計</description></item>
+///   <item><term>ToString("TWD")</term><description>支票模式，角、分不計，金額寫到元整</description></item>
 /// </list>
 /// </summary>
 [DebuggerDisplay("{ToString(),nc}")]
@@ -311,7 +311,7 @@ public readonly partial struct ChineseCurrency :
 
     /// <summary>
     /// <list type="bullet">
-    ///   <item><term>TWD</term><description>支票大寫（遵循中央銀行規範，角分不計）</description></item>
+    ///   <item><term>TWD</term><description>支票大寫（角、分不計，金額寫到元整）</description></item>
     ///   <item><term>twd</term><description>一般貨幣大寫（精度自動偵測）</description></item>
     /// </list>
     /// </summary>
