@@ -364,4 +364,14 @@ public sealed class PostalScopeEncodingTests
         // Assert
         Assert.Equal(expected, result.ShouldBeFound().ZipCode);
     }
+
+    [Fact]
+    public void GetDeliveryRules_RangeSplitAtASubNumber_ListsTheRangeOnce()
+    {
+        // Act（館南：「連 239號至 261之   2號」另補了 261之1 到 261之2 的附號段）
+        var rules = ZipCode.GetDeliveryRules("苗栗縣公館鄉館南");
+
+        // Assert
+        Assert.Single(rules, r => (r.ZipCode == "363006") && r.Rule.RawRule.Contains("261之"));
+    }
 }

@@ -188,8 +188,16 @@ public static class ZipCode
         }
 
         var result = new List<ZipCodeDeliveryRule>(ruleSet.Count);
+
+        // 範圍迄點拆出的附號段沿用範圍的 SCOOP 與郵遞區號，同一組只列一次，產生器才不會多抽那段範圍
+        var listed = new HashSet<(int Scope, int ZipCode)>();
         for (int i = 0; i < ruleSet.Count; i++)
         {
+            if (!listed.Add((ruleSet.ScopeIndex(i), ruleSet.ZipCodeIndex(i))))
+            {
+                continue;
+            }
+
             var zipCode  = PostalData.ZipCodePool[ruleSet.ZipCodeIndex(i)];
             var scopeStr = ruleSet.ScopeIndex(i) > 0 ? PostalData.Scopes[ruleSet.ScopeIndex(i)] : "全";
             try
