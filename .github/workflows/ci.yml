@@ -42,7 +42,7 @@ jobs:
     - name: Build
       run: dotnet build --configuration Release --no-restore
 
-    # 跑方案裡所有的測試專案，包含 DotNetVersionUpdater.Tests、ReleaseVersion.Tests（版號計算，需要完整歷史，故 checkout 為 fetch-depth: 0）
+    # 跑方案裡所有的測試專案，包含 DotNetVersionUpdater.Tests、ReleaseVersion.Tests（版號計算；測試自建暫存 git repo）
     - name: Test
       shell: bash
       run: |
@@ -122,7 +122,7 @@ jobs:
 
     # 版號 = <VersionPrefix>.<yyyyMMdd><NN>
     #   major.minor: 取自 Directory.Build.props 的 VersionPrefix（人為控管）
-    #   patch: 台北日期 yyyyMMdd × 100 + NN；NN = 當日 main 的 first-parent 提交數 − 1（合併 PR 算一次）
+    #   patch: 台北日期 yyyyMMdd × 100 + NN；NN = $GITHUB_SHA 提交當日（台北）的 first-parent 提交數 − 1（合併 PR 算一次；需完整歷史，故 checkout 為 fetch-depth: 0）
     #   NN 超過 99 時此步驟失敗（不截斷，避免同版號被 --skip-duplicate 靜默跳過）；邏輯與測試在 tools/release-version
     #   整數運算避免字串串接亂序；yyyyMMdd*100+99 撐到 2148 年不溢位 Int32
     - name: Compute version

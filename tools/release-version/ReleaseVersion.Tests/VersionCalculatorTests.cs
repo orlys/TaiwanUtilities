@@ -9,7 +9,6 @@ public sealed class VersionCalculatorTests : IDisposable
     private readonly string _dir = Directory.CreateTempSubdirectory("relver").FullName;
     private static readonly DateOnly Day = new(2026, 12, 31);
     // 台北 2026-12-31 00:00 = UTC 2026-12-30 16:00
-    private static readonly DateTimeOffset Now = new(2026, 12, 31, 10, 0, 0, TimeSpan.FromHours(8));
 
     public VersionCalculatorTests()
     {
@@ -43,7 +42,7 @@ public sealed class VersionCalculatorTests : IDisposable
 
     private void Commit(string utc, string msg = "c") => GitAt(utc, "commit", "-q", "--allow-empty", "-m", msg);
 
-    private string Compute() => VersionCalculator.Compute(_dir, "HEAD", Path.Combine(_dir, "Directory.Build.props"), Now);
+    private string Compute() => VersionCalculator.Compute(_dir, "HEAD", Path.Combine(_dir, "Directory.Build.props"));
 
     [Fact]
     public void PlainDay_FirstCommitIsNn00_ThenIncrements()
@@ -56,10 +55,10 @@ public sealed class VersionCalculatorTests : IDisposable
     }
 
     [Fact]
-    public void NoCommitsToday_FloorsAtZero()
+    public void DayComesFromTheCommit_NotTheClock()
     {
-        Commit("2026-12-30T10:00:00");
-        Assert.Equal("3.0.2026123100", Compute());
+        Commit("2026-12-30T10:00:00");   // 台北 12-30 18:00
+        Assert.Equal("3.0.2026123000", Compute());
     }
 
     [Fact]
@@ -77,15 +76,36 @@ public sealed class VersionCalculatorTests : IDisposable
     }
 
     [Fact]
-    public void TaipeiMidnightBoundary_1559Excluded_1600Included()
+    public void TaipeiMidnightBoundary_1559IsOldDay_1600IsNewDay()
     {
-        Commit("2026-12-30T15:59:00");
+        Commit("2026-12-30T15:58:00");
         Commit("2026-12-30T15:59:59");
-        Assert.Equal("3.0.2026123100", Compute());   // 都在前一個台北日
+        Assert.Equal("3.0.2026123001", Compute());   // 台北 12-30 的第 2 個
         Commit("2026-12-30T16:00:00");
-        Assert.Equal("3.0.2026123100", Compute());   // 剛好午夜算今天的第一個 → NN=00
+        Assert.Equal("3.0.2026123100", Compute());   // 剛好午夜算新一天的第一個
         Commit("2026-12-30T16:00:01");
         Assert.Equal("3.0.2026123101", Compute());
+    }
+
+    [Fact]
+    public void CrossMidnightPublish_NoDuplicate()
+    {
+        Commit("2026-12-30T15:59:00");   // 午夜前提交，即使午夜後才發佈仍屬舊日
+        var before = Compute();
+        Commit("2026-12-30T16:01:00");
+        var after = Compute();
+        Assert.Equal("3.0.2026123000", before);
+        Assert.Equal("3.0.2026123100", after);
+        Assert.NotEqual(before, after);
+    }
+
+    [Fact]
+    public void OutOfOrderCommitterDates_AreAllCounted()
+    {
+        Commit("2026-12-30T17:00:00");
+        Commit("2026-12-30T10:00:00");   // 時鐘偏移：比前一個早，且在午夜前
+        Commit("2026-12-30T18:00:00");
+        Assert.Equal("3.0.2026123101", Compute());   // 17:00 與 18:00 兩個 → NN=01（舊的 --since 會停在 10:00 而少算）
     }
 
     [Fact]
