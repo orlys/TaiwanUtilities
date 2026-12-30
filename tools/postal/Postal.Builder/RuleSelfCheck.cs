@@ -139,8 +139,8 @@ internal static class RuleSelfCheck
             return winnerDepth > ruleDepth;
         }
 
-        var winnerSpan = (long)winner.NumberEnd - winner.NumberStart;
-        var ruleSpan = (long)rule.NumberEnd - rule.NumberStart;
+        var winnerSpan = ScopeRuleEncoder.GetSpan(winner);
+        var ruleSpan = ScopeRuleEncoder.GetSpan(rule);
         if (winnerSpan != ruleSpan)
         {
             return winnerSpan < ruleSpan;

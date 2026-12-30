@@ -123,7 +123,15 @@ internal static class ScopeRuleEncoder
     {
         AddEndSubNumberPieces(group, encoded);
         TrimEndsBeforeSiblingStarts(group.ConvertAll(r => encoded[r]));
-        group.Sort((a, b) => Compare(encoded[a], encoded[b]));
+        group.Sort(CompareRows);
+
+        // 同一個 SCOOP 有兩個郵遞區號（同一門牌的不同大宗戶）時郵遞區號小的在前，和中華郵政官方查詢多數的答案一致；
+        // 其他比不出先後的列也因此有固定順序（List.Sort 不穩定）
+        int CompareRows(PostalRuleData a, PostalRuleData b)
+        {
+            var byRule = Compare(encoded[a], encoded[b]);
+            return (byRule != 0) ? byRule : string.CompareOrdinal(a.ZipCode, b.ZipCode);
+        }
     }
 
     /// <summary>範圍迄於「N之k號」而同層另列「N號」時（館南「連 239號至 261之   2號」與「 261號」），補一列「N之1號至N之k號」給範圍。</summary>
@@ -265,9 +273,11 @@ internal static class ScopeRuleEncoder
         return (rule.LaneStart.HasValue ? 2 : 0) + (rule.AlleyStart.HasValue ? 1 : 0);
     }
 
-    private static long GetSpan(EncodedRule rule)
+    /// <summary>範圍的寬度，以涵蓋的門牌數計：單、雙號範圍只涵蓋一半的號碼（「雙 30號以下」比「連 21號至 42號」窄）。</summary>
+    internal static long GetSpan(EncodedRule rule)
     {
-        return (long)rule.NumberEnd - rule.NumberStart;
+        var numbers = (long)rule.NumberEnd - rule.NumberStart;
+        return (rule.Parity != 0) ? numbers / 2 : numbers;
     }
 
     private static bool CoversSubstreets(ScopeText scope)

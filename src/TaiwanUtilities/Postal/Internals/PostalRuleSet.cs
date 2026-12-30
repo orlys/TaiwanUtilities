@@ -52,6 +52,9 @@ internal readonly struct PostalRuleSet
     /// <summary><see cref="Verify"/> 的結果：符合。</summary>
     internal const int ExactMatch = 3;
 
+    /// <summary><see cref="Verify"/> 的結果：符合，而且這列的 SCOOP 明寫了這個門牌（範圍的起點或迄點就是它）；比只是落在範圍裡的列優先。</summary>
+    internal const int NamedMatch = 4;
+
     /// <summary>規則所在層級的深度：路段 0、弄 1、巷 2、巷弄 3。</summary>
     internal static int GetDepth(int flags)
     {
@@ -161,7 +164,7 @@ internal readonly struct PostalRuleSet
     }
 
     /// <summary>一條規則是否涵蓋此門牌；產生器也用它檢查編出來的規則。</summary>
-    /// <returns><see cref="NoMatch"/>、<see cref="WeakMatch"/>、<see cref="GroundFloorMatch"/> 或 <see cref="ExactMatch"/>。</returns>
+    /// <returns><see cref="NoMatch"/>、<see cref="WeakMatch"/>、<see cref="GroundFloorMatch"/>、<see cref="ExactMatch"/> 或 <see cref="NamedMatch"/>。</returns>
     /// <remarks>
     /// 巷號、弄號與門牌號共用同一條號碼序列：「雙 172巷以上」涵蓋 172號、180號，也涵蓋 172巷 整條巷。
     /// 地址在規則所在層級之下還有巷弄時，只有涵蓋巷弄的範圍規則（全、以上、以下、跨號的至）能收，比的是那個巷弄號；
@@ -172,6 +175,8 @@ internal readonly struct PostalRuleSet
     /// 地址沒寫樓層時，含 1 樓的列算 <see cref="GroundFloorMatch"/>，其他樓層的列算勉強符合。
     /// 有附號的巷弄（「439之17巷」）和同號的巷弄（「439巷」）是兩條巷：前綴巷弄的附號要相同，
     /// 巷弄落在端點上時也比附號（「單 5之1巷以上」不收 5巷，「5之5號至 26號」不收 5弄）。
+    /// 門牌就是範圍明寫的起點或迄點時算 <see cref="NamedMatch"/>：沒有附號的門牌（198號）比號碼，「198之6號」也算寫到它；
+    /// 有附號的門牌（269之1號）連附號也要相同，「261號至 269之2號」只是涵蓋它。
     /// </remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static int Verify(
@@ -268,7 +273,10 @@ internal readonly struct PostalRuleSet
 
         if (((flags & FlagFloor) == 0) || ((floor != 0) && (floor >= floorStart) && (floor <= floorEnd)))
         {
-            return ExactMatch;
+            // 「以下」沒有起點（numberStart 0）、「以上」沒有迄點（int.MaxValue），門牌號不會等於它們
+            var namesTheStart = (position == numberStart) && (positionSub == subStart);
+            var namesTheEnd = (position == numberEnd) && ((positionSub == 0) || (positionSub == subEnd));
+            return (!isSubstreet && (namesTheStart || namesTheEnd)) ? NamedMatch : ExactMatch;
         }
 
         return ((floor == 0) && (floorStart <= 1) && (floorEnd >= 1)) ? GroundFloorMatch : WeakMatch;
