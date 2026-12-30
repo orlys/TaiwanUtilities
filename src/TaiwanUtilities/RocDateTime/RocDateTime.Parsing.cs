@@ -214,7 +214,8 @@ partial struct RocDateTime
         }
 
         // 移除空白
-        var emptyRemoved = Regex.Replace(str.ToString(), @"\s", string.Empty);
+        var text = str.ToString();
+        var emptyRemoved = Regex.Replace(text, @"\s", string.Empty);
         var normalized = NormalizeNumerals(emptyRemoved);
 
         var m = GetPattern().Match(emptyRemoved);
@@ -225,7 +226,7 @@ partial struct RocDateTime
             m = GetPattern().Match(normalized);
         }
 
-        if (!m.Success || IsGregorianDate(normalized, NormalizeNumerals(str.ToString().Trim())))
+        if (!m.Success || IsGregorianDate(NormalizeNumerals(text)))
         {
             if (throwError)
             {
@@ -283,33 +284,42 @@ partial struct RocDateTime
         }
 
         // 年份寫成四位數的是西元日期，正規表示式會把 2025-10-24 拆成民國 202 年、20251024 拆成民國 2 年，這裡先擋下。
-        // withoutSpaces 去掉了空白，withSpaces 保留空白；兩者的數字都已換成半形阿拉伯數字
-        static bool IsGregorianDate(string withoutSpaces, string withSpaces)
+        // text 保留空白，數字已換成半形阿拉伯數字；只看第一段數字。
+        // shortcut: 1800 年以前、2099 年以後的西元寫法仍照民國年拆開（1799-12-31 → 民國 179 年），往外放寬會擋到 1141/02、9901/01 這類民國寫法
+        static bool IsGregorianDate(string text)
         {
-            // 恰好四位數的年份再接分隔，後面是月與日（2025-10-24）或四位數的月日（2025/1024）；
-            // 不寫成四位以上，否則 99010114-30-05、1141024-1430 這類用連字號隔開時間的民國寫法也會被擋
-            if (Regex.IsMatch(withoutSpaces, @"^[0-9]{4}[年\/\-]([0-9]{1,2}[月\/\-][0-9]|[0-9]{4}(?![0-9]))"))
+            var start = 0;
+            while ((start < text.Length) && (text[start] is not (>= '0' and <= '9')))
             {
-                return true;
+                start++;
             }
 
-            // 沒有分隔時，開頭的數字要整段讀得成 yyyyMMdd、yyyyMMddHH、yyyyMMddHHmm 或 yyyyMMddHHmmss，後面接結尾或空白，年份在 1800–2099。
-            // 民國三位數年份的緊湊寫法再接時間是奇數位；兩位數年份 yyMMdd 直接接時間時，只有民國 18–20 年湊得成西元日期（20010114），這時當成西元
-            var digitCount = 0;
-            while ((digitCount < withSpaces.Length) && (withSpaces[digitCount] is >= '0' and <= '9'))
+            var end = start;
+            while ((end < text.Length) && (text[end] is >= '0' and <= '9'))
             {
-                digitCount++;
+                end++;
             }
 
-            if ((digitCount is not (8 or 10 or 12 or 14)) ||
-                ((digitCount < withSpaces.Length) && !char.IsWhiteSpace(withSpaces[digitCount])))
+            var run = text.Substring(start, end - start);
+            var next = (end < text.Length) ? text[end] : (char?)null;
+
+            // 恰好四位數、介於 1800–2099，後面接日期分隔或空白（2025-10-24、2025/1024、2025 10 24）；
+            // 範圍外的四位數（9901/01、1141/02）是民國年直接接月份，照民國年解析
+            if (run.Length == 4)
+            {
+                return ((next is '/' or '-' or '.' or '年') || ((next is { } separator) && char.IsWhiteSpace(separator))) &&
+                    (int.Parse(run, CultureInfo.InvariantCulture) is >= 1800 and <= 2099);
+            }
+
+            // 8、10、12 或 14 位數，後面是結尾或空白，整段讀得成 yyyyMMdd、yyyyMMddHH、yyyyMMddHHmm 或 yyyyMMddHHmmss，年份在 1800–2099。
+            // 民國 18–20 年的 yyMMdd 直接接時間（20010114）也湊得成西元日期，這時當成西元
+            if ((run.Length is not (8 or 10 or 12 or 14)) || ((next is { } after) && !char.IsWhiteSpace(after)))
             {
                 return false;
             }
 
-            // shortcut: 2100 年以後與 1800 年以前的西元緊湊寫法仍照民國年解析；往下放寬會讓民國 10–17 年的 yyMMdd 接時間也被當成西元
             return DateTime.TryParseExact(
-                    withSpaces.Substring(0, digitCount),
+                    run,
                     ["yyyyMMdd", "yyyyMMddHH", "yyyyMMddHHmm", "yyyyMMddHHmmss"],
                     CultureInfo.InvariantCulture,
                     DateTimeStyles.None,
