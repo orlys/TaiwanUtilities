@@ -197,6 +197,13 @@ internal static class ScopeRuleEncoder
             return byFloor;
         }
 
+        // 只差樓層的列（「2樓以下」「3樓以上」），含 1 樓的在前：沒寫樓層的地址照 1 樓算，巷口門牌只勉強符合時也一樣
+        var byGroundFloor = IncludesGroundFloor(right).CompareTo(IncludesGroundFloor(left));
+        if (byGroundFloor != 0)
+        {
+            return byGroundFloor;
+        }
+
         return GetSpecificity(right).CompareTo(GetSpecificity(left));
     }
 
@@ -268,16 +275,20 @@ internal static class ScopeRuleEncoder
         return score;
     }
 
+    private static bool IncludesGroundFloor(EncodedRule rule)
+    {
+        return (rule.FloorStart <= 1) && (rule.FloorEnd >= 1);
+    }
+
     private static int GetContainerDepth(EncodedRule rule)
     {
         return (rule.LaneStart.HasValue ? 2 : 0) + (rule.AlleyStart.HasValue ? 1 : 0);
     }
 
-    /// <summary>範圍的寬度，以涵蓋的門牌數計：單、雙號範圍只涵蓋一半的號碼（「雙 30號以下」比「連 21號至 42號」窄）。</summary>
+    /// <summary>範圍的寬度：起迄的號碼差（單、雙號不另外折算）。</summary>
     internal static long GetSpan(EncodedRule rule)
     {
-        var numbers = (long)rule.NumberEnd - rule.NumberStart;
-        return (rule.Parity != 0) ? numbers / 2 : numbers;
+        return (long)rule.NumberEnd - rule.NumberStart;
     }
 
     private static bool CoversSubstreets(ScopeText scope)

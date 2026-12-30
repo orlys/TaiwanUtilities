@@ -196,8 +196,6 @@ public sealed class ScopeRuleEncoderTests
     [InlineData("連  11號以下", "單 427號以下")]
     [InlineData("連 348號至 669號", "單 131號至 999號")]
     [InlineData("52巷全", "單   1號至 999號")]
-    // 單、雙號範圍只涵蓋一半的號碼：雙號 30 以下 15 個門牌，比連號 21 到 42 的 22 個少
-    [InlineData("雙  30號以下", "連  21號至  42號")]
     public void Compare_NarrowerOrInnerRule_SortsFirst(string first, string second)
     {
         // Arrange
@@ -395,5 +393,20 @@ public sealed class ScopeRuleEncoderTests
 
         // Assert
         Assert.Single(group);
+    }
+
+    [Fact]
+    public void Compare_FloorRowsOfOneRange_PutsTheRowWithTheGroundFloorFirst()
+    {
+        // Arrange（rall1 民生二路：「雙  58號至  60號 2樓以下」801729、「雙  58號至  60號 3樓以上」801728）
+        var groundFloor = Encode("雙  58號至  60號 2樓以下");
+        var upperFloors = Encode("雙  58號至  60號 3樓以上");
+
+        // Act
+        var order = ScopeRuleEncoder.Compare(groundFloor, upperFloors);
+
+        // Assert
+        Assert.True(order < 0);
+        Assert.True(ScopeRuleEncoder.Compare(upperFloors, groundFloor) > 0);
     }
 }
