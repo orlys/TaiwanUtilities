@@ -218,6 +218,9 @@ public sealed class PostalOfficialAnswerTests
     // 官方答案表：同一 SCOOP 兩個郵遞區號、rall1 欄位分不出來的大宗收件單位
     [InlineData("臺北市中山區中山北路二段96號", "104418")]
     [InlineData("臺中市西屯區臺灣大道四段2147號", "407705")]
+    // 官方答案表：文心路二段「99號 1樓」沒寫樓層也是國稅局的 407663，其他樓層照 rall1 的「全」407059
+    [InlineData("臺中市西屯區文心路二段99號", "407663")]
+    [InlineData("臺中市西屯區文心路二段99號2樓", "407059")]
     // 官方答案表：明昌街 rall1 是兩列「全」（830023、830024），官方依門牌分段，單 65號以下、雙 32號以下為 830023，其餘為 830024
     [InlineData("高雄市鳳山區明昌街2號", "830023")]
     [InlineData("高雄市鳳山區明昌街26號", "830023")]
@@ -235,6 +238,11 @@ public sealed class PostalOfficialAnswerTests
     [InlineData("高雄市鳳山區明昌街101號", "830024")]
     [InlineData("高雄市鳳山區明昌街150號", "830024")]
     [InlineData("高雄市鳳山區明昌街151號", "830024")]
+    // 官方答案表：明昌街查過的巷都是 830024（不依門牌分段）
+    [InlineData("高雄市鳳山區明昌街5巷1號", "830024")]
+    [InlineData("高雄市鳳山區明昌街20巷1號", "830024")]
+    [InlineData("高雄市鳳山區明昌街70巷1號", "830024")]
+    [InlineData("高雄市鳳山區明昌街81巷1號", "830024")]
     // 官方答案表：二聖三巷 rall1 是兩列「全」（806006、806025），官方都是 806025
     [InlineData("高雄市前鎮區二聖三巷1號", "806025")]
     [InlineData("高雄市前鎮區二聖三巷2號", "806025")]
@@ -269,11 +277,16 @@ public sealed class PostalOfficialAnswerTests
     [InlineData("臺中市烏日區長壽路45號", "414012")]
     [InlineData("臺中市烏日區長壽路47號", "414012")]
     [InlineData("臺中市烏日區長壽路49號", "414012")]
-    // 官方答案表：新富一街雙 22號至 28號官方為 324603，單 21號至 29號官方查不到 3+3（只回 3 碼）；31號以上照 rall1，44號 rall1 也沒有涵蓋
+    // 官方答案表：新富一街雙 22號至 28號官方為 324603，單 21號至 29號（含附號與 23巷）官方查不到 3+3（只回 3 碼）；31號以上照 rall1，44號 rall1 也沒有涵蓋
     [InlineData("桃園市平鎮區新富一街21號", null)]
+    [InlineData("桃園市平鎮區新富一街21之1號", null)]
     [InlineData("桃園市平鎮區新富一街22號", "324603")]
+    [InlineData("桃園市平鎮區新富一街23號", null)]
+    [InlineData("桃園市平鎮區新富一街23巷1號", null)]
+    [InlineData("桃園市平鎮區新富一街24號", "324603")]
     [InlineData("桃園市平鎮區新富一街25號", null)]
     [InlineData("桃園市平鎮區新富一街26號", "324603")]
+    [InlineData("桃園市平鎮區新富一街27號", null)]
     [InlineData("桃園市平鎮區新富一街28號", "324603")]
     [InlineData("桃園市平鎮區新富一街29號", null)]
     [InlineData("桃園市平鎮區新富一街31號", "324003")]
@@ -290,5 +303,26 @@ public sealed class PostalOfficialAnswerTests
 
         // Assert
         Assert.Equal(expected, (result as ZipCodeFoundResult)?.ZipCode);
+    }
+
+    [Theory]
+    [InlineData("臺北市中山區中山北路二段96號", "104418")]
+    [InlineData("高雄市鳳山區明昌街151號", "830024")]
+    [InlineData("高雄市鳳山區明昌街20巷1號", "830024")]
+    [InlineData("臺中市西屯區文心路二段99號", "407663")]
+    [InlineData("桃園市平鎮區新富一街21號", null)]
+    [InlineData("桃園市平鎮區新富一街23巷1號", null)]
+    public void Validate_OfficialAnswerTableAddress_AgreesWithFind(string address, string? expected)
+    {
+        // Act
+        var validation = ZipCode.ValidateAddress(address);
+        var components = PostalAddress.Parse(address).ValidateComponents();
+
+        // Assert
+        // 官方查不到 3+3 的門牌，兩種驗證都和 Find 一樣當成不在投遞範圍內
+        Assert.Equal(expected, validation.IsValid ? validation.ZipCode : null);
+        Assert.Equal((expected is null) ? PostalValidationFailureReason.NumberOutOfRange : null, validation.FailureReason);
+        Assert.Equal(expected is not null, components.IsValid);
+        Assert.Equal(expected, components.MatchedRule?.ZipCode);
     }
 }
