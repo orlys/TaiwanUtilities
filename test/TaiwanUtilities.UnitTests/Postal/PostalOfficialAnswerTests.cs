@@ -10,7 +10,8 @@ using Xunit;
 /// 註解是給出該郵遞區號的 rall1 列（SCOOP 與大宗收件單位）。
 /// 官方答案用到 rall1 沒有的門牌層級資料、或同一組條件下前後不一致的地址不列：
 /// 河邊北街84號（241778）、大埤路27之1號（833172）、中山北路二段96號、臺灣大道四段2147號、
-/// 長壽路29號與35號、二聖三巷1號與151號、明昌街151號、新富一街28號。
+/// 長壽路29號與35號、二聖三巷1號與151號、明昌街151號、新富一街28號、
+/// 西屯路三段159巷1號（官方 407121，是「159之 11巷單全」的郵遞區號；rall1 涵蓋 159巷 的是「159號至 159之   2號」407001）。
 /// </remarks>
 public sealed class PostalOfficialAnswerTests
 {
@@ -148,6 +149,8 @@ public sealed class PostalOfficialAnswerTests
     [InlineData("高雄市苓雅區興中一路52巷1號", "802034")] // 「雙  46號至  52號 1樓」
     [InlineData("高雄市苓雅區興中一路228巷1號", "802033")] // 「雙 222號至 228號 1樓」
     [InlineData("高雄市鳥松區忠誠路188巷1號", "833161")] // 「雙 188號以下」
+    // 巷口門牌：「N號至 N之k號」涵蓋 N號 和它的附號，也就涵蓋從 N號 岔出去的 N巷
+    [InlineData("高雄市鼓山區中華一路2巷1號", "804055")] // 「2號至   2之  10號」
     public void Find_ContestedAddress_MatchesTheOfficialAnswer(string address, string expected)
     {
         // Act
@@ -155,5 +158,34 @@ public sealed class PostalOfficialAnswerTests
 
         // Assert
         Assert.Equal(expected, result.ShouldBeFound().ZipCode);
+    }
+
+    // 官方查詢只回 3 碼（查不到 3+3）的巷：附近只有單一門牌「N號」，或範圍從「N之k號」起，都不涵蓋 N巷
+    [Theory]
+    [InlineData("高雄市三民區南台路182巷1號")]
+    [InlineData("臺中市西屯區龍善街26巷1號")]
+    [InlineData("臺南市安定區新吉1巷1號")]
+    [InlineData("高雄市前金區中正四路79巷1號")]
+    [InlineData("新北市新店區建國路219巷1號")]
+    [InlineData("新北市新店區安康路二段316巷1號")]
+    [InlineData("臺北市中山區長春路206巷1號")]
+    [InlineData("高雄市左營區立大路442巷9弄1號")]
+    [InlineData("高雄市小港區中山四路2巷1號")]
+    [InlineData("屏東縣萬丹鄉南北路一段220巷1號")]
+    [InlineData("桃園市蘆竹區南崁路一段108巷1號")]
+    [InlineData("彰化縣溪湖鎮福安路132巷1號")]
+    [InlineData("宜蘭縣員山鄉蘭城路52巷1號")]
+    [InlineData("苗栗縣後龍鎮埔頂里中心路120巷1號")]
+    [InlineData("高雄市苓雅區四維四路22巷1號")]
+    [InlineData("高雄市楠梓區加昌路633巷1號")]
+    [InlineData("南投縣鹿谷鄉羊灣巷800巷1號")]
+    [InlineData("高雄市大寮區光明路三段311巷1號")]
+    public void Find_LaneTheOfficialLookupCannotPlace_IsNotFound(string address)
+    {
+        // Act
+        var result = ZipCode.Find(address);
+
+        // Assert
+        Assert.IsType<ZipCodeNotFoundResult>(result);
     }
 }

@@ -298,6 +298,8 @@ public sealed class PostalScopeEncodingTests
     [InlineData("南投縣竹山鎮枋坪巷5之1弄1號", "557002")]
     // 經建路：「單   5之  1巷以上」811020
     [InlineData("高雄市楠梓區經建路5之1巷1號", "811020")]
+    // 五權路：「2號至   2之   2號」403010 涵蓋 2號 和它的附號，也就涵蓋 2巷；「2之192巷」是另一條巷
+    [InlineData("臺中市西區五權路2巷2號", "403010")]
     [InlineData("高雄市楠梓區經建路7巷1號", "811020")]
     public void Find_SubNumberedLane_IsADifferentLaneFromTheBareOne(string address, string expected)
     {
@@ -309,10 +311,6 @@ public sealed class PostalScopeEncodingTests
     }
 
     [Theory]
-    // 五權路：只有「2之192巷」，2巷 沒有列；「2號至 2之   2號」不跨號、不含巷
-    [InlineData("臺中市西區五權路2巷2號")]
-    // 西屯路三段：只有「159之 11巷」；「159號至 159之   2號」不含巷
-    [InlineData("臺中市西屯區西屯路三段159巷1號")]
     // 枋坪巷：只有「5之 1弄」；「連   5之   5號至  26號」從 5之5號 起，5弄 在它之前
     [InlineData("南投縣竹山鎮枋坪巷5弄1號")]
     // 經建路：「單   5之  1巷以上」從 5之1巷 起，5巷 在它之前

@@ -297,10 +297,12 @@ internal static class ScopeRuleEncoder
         {
             ScopeKind.Point => false,
 
-            // 同一個門牌的附號範圍（「9號含附號」「342號至 342之   1號」）不跨號，也就沒有巷弄
+            // 同一個號的附號範圍不跨號：從 N號 本身起、連同附號的（「9號含附號」「2號至 2之10號」）涵蓋從 N號 岔出去的 N巷，
+            // 只有附號的（「403之1號至之8號」）不涵蓋；單一門牌「N號」也不涵蓋（官方查詢對這種巷查不到 3+3）
             ScopeKind.Between => (scope.Start!.Number != scope.End!.Number)
                 || (scope.Start.Unit is not ScopeUnit.Number)
-                || (scope.End.Unit is not ScopeUnit.Number),
+                || (scope.End.Unit is not ScopeUnit.Number)
+                || ((scope.Start.SubNumber == 0) && (scope.End.SubNumber > 0)),
             _ => true,
         };
     }
