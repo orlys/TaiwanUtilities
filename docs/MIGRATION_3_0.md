@@ -30,7 +30,7 @@
 
 ## 投遞規則不再公開
 
-投遞規則是中華郵政的原始資料，由 CI 每季自動更新並編進套件，使用者不需要理解它。
+投遞規則是中華郵政的原始資料，由 CI 每月檢查、有變動就自動更新並編進套件，使用者不需要理解它。
 3.0 起只需要 `PostalAddress` 與 `ZipCode` 兩個入口，下列型別與成員改為內部實作：
 
 - 型別：`PostalRulesEngine`、`PostalRule`、`PostalDeliveryRule`、`PostalRuleType`、`ZipCodeDeliveryRule`、`PostalGenerationSource`

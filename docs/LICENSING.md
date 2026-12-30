@@ -66,7 +66,7 @@ https://www.post.gov.tw/post/internet/Download/all_list.jsp?ID=2201
 | `village.DBF` | 村里別名 |
 | `uroad.dbf` | 路名錯字對照 |
 
-安裝檔內的其他表不讀取。資料經 `tools/postal/Postal.Builder` 轉成靜態 C# 陣列後編入函式庫，由 CI 每季更新。
+安裝檔內的其他表不讀取。資料經 `tools/postal/Postal.Builder` 轉成靜態 C# 陣列後編入函式庫，由 CI 每月檢查，有變動就更新。
 
 中華郵政在「3+3郵遞區號系統使用規範說明事項」中說明：
 

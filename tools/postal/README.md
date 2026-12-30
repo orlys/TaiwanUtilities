@@ -48,13 +48,13 @@
 .\tools\postal\Download-PostalDatabase.ps1
 
 # 2. 生成靜態 C# 資料（codegen 會一併讀取 rall1.dbf 同目錄的 village1.DBF、village.DBF、uroad.dbf）
-dotnet run --project tools/postal/Postal.Builder --framework net10.0 -- codegen temp\rall1.dbf src\TaiwanUtilities\Postal\PostalData.g.cs
+dotnet run --project tools/postal/Postal.Builder -- codegen temp\rall1.dbf src\TaiwanUtilities\Postal\PostalData.g.cs
 
 # 3. 重新建置專案
 dotnet build src\TaiwanUtilities\
 ```
 
-CI 端由 `.github/workflows/update-postal-database.yml` 每季自動執行同樣流程並 commit 生成物。
+CI 端由 `.github/workflows/update-postal-database.yml` 每月自動執行同樣流程並 commit 生成物。
 
 ## 授權
 

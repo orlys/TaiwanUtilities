@@ -23,12 +23,26 @@ dotnet add package TaiwanUtilities
 
 | 框架 | 版本 |
 |------|------|
-| .NET | 10、8 |
+| .NET | 現行仍受支援的 LTS 版本 |
 | .NET Standard | 2.0 |
 | .NET Framework | 4.7.2 |
 
-- .NET 10 與 8 沒有執行期的第三方相依。較舊的框架會帶入相容套件（Polyfill、System.Text.Json 等），提供相同的方法。
-- `IParsable<T>` 這類泛型解析介面只有 .NET 7 以上才有；舊框架請直接呼叫 `Parse`、`TryParse`。
+- .NET 的版本跟著微軟的支援週期走：CI 每月檢查一次，新的 LTS 正式發行就加入，舊的 LTS 結束支援就移除。
+  目前有哪些版本，看 [nuget.org 套件頁](https://www.nuget.org/packages/TaiwanUtilities)的 Frameworks 分頁。
+- .NET 的組件沒有執行期的第三方相依。
+  .NET Standard 2.0 與 .NET Framework 4.7.2 的組件相依 System.Text.Json、Microsoft.Bcl.TimeProvider、System.Collections.Immutable（都是 10.0.x 以上）與 Microsoft.Bcl.HashCode，
+  .NET Framework 4.7.2 另外相依 Lib.Harmony 與 System.Net.Http。
+  建置時用的 Polyfill 已編進組件，不會傳給使用端。
+- .NET Standard 2.0 與 .NET Framework 4.7.2 的組件少了下列 API，其餘 API 相同：
+  - `IParsable<T>`、`ISpanParsable<T>`（`RocDateTime`、`ChineseNumeric`、`ChineseCurrency`；`PostalAddress` 只有 `IParsable<T>`），
+    請直接呼叫 `Parse`、`TryParse`。
+  - `RocDateTime` 的 `System.Numerics` 運算子介面（`IComparisonOperators`、`IEqualityOperators`、`IAdditionOperators`、`ISubtractionOperators`），
+    以及 `RocDateTime`、`ChineseNumeric` 的 `IMinMaxValue<T>`。
+    運算子與 `MinValue`、`MaxValue` 本身照常可用。
+  - `RocDateTime.Deconstruct(out DateOnly, out TimeOnly)`，所以 `var (date, time) = roc;` 無法編譯。
+- 清單以外的 .NET 版本，例如已結束支援的 .NET 8、9，NuGet 會挑 .NET Standard 2.0 的組件：上面那些 API 都用不到，執行期也會相依那三個 10.0.x 套件。
+  直接參考 System.Text.Json 8.x、9.x 的專案會在還原時得到 NU1605（套件降級），把它升到 10.0.x 以上即可。
+  .NET 7 以前的專案建置時另有 System.Text.Json 不支援該框架的警告。
 - **.NET Framework 4.7.2 會修補 `JavaScriptSerializer`**：套件相依 Lib.Harmony，組件載入時修補整個行程內的 `System.Web.Script.Serialization.JavaScriptSerializer`，讓它把 `ChineseNumeric`、`RocDateTime`、`PostalAddress` 序列化成字串。其他型別的序列化結果不變；其他框架沒有這項修補。
 
 從 2.x 升級請看 [docs/MIGRATION_3_0.md](docs/MIGRATION_3_0.md)。
@@ -37,7 +51,7 @@ dotnet add package TaiwanUtilities
 
 ## 郵遞區號 `ZipCode`
 
-內嵌中華郵政全台約 8 萬筆投遞規則，每季隨套件更新；資料版本可由 `ZipCode.DataVersion` 取得。
+內嵌中華郵政全台約 8 萬筆投遞規則，CI 每月檢查中華郵政的資料，有變動就隨套件更新；資料版本可由 `ZipCode.DataVersion` 取得。
 
 ```csharp
 using TaiwanUtilities;
@@ -310,7 +324,7 @@ bool pet = ChineseProfanity.Contains("我家母狗剛結紮"); // false
 只要資料來源的網址與格式不變，即使沒有人維護，資料也會持續更新：
 
 - 辦公日曆表：GitHub Actions 每天向行政院人事行政總處（data.gov.tw）同步，有變動就自動發新版。
-- 郵遞區號：每季（1、4、7、10 月 2 日）下載中華郵政最新資料，重新產生後自動發新版。
+- 郵遞區號：每月 2 日下載中華郵政最新資料，內容有變動才重新產生並自動發新版。
 - 發佈經過完整測試，並用 NuGet Trusted Publishing，不需要會過期的 API key。
 - GitHub 會停用 60 天沒有活動的公開 repo 排程；每天的同步工作會重新啟用這兩個排程。
 

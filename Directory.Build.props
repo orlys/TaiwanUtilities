@@ -11,4 +11,12 @@
     <VersionPrefix>3.0</VersionPrefix>
   </PropertyGroup>
 
+  <!-- 目標框架跟著微軟仍受支援的 .NET LTS 走，由 update-dotnet-versions.yml 每月執行 tools/dotnet-versions/DotNetVersionUpdater 改寫，不要手動編輯 -->
+  <!-- SupportedNetTargetFrameworks：每個仍受支援的 LTS，新到舊；程式庫另外加上 netstandard2.0 與 net472 -->
+  <!-- LatestNetTargetFramework：最新的 LTS，給單一目標的測試與工具專案用 -->
+  <PropertyGroup>
+    <SupportedNetTargetFrameworks>net10.0</SupportedNetTargetFrameworks>
+    <LatestNetTargetFramework>net10.0</LatestNetTargetFramework>
+  </PropertyGroup>
+
 </Project>

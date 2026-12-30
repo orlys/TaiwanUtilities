@@ -1,0 +1,121 @@
+{
+    "$schema": "https://json.schemastore.org/dotnet-releases-index.json",
+    "releases-index": [
+        {
+            "channel-version": "8.0",
+            "latest-release": "8.0.1",
+            "latest-release-date": "2027-12-14",
+            "security": true,
+            "latest-runtime": "8.0.1",
+            "latest-sdk": "8.0.428",
+            "product": ".NET",
+            "support-phase": "maintenance",
+            "release-type": "lts",
+            "releases.json": "https://builds.dotnet.microsoft.com/dotnet/release-metadata/8.0/releases.json",
+            "supported-os.json": "https://builds.dotnet.microsoft.com/dotnet/release-metadata/8.0/supported-os.json",
+            "eol-date": "2028-11-10"
+        },
+        {
+            "channel-version": "14.0",
+            "latest-release": "14.0.100-preview.1.27101.1",
+            "latest-release-date": "2027-12-14",
+            "security": true,
+            "latest-runtime": "14.0.100-preview.1.27101.1",
+            "latest-sdk": "14.0.100-preview.1.27101.1",
+            "product": ".NET",
+            "support-phase": "preview",
+            "release-type": "lts",
+            "releases.json": "https://builds.dotnet.microsoft.com/dotnet/release-metadata/14.0/releases.json",
+            "supported-os.json": "https://builds.dotnet.microsoft.com/dotnet/release-metadata/14.0/supported-os.json",
+            "eol-date": null
+        },
+        {
+            "channel-version": "12.0",
+            "latest-release": "12.0.100-rc.2.27519.1",
+            "latest-release-date": "2027-12-14",
+            "security": true,
+            "latest-runtime": "12.0.100-rc.2.27519.1",
+            "latest-sdk": "12.0.100-rc.2.27519.1",
+            "product": ".NET",
+            "support-phase": "go-live",
+            "release-type": "lts",
+            "releases.json": "https://builds.dotnet.microsoft.com/dotnet/release-metadata/12.0/releases.json",
+            "supported-os.json": "https://builds.dotnet.microsoft.com/dotnet/release-metadata/12.0/supported-os.json",
+            "eol-date": null
+        },
+        {
+            "channel-version": "11.0",
+            "latest-release": "11.0.1",
+            "latest-release-date": "2027-12-14",
+            "security": true,
+            "latest-runtime": "11.0.1",
+            "latest-sdk": "11.0.101",
+            "product": ".NET",
+            "support-phase": "active",
+            "release-type": "sts",
+            "releases.json": "https://builds.dotnet.microsoft.com/dotnet/release-metadata/11.0/releases.json",
+            "supported-os.json": "https://builds.dotnet.microsoft.com/dotnet/release-metadata/11.0/supported-os.json",
+            "eol-date": "2028-11-14"
+        },
+        {
+            "channel-version": "9.0",
+            "latest-release": "9.0.1",
+            "latest-release-date": "2027-12-14",
+            "security": true,
+            "latest-runtime": "9.0.1",
+            "latest-sdk": "9.0.321",
+            "product": ".NET",
+            "support-phase": "maintenance",
+            "release-type": "sts",
+            "releases.json": "https://builds.dotnet.microsoft.com/dotnet/release-metadata/9.0/releases.json",
+            "supported-os.json": "https://builds.dotnet.microsoft.com/dotnet/release-metadata/9.0/supported-os.json",
+            "eol-date": "2026-11-10"
+        },
+        {
+            "channel-version": "10.0",
+            "latest-release": "10.0.1",
+            "latest-release-date": "2027-12-14",
+            "security": true,
+            "latest-runtime": "10.0.1",
+            "latest-sdk": "10.0.405",
+            "product": ".NET",
+            "support-phase": "active",
+            "release-type": "lts",
+            "releases.json": "https://builds.dotnet.microsoft.com/dotnet/release-metadata/10.0/releases.json",
+            "supported-os.json": "https://builds.dotnet.microsoft.com/dotnet/release-metadata/10.0/supported-os.json",
+            "eol-date": "2028-11-14"
+        },
+        {
+            "channel-version": "6.0",
+            "latest-release": "6.0.1",
+            "latest-release-date": "2027-12-14",
+            "security": true,
+            "latest-runtime": "6.0.1",
+            "latest-sdk": "6.0.428",
+            "product": ".NET",
+            "support-phase": "eol",
+            "release-type": "lts",
+            "releases.json": "https://builds.dotnet.microsoft.com/dotnet/release-metadata/6.0/releases.json",
+            "supported-os.json": "https://builds.dotnet.microsoft.com/dotnet/release-metadata/6.0/supported-os.json",
+            "eol-date": "2024-11-12"
+        },
+        {
+            "channel-version": "3.1",
+            "latest-release": "3.1.1",
+            "latest-release-date": "2027-12-14",
+            "security": true,
+            "latest-runtime": "3.1.1",
+            "latest-sdk": "3.1.426",
+            "product": ".NET Core",
+            "support-phase": "eol",
+            "release-type": "lts",
+            "releases.json": "https://builds.dotnet.microsoft.com/dotnet/release-metadata/3.1/releases.json",
+            "supported-os.json": "https://builds.dotnet.microsoft.com/dotnet/release-metadata/3.1/supported-os.json",
+            "eol-date": "2022-12-13"
+        }
+    ],
+    "signature": {
+        "expiration": "2027-03-08T20:16:49+00:00",
+        "file": "releases-index.json"
+    }
+}

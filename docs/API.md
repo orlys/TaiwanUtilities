@@ -193,7 +193,7 @@ var addr = PostalAddress.Parse("臺北市大安區忠孝東路三段217巷3弄1�
 
 解析只看字面，不檢查地址是否存在。`火星市某區某路1號` 解析得出來，要確認存在請用 `ValidateComponents()` 或 `ZipCode.ValidateAddress`。
 
-兩個方法各有一個多帶 `IFormatProvider?` 的版本，是為了實作 `IParsable<PostalAddress>`（.NET 7 以上），傳入的值不影響結果。
+兩個方法各有一個多帶 `IFormatProvider?` 的版本，是為了實作 `IParsable<PostalAddress>`（只有 .NET 的組件才有），傳入的值不影響結果。
 
 ### 屬性
 
@@ -279,7 +279,7 @@ public record PostalAddressValidation
 PostalDatabaseVersionInfo version = ZipCode.DataVersion;
 ```
 
-套件內嵌的中華郵政資料是哪一版。資料每季由 CI 更新後隨套件發佈，執行期不會改變；要拿到新資料就升級套件。
+套件內嵌的中華郵政資料是哪一版。CI 每月檢查中華郵政的資料，有變動就更新並隨套件發佈，執行期不會改變；要拿到新資料就升級套件。
 
 | 屬性 | 型別 | 說明 |
 |------|------|------|
