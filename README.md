@@ -198,7 +198,7 @@ RocHolidayDataSet.Add(
     new RocHoliday(true, RocHolidayRole.All, "聖誕節"));
 
 // 從遠端更新：先抓本專案的 GitHub Release，今年或明年還缺資料時再向 data.gov.tw 補；
-// 連不上時丟 HttpRequestException，已有的資料維持原樣
+// 連不上時丟 HttpRequestException；失敗的來源不會動到資料，另一個來源下載到的年份仍會更新
 await RocHolidayDataSet.UpdateAsync();
 
 // 從自己的 CSV 檔或串流更新

@@ -24,7 +24,7 @@ TaiwanUtilities 支援 Microsoft 仍在支援期內的每一個 .NET LTS 版本�
 
 不會。郵遞區號、地址英譯、國定假日與髒話詞庫都編在組件裡，查詢、驗證、解析與格式化都不讀檔、不連網，也不需要初始化，離線環境裡同樣能用。唯一的例外是使用者主動呼叫 `RocHolidayDataSet` 的更新方法，自己決定要不要讀取新的假日資料。
 
-- `RocHolidayDataSet.UpdateAsync()` 會連網：先抓本專案 GitHub Release 上的假日檔，今年或明年還缺資料時，再向政府資料開放平臺補抓。連不上或回應錯誤時丟 `HttpRequestException`，已有的資料維持原樣。
+- `RocHolidayDataSet.UpdateAsync()` 會連網：先抓本專案 GitHub Release 上的假日檔，今年或明年還缺資料時，再向政府資料開放平臺補抓。連不上或回應錯誤時丟 `HttpRequestException`；失敗的來源不會動到資料，另一個來源下載到的年份仍會更新。
 - `RocHolidayDataSet.UpdateFromAsync(path)` 讀取指定的 CSV 檔，`UpdateFromStreamAsync(stream)` 讀取傳入的串流。
 
 更新後的資料只存在記憶體，整個行程共用；`RocHolidayDataSet.Reload()` 會丟掉執行期的變更，回到套件內嵌的資料。
