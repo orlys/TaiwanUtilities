@@ -129,12 +129,11 @@ public sealed class SiteSampleTests
         var messyText = "台北市，信義區，市府路１號";
         var marsText = "火星市某區某路1號";
         var roadOnlyText = "臺北市信義區市府路";
-        var built = new PostalAddress { City = "臺北市", District = "信義區", Road = "市府路", Number = 5 };
-        var edited = PostalAddress.Parse("臺北市信義區市府路1號");
 
         // Act
         var address = PostalAddress.Parse("台北市信義區市府路1號5樓之3");
         var full = PostalAddress.Parse("臺北市大安區忠孝東路三段217巷3弄1之2號地下1樓之3");
+        var fullNumber = full.GetFullNumber();
         var messy = PostalAddress.Parse(messyText);
         var section = PostalAddress.Parse("臺北市中正區忠孝東路1段1號");
         var chineseNumber = PostalAddress.Parse("臺北市信義區市府路一號");
@@ -150,6 +149,10 @@ public sealed class SiteSampleTests
         var strict = ZipCode.ValidateAddress(roadOnlyText);
         var generated = new PostalAddressGenerator(seed: 42).Generate(100);
         var again = new PostalAddressGenerator(seed: 42).Generate(100);
+        var generatedAddresses = generated.Select(a => a.FullAddress).ToList();
+        var againAddresses = again.Select(a => a.FullAddress).ToList();
+        var generatedValid = generated.Select(a => a.Validate()).ToList();
+        var firstGeneratedText = generated[0].ToString();
         var districtNotFound = ZipCode.ValidateAddress("臺北市不存在區市府路1號");
         var roadNotFound = ZipCode.ValidateAddress("臺北市信義區不存在路1號");
         var numberOutOfRange = ZipCode.ValidateAddress("臺北市信義區富陽街200號");
@@ -163,7 +166,12 @@ public sealed class SiteSampleTests
         var temporary = PostalAddress.Parse("臺北市信義區市府路臨1號");
         var room = PostalAddress.Parse("臺北市信義區市府路1號5樓502室");
         var locality = PostalAddress.Parse("高雄市阿蓮區再興23號");
+        var messyAddressString = messy.ToAddressString();
+        var messyToString = messy.ToString();
+        var built = new PostalAddress { City = "臺北市", District = "信義區", Road = "市府路", Number = 5 };
+        var builtText = built.ToAddressString();
         var json = JsonSerializer.Serialize(messy);
+        var jsonText = JsonSerializer.Deserialize<string>(json);
         var fromJson = JsonSerializer.Deserialize<PostalAddress>("\"臺北市信義區市府路1號\"");
         var toufen = PostalAddress.Parse("苗栗縣頭份鎮中央路1號");
         var taoyuan = PostalAddress.Parse("桃園縣中壢市中正路1號");
@@ -174,7 +182,10 @@ public sealed class SiteSampleTests
         var typoZip = ZipCode.Find("臺中市霧峰區復與二段1號");
         var qianzhen = PostalAddress.Parse("高雄市前鎮區中山二路1號");
         var xinshi = PostalAddress.Parse("臺南市新市區中興街1號");
+        var edited = PostalAddress.Parse("臺北市信義區市府路1號");
         edited.Number = 5;
+        var editedText = edited.ToString();
+        var editedEnglish = edited.ToEnglish();
 
         // Assert
         Assert.Equal("臺北市", address.City);
@@ -192,7 +203,7 @@ public sealed class SiteSampleTests
         Assert.Equal(3, full.AlleyNumber);
         Assert.Equal(1, full.Number);
         Assert.Equal([2], full.SubNumbers!);
-        Assert.Equal("1之2號", full.GetFullNumber());
+        Assert.Equal("1之2號", fullNumber);
         Assert.True(full.IsBasement);
         Assert.Equal("地下1樓", full.Floor);
         Assert.Equal(3, full.SubFloor);
@@ -219,9 +230,9 @@ public sealed class SiteSampleTests
         Assert.Equal(PostalValidationFailureReason.NumberRuleMismatch, strict.FailureReason);
 
         Assert.Equal(100, generated.Count);
-        Assert.Equal(generated.Select(a => a.FullAddress), again.Select(a => a.FullAddress));
-        Assert.All(generated, a => Assert.True(a.Validate()));
-        Assert.Equal($"{generated[0].FullAddress} ({generated[0].ZipCode})", generated[0].ToString());
+        Assert.Equal(generatedAddresses, againAddresses);
+        Assert.All(generatedValid, Assert.True);
+        Assert.Equal($"{generated[0].FullAddress} ({generated[0].ZipCode})", firstGeneratedText);
 
         // 失敗原因對照表的例子
         Assert.Equal(PostalValidationFailureReason.DistrictNotFound, districtNotFound.FailureReason);
@@ -241,15 +252,15 @@ public sealed class SiteSampleTests
         Assert.True(temporary.IsTemporary);
         Assert.Equal("502室", room.Room);
         Assert.Equal("再興", locality.Locality);
-        Assert.Equal(messy.NormalizedAddress, messy.ToAddressString());
-        Assert.Equal(messy.ToAddressString(), messy.ToString());
-        Assert.Equal("臺北市信義區市府路5號", built.ToAddressString());
-        Assert.Equal(messy.NormalizedAddress, JsonSerializer.Deserialize<string>(json));
+        Assert.Equal(messy.NormalizedAddress, messyAddressString);
+        Assert.Equal(messyAddressString, messyToString);
+        Assert.Equal("臺北市信義區市府路5號", builtText);
+        Assert.Equal(messy.NormalizedAddress, jsonText);
         Assert.Equal("市府路", fromJson!.Road);
 
         // 「要注意」：改了欄位，ToString() 仍是解析時的地址，ToEnglish() 讀目前的欄位
-        Assert.Equal("臺北市信義區市府路1號", edited.ToString());
-        Assert.Equal("No. 5, Shifu Rd., Xinyi Dist., Taipei City", edited.ToEnglish());
+        Assert.Equal("臺北市信義區市府路1號", editedText);
+        Assert.Equal("No. 5, Shifu Rd., Xinyi Dist., Taipei City", editedEnglish);
 
         // 正規化段落的清單
         Assert.Equal("頭份市", toufen.District);
