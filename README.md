@@ -110,7 +110,7 @@ bool parsed = PostalAddress.TryParse("Hello World", out PostalAddress? none); //
 
 ## 中文數字 `ChineseNumeric` / `ChineseCurrency`
 
-中文數字與 `decimal` 互轉，繁體、簡體的大小寫和全形、半形數字都認得。金額另外用 `ChineseCurrency`，支票寫法照中央銀行的規範。
+中文數字與 `decimal` 互轉，繁體、簡體的大小寫和全形、半形數字都認得。金額另外用 `ChineseCurrency`，支票格式角、分不計，金額寫到元整。
 
 ```csharp
 using TaiwanUtilities;
@@ -323,7 +323,7 @@ bool pet = ChineseProfanity.Contains("我家母狗剛結紮"); // false
 
 只要資料來源的網址與格式不變，即使沒有人維護，資料也會持續更新：
 
-- 辦公日曆表：GitHub Actions 每天向行政院人事行政總處（data.gov.tw）同步，有變動就自動發新版。
+- 辦公日曆表：GitHub Actions 每天向行政院人事行政總處（data.gov.tw，民國 106 年起）同步，有變動就自動發新版。
 - 郵遞區號：每月 2 日下載中華郵政最新資料，內容有變動才重新產生並自動發新版。
 - 發佈經過完整測試，並用 NuGet Trusted Publishing，不需要會過期的 API key。
 - GitHub 會停用 60 天沒有活動的公開 repo 排程；每天的同步工作會重新啟用這兩個排程。
@@ -340,12 +340,12 @@ bool pet = ChineseProfanity.Contains("我家母狗剛結紮"); // false
 
 ## 授權
 
-程式碼採 [MIT License](LICENSE)。內嵌資料依資料種類各有授權：郵遞區號資料依中華郵政股份有限公司「3+3 郵遞區號」公開授權聲明；辦公日曆表（國定假日）資料採[政府資料開放授權條款第 1 版](https://data.gov.tw/license)（OGDL-Taiwan-1.0）。細節見 [docs/LICENSING.md](docs/LICENSING.md)。
+程式碼採 [MIT License](LICENSE)。內嵌資料依資料種類各有授權：郵遞區號資料依中華郵政股份有限公司「3+3 郵遞區號」公開授權聲明；辦公日曆表（國定假日）資料中，民國 106 年（2017）起的部分取自 data.gov.tw，採[政府資料開放授權條款第 1 版](https://data.gov.tw/license)（OGDL-Taiwan-1.0）；民國 87–105 年是本專案整理的歷史資料，不主張授權或來源。細節見 [docs/LICENSING.md](docs/LICENSING.md)。
 
 ## 感謝
 
 - 郵遞區號資料：[中華郵政](https://www.post.gov.tw/)
-- 國定假日資料：[行政院人事行政總處](https://data.gov.tw/dataset/14718)
+- 國定假日資料（民國 106 年起）：[行政院人事行政總處](https://data.gov.tw/dataset/14718)
 - 身分證驗證的原始版本：[enylin/taiwan-id-validator](https://github.com/enylin/taiwan-id-validator)（MIT 授權）
 
 此儲存庫基於「取之於社群，回饋於社群」的愛與信念而存在 ❤️
