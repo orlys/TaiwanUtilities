@@ -170,7 +170,7 @@ public sealed class PostalOfficialAnswerTests
     [InlineData("高雄市楠梓區加昌路633巷1號", null)]
     [InlineData("南投縣鹿谷鄉羊灣巷800巷1號", null)]
     [InlineData("高雄市大寮區光明路三段311巷1號", null)]
-    public void Find_ContestedAddress_MatchesTheOfficialAnswer(string address, string? expected)
+    public void Find_ContestedAddress_MatchesTheOfficialAnswer(string address, string expected)
     {
         // Act
         var result = ZipCode.Find(address);

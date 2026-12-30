@@ -229,7 +229,7 @@ public sealed class PostalInputFormsTests
     [InlineData("臺北市大同區承德路三段83號1FL", null, false, null)]
     [InlineData("臺北市大同區承德路三段83號B1", "地下1樓", true, null)]
     [InlineData("臺北市大同區承德路三段83號AB5F", null, false, null)]
-    public void Parse_FloorWrittenAsF_IsTheFloor(string address, string? floor, bool isBasement, int? subFloor, string? subNumber = null)
+    public void Parse_FloorWrittenAsF_IsTheFloor(string address, string floor, bool isBasement, int? subFloor, string subNumber = null)
     {
         // Act
         var parsed = PostalAddress.Parse(address);
