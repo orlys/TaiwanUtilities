@@ -369,8 +369,9 @@ pre code {
   font-size: inherit;
 }
 
-/* 提示詞是一整段文字，手機上要折行，不要橫向捲動 */
+/* 提示詞是一整段文字：用內文字體，手機上要折行，不要橫向捲動 */
 pre code.language-prompt {
+  font-family: var(--sans);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
