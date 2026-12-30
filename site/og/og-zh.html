@@ -3,8 +3,21 @@
 <head>
 <meta charset="utf-8">
 <title>社群預覽圖（中文）</title>
-<!-- 1200×630 的社群預覽圖。改完在 repo 根目錄重新截圖：chrome --headless --hide-scrollbars --window-size=1200,630 --screenshot=site/static/og-zh.png "file://$PWD/site/og/og-zh.html" -->
+<!-- 1200×630 的社群預覽圖。改完在 repo 根目錄重新截圖（這台機器的 Chrome 要加 --no-sandbox）：chrome --no-sandbox --headless --hide-scrollbars --window-size=1200,630 --screenshot=site/static/og-zh.png "file://$PWD/site/og/og-zh.html" -->
 <style>
+/* 跟網站同一份 IBM Plex Mono（只有拉丁字母子集，中文不受影響） */
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-weight: 400;
+  src: url("../assets/fonts/ibm-plex-mono-regular-latin1.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-weight: 700;
+  src: url("../assets/fonts/ibm-plex-mono-bold-latin1.woff2") format("woff2");
+}
+
 body {
   display: flex;
   flex-direction: column;
@@ -21,7 +34,7 @@ body {
 .brand {
   align-self: flex-end;
   margin: 0;
-  font-family: "IBM Plex Mono", Consolas, monospace;
+  font-family: "IBM Plex Mono", monospace;
   line-height: 1.35;
   text-align: right;
 }
@@ -61,7 +74,7 @@ h1 {
 .url {
   margin: 20px 0 0;
   color: #6e6e6e;
-  font-family: "IBM Plex Mono", Consolas, monospace;
+  font-family: "IBM Plex Mono", monospace;
   font-size: 24px;
 }
 </style>

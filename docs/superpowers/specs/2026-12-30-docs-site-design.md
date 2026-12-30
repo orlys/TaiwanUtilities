@@ -252,7 +252,7 @@ TaiwanUtilities 目前只有 GitHub README 和 NuGet 頁面，Google 搜「C# 3+
 沿用 homelab 圖表（`~/source/claude-project/homelab/docs/diagrams/index.html`）的風格，改成手機優先：
 
 - **色彩**：`--paper:#fff; --ink:#111; --ink-2:#4a4a4a; --ink-3:#6e6e6e; --hair:#d9d9d9; --panel:#f6f6f6`。homelab 的灰 `#8a8a8a` 在白底對比不足 4.5:1，網站改用 `#6e6e6e`。深色配色見「深色模式」。
-- **字型**：內文用 `"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif`，等寬字用 `"IBM Plex Mono",Consolas,monospace`。不載入網路字型，因為中文網路字型檔案太大。
+- **字型**：內文用 `"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif`，等寬字用 `"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,Consolas,"Roboto Mono",monospace`。中文不載入網路字型，因為中文字型檔有好幾 MB。例外是網站自帶 IBM Plex Mono（只含拉丁字母的 woff2 子集，400 與 700 兩種粗細，SIL OFL 1.1），因為大部分手機沒有這個字型，自帶之後品牌標籤與程式碼在各種裝置上看起來都一樣。
 - **版頭**：
   - `<h1>` 粗體、字距加寬（homelab 用 `letter-spacing:.24em`）。
   - 右上角是等寬字的品牌標籤：大字 `TAIWANUTILITIES`，下面一行小灰字 `.NET · NUGET`。
