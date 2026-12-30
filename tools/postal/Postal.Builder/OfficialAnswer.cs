@@ -23,4 +23,7 @@ internal sealed record OfficialAnswer
 
     /// <summary>向官方查過、答案就是 <see cref="ZipCode"/> 的門牌。</summary>
     public required IReadOnlyList<RuleSelfCheck.Probe> Doors { get; set; }
+
+    /// <summary>查詢當時 rall1 在 <see cref="Doors"/> 上的候選郵遞區號（查到的列與同一個 SCOOP 的列），依序排好；rall1 都查不到時是空的。</summary>
+    public required IReadOnlyList<string> Rall1ZipCodes { get; set; }
 }

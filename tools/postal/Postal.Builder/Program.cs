@@ -561,6 +561,8 @@ class Program
         PrintSelfCheck(RuleSelfCheck.Run(groups.Values, encodedRules));
 
         // 4b. 官方答案表：rall1 推不出官方答案的門牌，查詢時先比；表和 rall1 對不上就不更新
+        var githubActions = Environment.GetEnvironmentVariable("GITHUB_ACTIONS");
+        var stepSummaryPath = Environment.GetEnvironmentVariable("GITHUB_STEP_SUMMARY");
         var officialIssues = new List<string>();
         var officialAnswers = OfficialAnswers.Parse(OfficialAnswers.ReadEmbedded(), officialIssues);
         officialIssues.AddRange(OfficialAnswers.Validate(officialAnswers, groups, encodedRules));
@@ -569,7 +571,7 @@ class Program
             Console.WriteLine($"\n❌ 錯誤: 官方答案表（OfficialAnswers.tsv）有 {officialIssues.Count:N0} 個問題，不寫入 {outputPath}");
             foreach (var issue in officialIssues)
             {
-                Console.WriteLine($"  {issue}");
+                Report("error", $"官方答案表：{issue}", Console.Out, githubActions, stepSummaryPath);
             }
 
             return 1;
@@ -578,7 +580,12 @@ class Program
         // 只是提醒，不擋產生：rall1 改版後已經查得到官方答案，這一列可以刪掉
         foreach (var redundant in OfficialAnswers.FindRedundant(officialAnswers, groups, encodedRules))
         {
-            Console.WriteLine($"⚠ 官方答案表第 {redundant.Line} 行 {redundant.City}{redundant.District}{redundant.Road}「{redundant.Scope}」只靠 rall1 就查得到官方答案，可以刪掉");
+            Report(
+                "warning",
+                $"官方答案表第 {redundant.Line} 行 {redundant.City}{redundant.District}{redundant.Road}「{redundant.Scope}」只靠 rall1 就查得到官方答案，可以刪掉",
+                Console.Out,
+                githubActions,
+                stepSummaryPath);
         }
 
         var officialRules = OfficialAnswers.ToRules(officialAnswers, groups);
@@ -809,6 +816,26 @@ class Program
         Console.WriteLine($"官方答案: {officialAnswers.Count:N0} 列");
 
         return 0;
+    }
+
+    /// <summary>印出產生器的錯誤或警告；在 GitHub Actions 下另外印成 workflow 註記，並寫進該步驟的摘要，無人值守時也看得到。</summary>
+    /// <param name="level">workflow 註記的層級：error 或 warning。</param>
+    /// <param name="githubActions">環境變數 GITHUB_ACTIONS 的值；不是 true 時只印到 <paramref name="output"/>。</param>
+    /// <param name="stepSummaryPath">環境變數 GITHUB_STEP_SUMMARY 的值，該步驟摘要檔的路徑。</param>
+    internal static void Report(string level, string message, TextWriter output, string? githubActions, string? stepSummaryPath)
+    {
+        output.WriteLine((level == "error") ? $"  {message}" : $"⚠ {message}");
+        if (githubActions != "true")
+        {
+            return;
+        }
+
+        // workflow 註記用 % 跳脫
+        output.WriteLine($"::{level}::{message.Replace("%", "%25")}");
+        if (!string.IsNullOrEmpty(stepSummaryPath))
+        {
+            File.AppendAllText(stepSummaryPath, $"- {level}：{message}\n", Encoding.UTF8);
+        }
     }
 
     // 只是摘要，不擋產生：可疑的端點多半是郵局資料本身重複或互相重疊

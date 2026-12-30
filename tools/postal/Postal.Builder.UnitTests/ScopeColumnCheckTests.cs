@@ -8,6 +8,8 @@ using TaiwanUtilities;
 
 using Xunit;
 
+// Codegen 會寫 Console，和擷取 Console 的測試排在同一組依序跑
+[Collection(nameof(Console))]
 public sealed class ScopeColumnCheckTests
 {
     private static PostalRuleData Row(string scope)
