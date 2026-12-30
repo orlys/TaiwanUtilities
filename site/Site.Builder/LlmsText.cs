@@ -118,7 +118,8 @@ internal static class LlmsText
     /// <param name="appliesLine">「適用 TaiwanUtilities 3.x · 最後更新 …」這一行。</param>
     /// <param name="migrationTable">改名對照表的行。</param>
     /// <param name="guidePages">所有頁面；只列中文指南頁，依 <see cref="ContentPage.Order"/>。</param>
-    public static string CreateIndex(string intro, string appliesLine, string migrationTable, IReadOnlyList<ContentPage> guidePages)
+    /// <param name="apiPages">API 頁；每個型別頁列一行，總覽頁不列。</param>
+    public static string CreateIndex(string intro, string appliesLine, string migrationTable, IReadOnlyList<ContentPage> guidePages, IReadOnlyList<ContentPage> apiPages)
     {
         var builder = new StringBuilder();
 
@@ -136,6 +137,20 @@ internal static class LlmsText
         foreach (var page in pages)
         {
             builder.Append($"- [{page.Title}]({SiteUrls.ToTwinUrl(page.SitePath)}): {page.Description}\n");
+        }
+
+        // 型別頁的 Types 只有該型別；總覽頁沒有型別
+        var typePages = apiPages.Where(page => page.Kind is PageKind.Api && page.Types.Count > 0).ToList();
+
+        if (typePages.Count > 0)
+        {
+            builder.Append("\n## API\n\n");
+            builder.Append("每個公開型別一頁，內容是公開成員的 C# 簽章與 XML 文件註解。\n\n");
+
+            foreach (var page in typePages)
+            {
+                builder.Append($"- [{page.Types[0]}]({SiteUrls.ToTwinUrl(page.SitePath)}): {page.Description}\n");
+            }
         }
 
         return builder.ToString();

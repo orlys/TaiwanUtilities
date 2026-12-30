@@ -35,12 +35,12 @@ bool field = ChineseProfanity.Contains("今天在操場跑步三圈");    // fal
 
 | 需求 | 呼叫 | 回傳 |
 |---|---|---|
-| 判斷有沒有髒話 | `ChineseProfanity.Contains(string?)` | `bool` |
-| 指定模式判斷 | `ChineseProfanity.Contains(string?, ChineseProfanityMode)` | `bool` |
-| 用「○」遮蔽 | `ChineseProfanity.Replace(string?)` | `string?` |
-| 用指定字元遮蔽 | `ChineseProfanity.Replace(string?, char)` | `string?` |
-| 指定模式遮蔽 | `ChineseProfanity.Replace(string?, ChineseProfanityMode)`、`ChineseProfanity.Replace(string?, char, ChineseProfanityMode)` | `string?` |
-| 現成的遮蔽字元 | `ProfanityReplacementCharacters.WhiteCircle`（○）、`ProfanityReplacementCharacters.HalfWidthAsterisk`（*）、`ProfanityReplacementCharacters.FullWidthAsterisk`（＊） | `char` |
+| 判斷有沒有髒話 | [`ChineseProfanity.Contains(string?)`](/api/chinese-profanity#contains-string) | `bool` |
+| 指定模式判斷 | [`ChineseProfanity.Contains(string?, ChineseProfanityMode)`](/api/chinese-profanity#contains-string-chinese-profanity-mode) | `bool` |
+| 用「○」遮蔽 | [`ChineseProfanity.Replace(string?)`](/api/chinese-profanity#replace-string) | `string?` |
+| 用指定字元遮蔽 | [`ChineseProfanity.Replace(string?, char)`](/api/chinese-profanity#replace-string-char) | `string?` |
+| 指定模式遮蔽 | [`ChineseProfanity.Replace(string?, ChineseProfanityMode)`](/api/chinese-profanity#replace-string-chinese-profanity-mode)、[`ChineseProfanity.Replace(string?, char, ChineseProfanityMode)`](/api/chinese-profanity#replace-string-char-chinese-profanity-mode) | `string?` |
+| 現成的遮蔽字元 | [`ProfanityReplacementCharacters.WhiteCircle`](/api/profanity-replacement-characters#white-circle)（○）、[`ProfanityReplacementCharacters.HalfWidthAsterisk`](/api/profanity-replacement-characters#half-width-asterisk)（*）、[`ProfanityReplacementCharacters.FullWidthAsterisk`](/api/profanity-replacement-characters#full-width-asterisk)（＊） | `char` |
 
 `Replace` 收到 `null` 回傳 `null`，沒有髒話時回傳原字串。傳入未定義的 `ChineseProfanityMode` 值會丟 `ArgumentOutOfRangeException`。
 

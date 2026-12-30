@@ -90,7 +90,7 @@ internal static class JsonLd
         {
             var url = SiteUrls.ToAbsoluteUrl(page.SitePath);
             var text = UiText.For(page.Language);
-            graph.Add(new JsonObject
+            graph.Add(page.Kind is PageKind.Api ? ApiReference(page, url, websiteId) : new JsonObject
             {
                 ["@type"] = "TechArticle",
                 ["@id"] = $"{url}#article",
@@ -103,16 +103,36 @@ internal static class JsonLd
                 ["about"] = Ref($"{SiteUrls.BaseUrl}/#software"),
                 ["image"] = new JsonArray($"{SiteUrls.BaseUrl}/{text.OgSquareImage}", $"{SiteUrls.BaseUrl}/{text.OgImage}"),
             });
+            var crumbs = PageLayout.BreadcrumbTrail(page)
+                .Select((crumb, index) => (JsonNode)Crumb(index + 1, crumb.Name, SiteUrls.ToAbsoluteUrl(crumb.SitePath)))
+                .ToArray();
             graph.Add(new JsonObject
             {
                 ["@type"] = "BreadcrumbList",
-                ["itemListElement"] = new JsonArray(
-                    Crumb(1, text.Home, SiteUrls.ToAbsoluteUrl(homePath)),
-                    Crumb(2, page.Title, url)),
+                ["itemListElement"] = new JsonArray(crumbs),
             });
         }
 
         return Serialize(graph);
+    }
+
+    // schema.org 已用 executableLibraryName 取代 assembly
+    private static JsonObject ApiReference(ContentPage page, string url, string websiteId)
+    {
+        return new JsonObject
+        {
+            ["@type"] = "APIReference",
+            ["@id"] = $"{url}#api",
+            ["name"] = page.Title,
+            ["description"] = page.Description,
+            ["inLanguage"] = page.Language,
+            ["dateModified"] = page.LastModified.ToString("yyyy-MM-dd"),
+            ["executableLibraryName"] = "TaiwanUtilities",
+            ["programmingModel"] = "Managed",
+            ["targetPlatform"] = ".NET",
+            ["isPartOf"] = Ref(websiteId),
+            ["about"] = Ref($"{SiteUrls.BaseUrl}/#software"),
+        };
     }
 
     private static string Serialize(JsonArray graph)

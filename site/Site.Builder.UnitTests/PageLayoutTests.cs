@@ -98,6 +98,36 @@ public sealed class PageLayoutTests
     }
 
     [Fact]
+    public void BuildBreadcrumb_ForApiTypePage_LinksApiReference()
+    {
+        // Arrange
+        var page = Page("ZipCode（C#）｜TaiwanUtilities API", sitePath: "/api/zip-code", kind: PageKind.Api) with { Types = ["ZipCode"] };
+
+        // Act
+        var actual = PageLayout.BuildBreadcrumb(page);
+
+        // Assert
+        Assert.Contains("<a href=\"/TaiwanUtilities/\">首頁</a>", actual);
+        Assert.Contains("<a href=\"/TaiwanUtilities/api/\">API 參考</a>", actual);
+        Assert.Contains("<span aria-current=\"page\">ZipCode</span>", actual);
+    }
+
+    [Fact]
+    public void BuildBreadcrumb_ForApiOverview_MarksApiReference()
+    {
+        // Arrange
+        var page = Page("TaiwanUtilities API 參考", sitePath: "/api/", kind: PageKind.Api);
+
+        // Act
+        var actual = PageLayout.BuildBreadcrumb(page);
+
+        // Assert
+        Assert.Contains("<a href=\"/TaiwanUtilities/\">首頁</a>", actual);
+        Assert.Contains("<span aria-current=\"page\">API 參考</span>", actual);
+        Assert.DoesNotContain("/api/\">", actual);
+    }
+
+    [Fact]
     public void BuildBreadcrumb_ForHomePage_ReturnsEmpty()
     {
         // Act

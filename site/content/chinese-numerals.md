@@ -36,12 +36,12 @@ string check = price.ToString("TWD");  // "壹佰貳拾參元整"（支票寫法
 
 | 需求 | 呼叫 | 回傳 |
 |---|---|---|
-| 中文數字轉成數值 | `ChineseNumeric.Parse(string)` | `ChineseNumeric` |
-| 解析失敗時不丟例外 | `ChineseNumeric.TryParse(string?, out ChineseNumeric)` | `bool` |
-| 數值寫成中文數字 | `ChineseNumeric.ToString(string?)` 或 `ChineseNumeric.ToString(decimal, string)` | `string` |
-| 大寫金額轉成數值 | `ChineseCurrency.Parse(string)` | `ChineseCurrency` |
-| 解析金額失敗時不丟例外 | `ChineseCurrency.TryParse(string?, out ChineseCurrency)` | `bool` |
-| 金額寫成國字大寫 | `ChineseCurrency.ToString(string?)` | `string` |
+| 中文數字轉成數值 | [`ChineseNumeric.Parse(string)`](/api/chinese-numeric#parse-string) | `ChineseNumeric` |
+| 解析失敗時不丟例外 | [`ChineseNumeric.TryParse(string?, out ChineseNumeric)`](/api/chinese-numeric#try-parse-string-chinese-numeric) | `bool` |
+| 數值寫成中文數字 | [`ChineseNumeric.ToString(string?)`](/api/chinese-numeric#to-string-string) 或 [`ChineseNumeric.ToString(decimal, string)`](/api/chinese-numeric#to-string-decimal-string) | `string` |
+| 大寫金額轉成數值 | [`ChineseCurrency.Parse(string)`](/api/chinese-currency#parse-string) | `ChineseCurrency` |
+| 解析金額失敗時不丟例外 | [`ChineseCurrency.TryParse(string?, out ChineseCurrency)`](/api/chinese-currency#try-parse-string-chinese-currency) | `bool` |
+| 金額寫成國字大寫 | [`ChineseCurrency.ToString(string?)`](/api/chinese-currency#to-string-string) | `string` |
 | 取出數值 | `decimal d = value;`（隱含轉換） | `decimal` |
 
 ## 認得哪些中文數字的寫法？ {#parse}

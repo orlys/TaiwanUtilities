@@ -1,6 +1,8 @@
 using System.Net;
+using System.Reflection;
 using System.Text;
 using System.Text.RegularExpressions;
+using Site.Builder.Api;
 
 namespace Site.Builder;
 
@@ -55,6 +57,40 @@ internal static partial class SiteChecks
         foreach (var group in pages.GroupBy(p => (p.Language, p.Description)).Where(g => g.Count() > 1))
         {
             errors.Add($"同一語言內說明重複：{group.Key.Description}（{string.Join("、", group.Select(p => p.SourceFile))}）");
+        }
+
+        return errors;
+    }
+
+    /// <summary>
+    /// 檢查型別對照：每個公開的非巢狀型別剛好出現在一個中文指南頁的 <c>types</c>，<c>types</c> 裡的每個名稱都是公開型別。
+    /// </summary>
+    public static IReadOnlyList<string> CheckTypeMapping(Assembly assembly, IReadOnlyList<ContentPage> guidePages)
+    {
+        var errors = new List<string>();
+        var typeNames = ApiPages.PublicTypes(assembly).Select(type => type.Name).ToList();
+        var guides = guidePages.Where(p => p.Kind is PageKind.Guide && p.Language is "zh-Hant-TW").ToList();
+
+        foreach (var page in guides)
+        {
+            foreach (var name in page.Types.Where(name => typeNames.Contains(name) is false))
+            {
+                errors.Add($"{page.SourceFile}：types 裡的 {name} 不是 TaiwanUtilities 的公開型別");
+            }
+        }
+
+        foreach (var name in typeNames)
+        {
+            var mapped = guides.Where(p => p.Types.Contains(name)).ToList();
+
+            if (mapped.Count is 0)
+            {
+                errors.Add($"型別 {name} 沒有出現在任何中文指南頁的 types，API 頁連不回介紹頁");
+            }
+            else if (mapped.Count > 1)
+            {
+                errors.Add($"型別 {name} 出現在多個中文指南頁的 types：{string.Join("、", mapped.Select(p => p.SourceFile))}");
+            }
         }
 
         return errors;

@@ -81,6 +81,86 @@ public sealed class SiteChecksTests
         Assert.Contains(errors, e => e.Contains("x.md") && e.Contains("缺少"));
     }
 
+    private static readonly System.Reflection.Assembly s_assembly = typeof(TaiwanUtilities.ZipCode).Assembly;
+
+    private static List<string> PublicTypeNames()
+    {
+        return [.. s_assembly.GetExportedTypes().Where(type => type.IsNested is false).Select(type => type.Name)];
+    }
+
+    private static ContentPage Guide(string path, IEnumerable<string> types)
+    {
+        return Page(path) with { Types = [.. types], SourceFile = $"{path[1..]}.md" };
+    }
+
+    [Fact]
+    public void CheckTypeMapping_WithEveryTypeOnOnePage_ReportsNothing()
+    {
+        // Act
+        var errors = SiteChecks.CheckTypeMapping(s_assembly, [Guide("/a", PublicTypeNames())]);
+
+        // Assert
+        Assert.Empty(errors);
+    }
+
+    [Fact]
+    public void CheckTypeMapping_WithUnmappedType_ReportsType()
+    {
+        // Arrange
+        var pages = new[] { Guide("/a", PublicTypeNames().Where(name => name is not "ZipCode")) };
+
+        // Act
+        var errors = SiteChecks.CheckTypeMapping(s_assembly, pages);
+
+        // Assert
+        var error = Assert.Single(errors);
+        Assert.Contains("ZipCode", error);
+    }
+
+    [Fact]
+    public void CheckTypeMapping_WithUnknownTypeName_ReportsName()
+    {
+        // Arrange
+        var pages = new[] { Guide("/a", [.. PublicTypeNames(), "NoSuchType"]) };
+
+        // Act
+        var errors = SiteChecks.CheckTypeMapping(s_assembly, pages);
+
+        // Assert
+        var error = Assert.Single(errors);
+        Assert.Contains("NoSuchType", error);
+        Assert.Contains("a.md", error);
+    }
+
+    [Fact]
+    public void CheckTypeMapping_WithTypeOnTwoPages_ReportsType()
+    {
+        // Arrange
+        var pages = new[] { Guide("/a", PublicTypeNames()), Guide("/b", ["ZipCode"]) };
+
+        // Act
+        var errors = SiteChecks.CheckTypeMapping(s_assembly, pages);
+
+        // Assert
+        var error = Assert.Single(errors);
+        Assert.Contains("ZipCode", error);
+        Assert.Contains("a.md", error);
+        Assert.Contains("b.md", error);
+    }
+
+    [Fact]
+    public void CheckTypeMapping_WithEnglishPage_IgnoresIt()
+    {
+        // Arrange
+        var pages = new[] { Guide("/a", PublicTypeNames()), Guide("/en/a", ["ZipCode"]) with { Language = "en" } };
+
+        // Act
+        var errors = SiteChecks.CheckTypeMapping(s_assembly, pages);
+
+        // Assert
+        Assert.Empty(errors);
+    }
+
     private static IReadOnlyList<string> CheckOutput(IReadOnlyDictionary<string, string> files, params string[] extraFiles)
     {
         var all = new HashSet<string>(files.Keys);

@@ -19,6 +19,20 @@ public sealed class ApiSlugTests
         Assert.Equal(expected, actual);
     }
 
+    [Theory]
+    [InlineData("Find", "find")]
+    [InlineData("IReadOnlyList<int>", "i-read-only-list-int")]
+    [InlineData("DateTime?", "date-time")]
+    [InlineData("op_Implicit", "op-implicit")]
+    public void Kebab_WithMemberOrTypeName_ReturnsKebab(string name, string expected)
+    {
+        // Act
+        var actual = ApiSlug.Kebab(name);
+
+        // Assert
+        Assert.Equal(expected, actual);
+    }
+
     [Fact]
     public void For_WithGenericType_AppendsArity()
     {

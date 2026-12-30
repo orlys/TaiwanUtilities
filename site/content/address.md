@@ -46,13 +46,13 @@ PostalAddress failed = PostalAddress.Parse(input);                  // 丟出 Fo
 
 | 需求 | 呼叫 | 回傳 |
 |---|---|---|
-| 解析地址，不是地址就丟例外 | `PostalAddress.Parse(string)` | `PostalAddress` |
-| 解析使用者輸入，失敗回傳 false | `PostalAddress.TryParse(string?, out PostalAddress?)` | `bool` |
-| 逐層檢查縣市、行政區、路名與門牌 | `PostalAddress.ValidateComponents()` | `PostalAddressValidation` |
-| 驗證地址，取得失敗原因與郵遞區號 | `ZipCode.ValidateAddress(string)` | `PostalValidationResult` |
-| 替打到一半的地址列出候選路段 | `ZipCode.GetSuggestions(string, int)` | `IReadOnlyList<PostalAddressSuggestion>` |
-| 轉成中華郵政格式的英文地址 | `PostalAddress.ToEnglish()` | `string?` |
-| 產生測試用的地址 | `PostalAddressGenerator.Generate(int)` | `IReadOnlyList<GeneratedPostalAddress>` |
+| 解析地址，不是地址就丟例外 | [`PostalAddress.Parse(string)`](/api/postal-address#parse-string) | `PostalAddress` |
+| 解析使用者輸入，失敗回傳 false | [`PostalAddress.TryParse(string?, out PostalAddress?)`](/api/postal-address#try-parse-string-postal-address) | `bool` |
+| 逐層檢查縣市、行政區、路名與門牌 | [`PostalAddress.ValidateComponents()`](/api/postal-address#validate-components) | `PostalAddressValidation` |
+| 驗證地址，取得失敗原因與郵遞區號 | [`ZipCode.ValidateAddress(string)`](/api/zip-code#validate-address-string) | `PostalValidationResult` |
+| 替打到一半的地址列出候選路段 | [`ZipCode.GetSuggestions(string, int)`](/api/zip-code#get-suggestions-string-int) | `IReadOnlyList<PostalAddressSuggestion>` |
+| 轉成中華郵政格式的英文地址 | [`PostalAddress.ToEnglish()`](/api/postal-address#to-english) | `string?` |
+| 產生測試用的地址 | [`PostalAddressGenerator.Generate(int)`](/api/postal-address-generator#generate-int-action-int-int) | `IReadOnlyList<GeneratedPostalAddress>` |
 
 自動完成的用法見[郵遞區號頁的自動完成](/zipcode#suggestions)，英文地址見[地址中翻英](/address-english)。
 

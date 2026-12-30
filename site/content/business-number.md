@@ -33,10 +33,10 @@ bool tooShort = businessNumber.Validate("1234567"); // false（只有 7 碼）
 
 | 需求 | 呼叫 | 回傳 |
 |---|---|---|
-| 用新規則驗證（可被 5 整除） | `UnifiedBusinessNumber.Validate(string?)` | `bool` |
-| 用舊規則驗證（可被 10 整除） | `UnifiedBusinessNumber.Validate(string?, bool)` | `bool` |
-| 產生測試用的統一編號 | `UnifiedBusinessNumber.Generate()` | `string` |
-| 用固定種子的亂數產生 | `UnifiedBusinessNumber.Generate(Random)` | `string` |
+| 用新規則驗證（可被 5 整除） | [`UnifiedBusinessNumber.Validate(string?)`](/api/taiwan-identifier#validate-string) | `bool` |
+| 用舊規則驗證（可被 10 整除） | [`UnifiedBusinessNumber.Validate(string?, bool)`](/api/unified-business-number#validate-string-bool) | `bool` |
+| 產生測試用的統一編號 | [`UnifiedBusinessNumber.Generate()`](/api/taiwan-identifier#generate) | `string` |
+| 用固定種子的亂數產生 | [`UnifiedBusinessNumber.Generate(Random)`](/api/taiwan-identifier#generate-random) | `string` |
 
 五種證號共用的方法，以及產生測試號碼的使用原則，見[證號總覽](/identifiers#api-overview)。
 

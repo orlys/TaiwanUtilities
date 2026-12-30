@@ -55,11 +55,11 @@ bool donateCode = TaiwanIdentifiers.ElectronicInvoiceDonateCode.Validate("213456
 
 | 需求 | 呼叫 | 回傳 |
 |---|---|---|
-| 驗證號碼 | `TaiwanIdentifier.Validate(string?)` | `bool` |
-| 驗證身分證，也接受舊式統一證號 | `NationalIdentificationCardNumber.Validate(string?, bool)` | `bool` |
-| 用舊規則（可被 10 整除）驗證統一編號 | `UnifiedBusinessNumber.Validate(string?, bool)` | `bool` |
-| 產生測試用的號碼 | `TaiwanIdentifier.Generate()` | `string` |
-| 用固定種子的亂數產生，可以重現 | `TaiwanIdentifier.Generate(Random)` | `string` |
+| 驗證號碼 | [`TaiwanIdentifier.Validate(string?)`](/api/taiwan-identifier#validate-string) | `bool` |
+| 驗證身分證，也接受舊式統一證號 | [`NationalIdentificationCardNumber.Validate(string?, bool)`](/api/national-identification-card-number#validate-string-bool) | `bool` |
+| 用舊規則（可被 10 整除）驗證統一編號 | [`UnifiedBusinessNumber.Validate(string?, bool)`](/api/unified-business-number#validate-string-bool) | `bool` |
+| 產生測試用的號碼 | [`TaiwanIdentifier.Generate()`](/api/taiwan-identifier#generate) | `string` |
+| 用固定種子的亂數產生，可以重現 | [`TaiwanIdentifier.Generate(Random)`](/api/taiwan-identifier#generate-random) | `string` |
 
 要用同一段程式處理多種證號時，把驗證器存成 `TaiwanIdentifier`，例如依表單欄位挑選驗證器：
 

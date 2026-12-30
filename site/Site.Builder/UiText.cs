@@ -18,6 +18,7 @@ internal sealed class UiText
         MainNavLabel = "主選單",
         BreadcrumbLabel = "麵包屑",
         Home = "首頁",
+        ApiReference = "API 參考",
         LicenseLine = "程式碼採 MIT 授權；郵遞區號資料依中華郵政「3+3 郵遞區號」公開授權聲明；民國 106 年起的辦公日曆表採 OGDL-Taiwan-1.0。",
         LicenseLinkText = "授權說明",
         OgLocale = "zh_TW",
@@ -39,6 +40,7 @@ internal sealed class UiText
         MainNavLabel = "Main menu",
         BreadcrumbLabel = "Breadcrumb",
         Home = "Home",
+        ApiReference = "API reference",
         LicenseLine = "Code: MIT. Postal code data: Chunghwa Post 3+3 postal code open licence. Office calendar (2017 onward): OGDL-Taiwan-1.0.",
         LicenseLinkText = "License details",
         OgLocale = "en_US",
@@ -86,6 +88,11 @@ internal sealed class UiText
     /// 麵包屑的首頁文字。
     /// </summary>
     public string Home { get; private init; } = string.Empty;
+
+    /// <summary>
+    /// API 總覽頁在麵包屑裡的文字。
+    /// </summary>
+    public string ApiReference { get; private init; } = string.Empty;
 
     /// <summary>
     /// 頁尾授權說明。

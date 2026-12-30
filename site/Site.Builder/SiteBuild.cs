@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Text;
+using System.Xml;
+using Site.Builder.Api;
 
 namespace Site.Builder;
 
@@ -40,23 +42,35 @@ internal static class SiteBuild
             .Select(file => new SourceFile(Path.GetRelativePath(contentRoot, file), File.ReadAllText(file)))
             .ToList();
 
-        var pages = ContentLoader.Load(sources, relativePath => GetLastModified(repositoryRoot, relativePath, today, log));
-        var errors = new List<string>(SiteChecks.CheckPages(pages));
+        var contentPages = ContentLoader.Load(sources, relativePath => GetLastModified(repositoryRoot, "site/content/" + relativePath, today, log));
+        var assembly = typeof(TaiwanUtilities.ZipCode).Assembly;
+        var errors = new List<string>(SiteChecks.CheckTypeMapping(assembly, contentPages));
 
         // 缺檔或格式錯誤一律回報成建置錯誤，不讓例外直接炸出來
         string? intro = null;
         string? migrationTable = null;
+        XmlDocs? docs = null;
 
         try
         {
             intro = File.ReadAllText(Path.Combine(contentRoot, "_llms-intro.md"));
             migrationTable = LlmsText.ExtractMigrationTable(File.ReadAllText(Path.Combine(repositoryRoot, "docs", "MIGRATION_3_0.md")));
-            errors.AddRange(LlmsText.VerifyTypeTable(intro, typeof(TaiwanUtilities.ZipCode).Assembly));
+            errors.AddRange(LlmsText.VerifyTypeTable(intro, assembly));
+
+            // XML 文件檔隨 TaiwanUtilities.dll 一起複製到產生器的輸出目錄
+            docs = XmlDocs.Load(File.ReadAllText(Path.ChangeExtension(assembly.Location, ".xml")), assembly);
         }
-        catch (Exception exception) when (exception is IOException or InvalidOperationException)
+        catch (Exception exception) when (exception is IOException or InvalidOperationException or XmlException)
         {
             errors.Add(exception.Message);
         }
+
+        // API 頁的日期取程式庫原始碼最後一次 commit；缺註解只印警告
+        var apiPages = docs is null
+            ? []
+            : ApiPages.Create(assembly, docs, contentPages, GetLastModified(repositoryRoot, "src/TaiwanUtilities", today, log), warning => log.WriteLine($"警告：{warning}"));
+        IReadOnlyList<ContentPage> pages = [.. contentPages, .. apiPages];
+        errors.AddRange(SiteChecks.CheckPages(pages));
 
         if (errors.Count > 0)
         {
@@ -113,8 +127,8 @@ internal static class SiteBuild
             majorLabel,
             pages.Max(page => page.LastModified).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
 
-        WriteText(outputDirectory, "llms.txt", LlmsText.CreateIndex(intro!, appliesLine, migrationTable!, guidePages));
-        WriteText(outputDirectory, "llms-full.txt", LlmsText.CreateFull(guidePages.Select(page => MarkdownTwin.Create(page, majorLabel)).ToList()));
+        WriteText(outputDirectory, "llms.txt", LlmsText.CreateIndex(intro!, appliesLine, migrationTable!, guidePages, apiPages));
+        WriteText(outputDirectory, "llms-full.txt", LlmsText.CreateFull([.. guidePages.Select(page => MarkdownTwin.Create(page, majorLabel)), SignatureIndex.Create(assembly, docs!)]));
         CopyFolder(Path.Combine(siteRoot, "assets"), Path.Combine(outputDirectory, "assets"));
         CopyFolder(Path.Combine(siteRoot, "static"), outputDirectory);
 
@@ -160,21 +174,21 @@ internal static class SiteBuild
         return 1;
     }
 
-    private static DateOnly GetLastModified(string repositoryRoot, string relativePath, DateOnly today, TextWriter log)
+    // path 是相對於 repo 根目錄、以 / 分隔的檔案或資料夾
+    private static DateOnly GetLastModified(string repositoryRoot, string path, DateOnly today, TextWriter log)
     {
-        var file = "site/content/" + relativePath;
-        var (date, isFallback) = VersionInfo.ResolveLastModified(RunGitLog(repositoryRoot, file), today);
+        var (date, isFallback) = VersionInfo.ResolveLastModified(RunGitLog(repositoryRoot, path), today);
 
         if (isFallback)
         {
-            log.WriteLine($"沒有 git 紀錄：{file}");
+            log.WriteLine($"沒有 git 紀錄：{path}");
         }
 
         return date;
     }
 
     // git 不存在、失敗或沒有紀錄都回傳空字串
-    private static string RunGitLog(string repositoryRoot, string file)
+    private static string RunGitLog(string repositoryRoot, string path)
     {
         var info = new ProcessStartInfo("git")
         {
@@ -187,7 +201,7 @@ internal static class SiteBuild
         info.ArgumentList.Add("-1");
         info.ArgumentList.Add("--format=%cs");
         info.ArgumentList.Add("--");
-        info.ArgumentList.Add(file);
+        info.ArgumentList.Add(path);
 
         try
         {

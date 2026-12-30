@@ -111,6 +111,33 @@ public sealed class JsonLdTests
     }
 
     [Fact]
+    public void ForPage_Api_IsApiReference()
+    {
+        // Arrange
+        var page = Page("/api/zip-code") with { Kind = PageKind.Api, Title = "ZipCode（C#）｜TaiwanUtilities API", Types = ["ZipCode"] };
+
+        // Act
+        var graph = Graph(JsonLd.ForPage(page, "3.0"));
+
+        // Assert
+        var reference = graph.Single(e => e.GetProperty("@type").GetString() == "APIReference");
+        Assert.Equal($"{SiteUrls.BaseUrl}/api/zip-code#api", reference.GetProperty("@id").GetString());
+        Assert.Equal("ZipCode（C#）｜TaiwanUtilities API", reference.GetProperty("name").GetString());
+        Assert.Equal("TaiwanUtilities", reference.GetProperty("executableLibraryName").GetString());
+        Assert.Equal("Managed", reference.GetProperty("programmingModel").GetString());
+        Assert.Equal(".NET", reference.GetProperty("targetPlatform").GetString());
+        Assert.Equal("zh-Hant-TW", reference.GetProperty("inLanguage").GetString());
+        Assert.Equal("2026-12-30", reference.GetProperty("dateModified").GetString());
+        Assert.Equal($"{SiteUrls.BaseUrl}/#website", reference.GetProperty("isPartOf").GetProperty("@id").GetString());
+        Assert.Equal($"{SiteUrls.BaseUrl}/#software", reference.GetProperty("about").GetProperty("@id").GetString());
+        Assert.False(reference.TryGetProperty("assembly", out _));
+        var crumbs = graph.Single(e => e.GetProperty("@type").GetString() == "BreadcrumbList").GetProperty("itemListElement").EnumerateArray().ToList();
+        Assert.Equal(["首頁", "API 參考", "ZipCode"], crumbs.Select(c => c.GetProperty("name").GetString()));
+        Assert.Equal($"{SiteUrls.BaseUrl}/api/", crumbs[1].GetProperty("item").GetString());
+        Assert.DoesNotContain(graph, e => e.GetProperty("@type").GetString() == "TechArticle");
+    }
+
+    [Fact]
     public void ForPage_WithScriptTagInText_DoesNotEmitClosingScript()
     {
         // Act

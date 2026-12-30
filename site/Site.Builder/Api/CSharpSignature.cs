@@ -91,6 +91,47 @@ internal static class CSharpSignature
         }
     }
 
+    /// <summary>
+    /// 取得成員的顯示名稱：方法與建構式寫名稱加參數型別（如 <c>TryParse(string?, out PostalAddress?)</c>），
+    /// 運算子寫 C# 運算子語法，屬性、欄位與列舉值只寫名稱。
+    /// </summary>
+    public static string DisplayName(MemberInfo member)
+    {
+        var context = new NullabilityInfoContext();
+        switch (member)
+        {
+            case ConstructorInfo constructor:
+                return $"{StripArity(constructor.DeclaringType!.Name)}({ParameterTypes(constructor.GetParameters(), context)})";
+
+            case MethodInfo method when method.Name is "op_Implicit" or "op_Explicit":
+                var kind = method.Name is "op_Implicit" ? "implicit" : "explicit";
+                return $"{kind} operator {Render(method.ReturnType, context.Create(method.ReturnParameter))}({ParameterTypes(method.GetParameters(), context)})";
+
+            case MethodInfo method when s_operators.TryGetValue(method.Name, out var symbol):
+                return $"operator {symbol}({ParameterTypes(method.GetParameters(), context)})";
+
+            case MethodInfo method:
+                var generics = method.IsGenericMethodDefinition
+                    ? "<" + string.Join(", ", method.GetGenericArguments().Select(argument => argument.Name)) + ">"
+                    : string.Empty;
+                return $"{method.Name}{generics}({ParameterTypes(method.GetParameters(), context)})";
+
+            case PropertyInfo property when property.GetIndexParameters() is { Length: > 0 } indexParameters:
+                return $"this[{ParameterTypes(indexParameters, context)}]";
+
+            default:
+                return member.Name;
+        }
+    }
+
+    /// <summary>
+    /// 取得型別的 C# 寫法（C# 關鍵字、泛型引數、<c>Nullable&lt;T&gt;</c> 寫成 <c>T?</c>），不標參考型別的可為 null。
+    /// </summary>
+    public static string TypeName(Type type)
+    {
+        return Render(type, null);
+    }
+
     private static string TypeDeclaration(Type type)
     {
         var builder = new StringBuilder();
@@ -335,6 +376,16 @@ internal static class CSharpSignature
         }
 
         return string.Join(", ", rendered);
+    }
+
+    // 顯示名稱用的參數清單：只寫 out／ref／in 與型別，不寫參數名稱
+    private static string ParameterTypes(ParameterInfo[] parameters, NullabilityInfoContext context)
+    {
+        return string.Join(", ", parameters.Select(parameter =>
+        {
+            var prefix = parameter.ParameterType.IsByRef ? (parameter.IsOut ? "out " : parameter.IsIn ? "in " : "ref ") : string.Empty;
+            return prefix + Render(parameter.ParameterType, context.Create(parameter));
+        }));
     }
 
     // 型別寫法：C# 關鍵字、泛型引數、陣列、Nullable<T> 與可為 null 的參考型別

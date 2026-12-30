@@ -22,6 +22,24 @@ public sealed class CSharpSignatureTests
     }
 
     [Fact]
+    public void DisplayName_ForOutParameterAndConversion_ListsParameterTypes()
+    {
+        // Arrange
+        var tryParse = typeof(PostalAddress).GetMethod(nameof(PostalAddress.TryParse), [typeof(string), typeof(PostalAddress).MakeByRefType()])!;
+        var conversion = typeof(RocDateTime).GetMethods().First(m => m.Name is "op_Implicit" && m.ReturnType == typeof(DateTime));
+        var equality = typeof(RocDateTime).GetMethod("op_Equality")!;
+        var constructor = typeof(RocDateTime).GetConstructor([typeof(int), typeof(int), typeof(int)])!;
+
+        // Act
+        var actual = new MemberInfo[] { tryParse, conversion, equality, constructor }.Select(CSharpSignature.DisplayName).ToList();
+
+        // Assert
+        Assert.Equal(
+            ["TryParse(string?, out PostalAddress?)", "implicit operator DateTime(RocDateTime)", "operator ==(RocDateTime, RocDateTime)", "RocDateTime(int, int, int)"],
+            actual);
+    }
+
+    [Fact]
     public void For_MethodWithNullableParameter_RendersQuestionMark()
     {
         // Arrange
