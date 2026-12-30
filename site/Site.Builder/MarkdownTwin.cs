@@ -52,8 +52,10 @@ internal static partial class MarkdownTwin
                 continue;
             }
 
-            if (TryGetFence(line, out fenceChar, out fenceLength, out _))
+            if (TryGetFence(line, out var openChar, out var openLength, out _))
             {
+                fenceChar = openChar;
+                fenceLength = openLength;
                 builder.Append(line).Append('\n');
                 continue;
             }

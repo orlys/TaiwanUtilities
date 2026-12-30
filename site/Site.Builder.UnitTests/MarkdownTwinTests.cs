@@ -110,4 +110,20 @@ public sealed class MarkdownTwinTests
         // Assert
         Assert.Contains("[b](https://orlys.github.io/TaiwanUtilities/zipcode.md)", actual);
     }
+
+    [Theory]
+    [InlineData("`Foo` 見 [x](/zipcode)")]
+    [InlineData("``Foo`` 見 [x](/zipcode)")]
+    [InlineData("~Foo~ 見 [x](/zipcode)")]
+    [InlineData("    ```\n[x](/zipcode)")]
+    [InlineData("```a`b\n[x](/zipcode)")]
+    public void Create_WithNonFenceLine_KeepsRewritingFollowingLinks(string markdown)
+    {
+        // Act
+        var actual = Create("# 標題\n\n" + markdown + "\n\n## 問 {#q}\n");
+
+        // Assert
+        Assert.DoesNotContain("](/zipcode)", actual);
+        Assert.DoesNotContain("{#q}", actual);
+    }
 }
