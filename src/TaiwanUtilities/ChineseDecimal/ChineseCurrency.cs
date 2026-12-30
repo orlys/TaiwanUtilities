@@ -395,17 +395,31 @@ public readonly partial struct ChineseCurrency :
         // 小數部分：逐位取出，自動偵測精度
         var remaining = fractionalPart;
         var lastUnitIndex = -1;
+        var hasWrittenDigit = integerPart != 0;
+        var skippedUnit = false;
         for (var i = 0; i < s_currencySubUnits.Length; i++)
         {
             remaining *= 10;
             var digit = (int)Math.Truncate(remaining);
             remaining -= digit;
 
-            if (digit > 0)
+            if (digit is 0)
             {
+                // 前面寫過非零的位數，空著的單位要補一個「零」（壹佰元零伍分）；連續空著的單位只補一個
+                skippedUnit = hasWrittenDigit;
+            }
+            else
+            {
+                if (skippedUnit)
+                {
+                    sb.Append(profile.Digits[0]);
+                    skippedUnit = false;
+                }
+
                 sb.Append(profile.Digits[digit]);
                 sb.Append(s_currencySubUnits[i]);
                 lastUnitIndex = i;
+                hasWrittenDigit = true;
             }
 
             if (remaining == 0)

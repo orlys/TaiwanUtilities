@@ -99,10 +99,11 @@ string grouped = value.ToString("N2", CultureInfo.InvariantCulture); // "2,369.0
 | 15 | `壹拾伍元整` | `壹拾伍元整` |
 | 100000 | `壹拾萬元整` | `壹拾萬元整` |
 | 1005 | `壹仟零伍元整` | `壹仟零伍元整` |
+| 100.05 | `壹佰元零伍分` | `壹佰元整` |
 | 0.5 | `零元伍角整` | `零元整` |
 | -100 | `負壹佰元整` | `負壹佰元整` |
 
-`twd` 寫到最後一個不是零的單位為止，最小到「塵」（小數第 10 位）；只寫到「角」或沒有小數時，結尾補「整」。`TWD` 直接捨去角、分，不四捨五入。格式常數是 `ChineseCurrencyFormats.Dollar`（`twd`）與 `ChineseCurrencyFormats.Check`（`TWD`）。
+`twd` 寫到最後一個不是零的單位為止，最小到「塵」（小數第 10 位）；中間空著的單位補一個「零」，100.05 寫成「壹佰元零伍分」；只寫到「角」或沒有小數時，結尾補「整」。`TWD` 直接捨去角、分，不四捨五入。格式常數是 `ChineseCurrencyFormats.Dollar`（`twd`）與 `ChineseCurrencyFormats.Check`（`TWD`）。
 
 反方向用 `ChineseCurrency.Parse`，字串裡一定要有「元」或「圓」：
 
