@@ -37,7 +37,7 @@ dotnet add package TaiwanUtilities
 
 ## 郵遞區號 `ZipCode`
 
-內嵌中華郵政全台約 8 萬筆投遞規則，每季隨套件更新；資料版本可由 `ZipCode.DataVersion` 取得。
+內嵌中華郵政全台約 8 萬筆投遞規則，CI 每月檢查中華郵政的資料，有變動就隨套件更新；資料版本可由 `ZipCode.DataVersion` 取得。
 
 ```csharp
 using TaiwanUtilities;
@@ -310,7 +310,7 @@ bool pet = ChineseProfanity.Contains("我家母狗剛結紮"); // false
 只要資料來源的網址與格式不變，即使沒有人維護，資料也會持續更新：
 
 - 辦公日曆表：GitHub Actions 每天向行政院人事行政總處（data.gov.tw）同步，有變動就自動發新版。
-- 郵遞區號：每季（1、4、7、10 月 2 日）下載中華郵政最新資料，重新產生後自動發新版。
+- 郵遞區號：每月 2 日下載中華郵政最新資料，內容有變動才重新產生並自動發新版。
 - 發佈經過完整測試，並用 NuGet Trusted Publishing，不需要會過期的 API key。
 - GitHub 會停用 60 天沒有活動的公開 repo 排程；每天的同步工作會重新啟用這兩個排程。
 

@@ -4,10 +4,10 @@ on:
   # 手動觸發
   workflow_dispatch:
 
-  # 每季 2 日自動執行（1/2, 4/2, 7/2, 10/2 UTC 00:00，台灣時間 08:00）
-  # 配合中華郵政每季更新資料的時程
+  # 每月 2 日自動執行（UTC 00:00，台灣時間 08:00）
+  # 中華郵政不定期更新資料，每月檢查一次；資料沒變就不提交、不發版
   schedule:
-    - cron: '0 0 2 1,4,7,10 *'
+    - cron: '0 0 2 * *'
 
 jobs:
   update-postal-data:
@@ -104,7 +104,16 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
 
-          git add src/TaiwanUtilities/Postal/PostalData.g.cs
+          $outFile = "src/TaiwanUtilities/Postal/PostalData.g.cs"
+
+          # 產生日期每次都不同；只差日期的兩行就視為沒有變動，避免每月白發一版
+          git diff --quiet -I "Generated" -- $outFile
+          if ($LASTEXITCODE -eq 0) {
+            git checkout -- $outFile
+            Write-Host "資料沒有變動（只差產生日期），略過提交" -ForegroundColor Yellow
+          }
+
+          git add $outFile
 
           $status = git status --porcelain
           if ($status) {
