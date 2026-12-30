@@ -35,14 +35,24 @@ internal static class JsonLd
 
         if (page.SitePath == homePath)
         {
-            graph.Add(new JsonObject
+            var website = new JsonObject
             {
                 ["@type"] = "WebSite",
                 ["@id"] = websiteId,
                 ["name"] = "TaiwanUtilities",
                 ["url"] = SiteUrls.ToAbsoluteUrl(homePath),
                 ["inLanguage"] = page.Language,
-            });
+            };
+            graph.Add(website);
+
+            // 英文首頁只定義自己的 WebSite，共用實體以 @id 引用，避免同一 @id 出現兩份描述
+            if (homePath != "/")
+            {
+                website["about"] = Ref($"{SiteUrls.BaseUrl}/#software");
+
+                return Serialize(graph);
+            }
+
             graph.Add(new JsonObject
             {
                 ["@type"] = "SoftwareSourceCode",
@@ -101,6 +111,11 @@ internal static class JsonLd
             });
         }
 
+        return Serialize(graph);
+    }
+
+    private static string Serialize(JsonArray graph)
+    {
         var root = new JsonObject
         {
             ["@context"] = "https://schema.org",

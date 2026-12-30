@@ -38,6 +38,25 @@ public sealed class JsonLdTests
     }
 
     [Fact]
+    public void ForPage_EnglishHome_DefinesOnlyWebsite()
+    {
+        // Arrange
+        var page = Page("/en/") with { Language = "en" };
+
+        // Act
+        var actual = JsonLd.ForPage(page, "3.0");
+        var graph = Graph(actual);
+
+        // Assert
+        var website = Assert.Single(graph);
+        Assert.Equal($"{SiteUrls.BaseUrl}/en/#website", website.GetProperty("@id").GetString());
+        Assert.Equal("en", website.GetProperty("inLanguage").GetString());
+        Assert.Equal($"{SiteUrls.BaseUrl}/en/", website.GetProperty("url").GetString());
+        Assert.Equal($"{SiteUrls.BaseUrl}/#software", website.GetProperty("about").GetProperty("@id").GetString());
+        Assert.DoesNotContain("SoftwareSourceCode", actual);
+    }
+
+    [Fact]
     public void ForPage_Home_HasNoSearchAction()
     {
         // Act
