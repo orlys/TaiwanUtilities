@@ -109,13 +109,13 @@ public sealed class MarkdownRenderingTests
     }
 
     [Fact]
-    public void Render_WithLabelledCodeBlock_AddsTabindexAndLabel()
+    public void Render_WithLabelledCodeBlock_AddsTabindexRoleAndLabel()
     {
         // Act
         var actual = Render("```csharp 範例\nvar x = 1;\n```");
 
         // Assert
-        Assert.Contains("<pre tabindex=\"0\" aria-label=\"程式碼：範例\" data-label=\"範例\">", actual.Html);
+        Assert.Contains("<pre tabindex=\"0\" role=\"region\" aria-label=\"程式碼：範例\" data-label=\"範例\">", actual.Html);
         Assert.Contains("<code class=\"language-csharp\">", actual.Html);
         Assert.Empty(actual.Errors);
     }
@@ -170,7 +170,7 @@ public sealed class MarkdownRenderingTests
         var actual = Render("| 需求 | 呼叫 |\n|---|---|\n| 查郵遞區號 | `ZipCode.Find(string)` |");
 
         // Assert
-        Assert.Matches(@"<div class=""table-scroll"" tabindex=""0"" role=""region"" aria-label=""表格"">\s*<table>[\s\S]*</table>\s*</div>", actual.Html);
+        Assert.Matches(@"<div class=""table-scroll"" tabindex=""0"" role=""region"" aria-label=""表格 1"">\s*<table>[\s\S]*</table>\s*</div>", actual.Html);
         Assert.Empty(actual.Errors);
     }
 
@@ -181,7 +181,36 @@ public sealed class MarkdownRenderingTests
         var actual = Render("| Need | Call |\n|---|---|\n| Find | `ZipCode.Find(string)` |", "en");
 
         // Assert
-        Assert.Contains("role=\"region\" aria-label=\"Table\">", actual.Html);
+        Assert.Contains("role=\"region\" aria-label=\"Table 1\">", actual.Html);
+    }
+
+    [Fact]
+    public void Render_WithTwoTables_NumbersLabels()
+    {
+        // Arrange
+        var table = "| a | b |\n|---|---|\n| 1 | 2 |\n";
+
+        // Act
+        var actual = Render(table + "\n" + table);
+
+        // Assert
+        Assert.Contains("aria-label=\"表格 1\">", actual.Html);
+        Assert.Contains("aria-label=\"表格 2\">", actual.Html);
+    }
+
+    [Fact]
+    public void Render_OnNextPage_RestartsTableNumbering()
+    {
+        // Arrange
+        var table = "| a | b |\n|---|---|\n| 1 | 2 |\n";
+        Render(table);
+
+        // Act
+        var actual = Render(table);
+
+        // Assert
+        Assert.Contains("aria-label=\"表格 1\">", actual.Html);
+        Assert.DoesNotContain("表格 2", actual.Html);
     }
 
     [Fact]

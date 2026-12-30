@@ -53,7 +53,7 @@ internal sealed class UiText
     public string CodeLabelPrefix { get; private init; } = string.Empty;
 
     /// <summary>
-    /// 可以橫向捲動的表格外框的 aria-label。
+    /// 可以橫向捲動的表格外框的 aria-label，後面接頁內的表格序號。
     /// </summary>
     public string TableLabel { get; private init; } = string.Empty;
 
