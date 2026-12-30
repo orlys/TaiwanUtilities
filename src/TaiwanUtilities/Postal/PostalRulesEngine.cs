@@ -85,7 +85,7 @@ internal static class PostalRulesEngine
         int subNumber = (addr.SubNumbers != null && addr.SubNumbers.Count > 0)
                         ? addr.SubNumbers[0] : 0;
 
-        if (!ruleSet.TryMatch(addr.Number.Value, subNumber, lane, alley, out int matched))
+        if (!ruleSet.TryMatch(addr.Number.Value, subNumber, lane, alley, addr.GetFloorNumber(), out int matched))
         {
             return null;
         }

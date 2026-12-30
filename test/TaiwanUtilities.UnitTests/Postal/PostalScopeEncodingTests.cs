@@ -184,6 +184,42 @@ public sealed class PostalScopeEncodingTests
         Assert.Equal(expected, result.ShouldBeFound().ZipCode);
     }
 
+    [Theory]
+    // 新北市板橋區中正路：「10號地下 1樓至 1樓」220210、「10號 2樓」220211、「10號 3樓至 4樓」220212、「10號 6樓」220207
+    [InlineData("新北市板橋區中正路10號地下1樓", "220210")]
+    [InlineData("新北市板橋區中正路10號2樓", "220211")]
+    [InlineData("新北市板橋區中正路10號4樓", "220212")]
+    [InlineData("新北市板橋區中正路10號6樓", "220207")]
+    // 臺北市大同區承德路三段：「83號 1樓」103247、「單  83號以下」103045
+    [InlineData("臺北市大同區承德路三段83號1樓", "103247")]
+    [InlineData("臺北市大同區承德路三段83號", "103045")]
+    [InlineData("臺北市大同區承德路三段83號5樓", "103045")]
+    // 臺北市大安區安和路二段：「單  61號至  63號 1樓」106228、「單  63號至  65號」106421
+    [InlineData("臺北市大安區安和路二段63號1樓", "106228")]
+    [InlineData("臺北市大安區安和路二段63號", "106421")]
+    // 臺北市松山區八德路二段：「374號 2樓以上」105404、「雙 368號至 380號」105040
+    [InlineData("臺北市松山區八德路二段374號1樓", "105040")]
+    [InlineData("臺北市松山區八德路二段374號12樓", "105404")]
+    public void Find_RowLimitedToFloors_OnlyTakesAddressesOnThoseFloors(string address, string expected)
+    {
+        // Act
+        var result = ZipCode.Find(address);
+
+        // Assert
+        Assert.Equal(expected, result.ShouldBeFound().ZipCode);
+    }
+
+    [Fact]
+    public void Find_NumberWithOnlyFloorRows_StillFindsACodeWithoutAFloor()
+    {
+        // Act
+        // 新北市板橋區中正路 10號 只有限定樓層的列，沒寫樓層時仍回傳其中一列，不變成查不到
+        var result = ZipCode.Find("新北市板橋區中正路10號");
+
+        // Assert
+        Assert.IsType<ZipCodeFoundResult>(result);
+    }
+
     [Fact]
     public void ValidateComponents_LaneCoveredByRoadRange_AgreesWithFind()
     {

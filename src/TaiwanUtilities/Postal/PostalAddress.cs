@@ -341,6 +341,30 @@ public partial class PostalAddress
         return validation;
     }
 
+    // 樓層的數字，地下為負（「地下1樓」為 -1）；沒寫樓層或樓層不是阿拉伯數字時為 0
+    internal int GetFloorNumber()
+    {
+        var digits = 0;
+        var floor = 0;
+        foreach (var ch in Floor ?? string.Empty)
+        {
+            if ((ch < '0') || (ch > '9'))
+            {
+                continue;
+            }
+
+            floor = (floor * 10) + (ch - '0');
+
+            // 樓層不會超過三位數，再長就不是樓層
+            if (++digits > 3)
+            {
+                return 0;
+            }
+        }
+
+        return IsBasement ? -floor : floor;
+    }
+
     /// <summary>
     /// 使用結構化欄位驗證地址（私有方法）
     /// </summary>
@@ -389,7 +413,7 @@ public partial class PostalAddress
             }
 
             // 與 ZipCode.Find 用同一個比對，兩邊對同一地址的結論才會一致
-            if (ruleSet.TryMatch(address.Number.Value, subNumber ?? 0, laneNumber ?? 0, alleyNumber ?? 0, out var matched))
+            if (ruleSet.TryMatch(address.Number.Value, subNumber ?? 0, laneNumber ?? 0, alleyNumber ?? 0, address.GetFloorNumber(), out var matched))
             {
                 validation.IsValidLane = true;
                 validation.IsValidAlley = true;

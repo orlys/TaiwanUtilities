@@ -606,6 +606,7 @@ class Program
         var als = new List<int>(total); var ale = new List<int>(total);
         var nss = new List<int>(total); var nse = new List<int>(total);
         var ruleFlags = new List<int>(total);
+        var fs = new List<int>(total); var fe = new List<int>(total);
         var zi  = new List<int>(total); var di  = new List<int>(total);
         var oi  = new List<int>(total); var sci = new List<int>(total);
 
@@ -650,6 +651,8 @@ class Program
 
                         nss.Add(e.SubStart);
                         nse.Add(e.SubEnd);
+                        fs.Add(e.FloorStart ?? 0);
+                        fe.Add(e.FloorEnd ?? 0);
                         zi.Add(GetOrAddZip(r.ZipCode));
                         di.Add(GetOrAddPool(departments, deptIndex, r.Department));
                         oi.Add(GetOrAddPool(offices, officeIndex, r.Office));
@@ -741,6 +744,8 @@ class Program
         WriteNumericArray(sw, PickType(nss), "SubStarts", nss);
         WriteNumericArray(sw, "int", "SubEnds", nse);
         WriteNumericArray(sw, "byte", "RuleFlags", ruleFlags);
+        WriteNumericArray(sw, "sbyte", "FloorStarts", fs);
+        WriteNumericArray(sw, "sbyte", "FloorEnds", fe);
         WriteNumericArray(sw, PickType(zi),  "ZipIdx", zi);
         WriteNumericArray(sw, PickType(di),  "DeptIdx", di);
         WriteNumericArray(sw, PickType(oi),  "OfficeIdx", oi);

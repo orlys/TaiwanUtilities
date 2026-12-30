@@ -37,6 +37,12 @@ internal sealed record EncodedRule
 
     /// <summary>迄點寫的是巷或弄（「至 320巷」），不是門牌。</summary>
     public required bool EndsAtSubstreet { get; set; }
+
+    /// <summary>限定樓層起（地下為負）；不限樓層時為 <see langword="null"/>。</summary>
+    public required int? FloorStart { get; set; }
+
+    /// <summary>限定樓層迄（「以上」為 99）；不限樓層時為 <see langword="null"/>。</summary>
+    public required int? FloorEnd { get; set; }
 }
 
 /// <summary>依 SCOOP 的意思把 rall1 資料列編成規則。</summary>
@@ -62,6 +68,8 @@ internal static class ScopeRuleEncoder
             CoversSubstreets = CoversSubstreets(scope),
             StartsAtSubstreet = scope.Start is { Unit: not ScopeUnit.Number },
             EndsAtSubstreet = scope.End is { Unit: not ScopeUnit.Number },
+            FloorStart = scope.FloorStart,
+            FloorEnd = scope.FloorEnd,
         };
 
         if (scope.Start is { } start)
@@ -81,7 +89,7 @@ internal static class ScopeRuleEncoder
         return rule;
     }
 
-    /// <summary>PostalData.RuleFlags 的位元：bit0 有前綴巷、bit1 有前綴弄、bits2-3 單雙號、bit4 涵蓋巷弄、bit5 起點是巷弄、bit6 迄點是巷弄。</summary>
+    /// <summary>PostalData.RuleFlags 的位元：bit0 有前綴巷、bit1 有前綴弄、bits2-3 單雙號、bit4 涵蓋巷弄、bit5 起點是巷弄、bit6 迄點是巷弄、bit7 限定樓層。</summary>
     internal static int GetFlags(EncodedRule rule)
     {
         if ((rule.Parity < 0) || (rule.Parity > 2))
@@ -95,6 +103,7 @@ internal static class ScopeRuleEncoder
         flags |= rule.CoversSubstreets ? 16 : 0;
         flags |= rule.StartsAtSubstreet ? 32 : 0;
         flags |= rule.EndsAtSubstreet ? 64 : 0;
+        flags |= rule.FloorStart.HasValue ? 128 : 0;
         return flags;
     }
 
@@ -117,6 +126,13 @@ internal static class ScopeRuleEncoder
             return bySpan;
         }
 
+        // 限定樓層的列只收寫了那些樓層的地址，同寬時先比
+        var byFloor = right.FloorStart.HasValue.CompareTo(left.FloorStart.HasValue);
+        if (byFloor != 0)
+        {
+            return byFloor;
+        }
+
         return GetSpecificity(right).CompareTo(GetSpecificity(left));
     }
 
@@ -133,7 +149,8 @@ internal static class ScopeRuleEncoder
 
             foreach (var sibling in group)
             {
-                var sameLevel = (sibling.LaneStart == rule.LaneStart) && (sibling.AlleyStart == rule.AlleyStart);
+                var sameLevel = (sibling.LaneStart == rule.LaneStart) && (sibling.AlleyStart == rule.AlleyStart)
+                    && !sibling.FloorStart.HasValue && !rule.FloorStart.HasValue;
                 var startsInsideTheEnd = (sibling.NumberStart == rule.NumberEnd) && (sibling.SubStart > 0);
                 var spansPastTheNumber = (sibling.NumberEnd > sibling.NumberStart) || (sibling.SubEnd == int.MaxValue);
                 var parityAllowsTheNumber = (sibling.Parity == 0) || ((sibling.NumberStart & 1) == (sibling.Parity & 1));

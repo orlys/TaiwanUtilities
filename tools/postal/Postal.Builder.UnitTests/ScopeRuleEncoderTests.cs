@@ -301,4 +301,33 @@ public sealed class ScopeRuleEncoderTests
         // bit0 HasLane、bits2-3 雙號、bit4 涵蓋巷弄、bit5 起點是巷弄
         Assert.Equal(1 | (2 << 2) | 16 | 32, flags);
     }
+
+    [Theory]
+    [InlineData("10號地下 1樓至 1樓", -1, 1)]
+    [InlineData("374號 2樓以上", 2, 99)]
+    [InlineData("單  61號至  63號 1樓", 1, 1)]
+    public void Encode_FloorLimitedRow_KeepsTheFloors(string scope, int floorStart, int floorEnd)
+    {
+        // Act
+        var rule = Encode(scope);
+
+        // Assert
+        Assert.Equal(floorStart, rule.FloorStart);
+        Assert.Equal(floorEnd, rule.FloorEnd);
+        Assert.Equal(128, ScopeRuleEncoder.GetFlags(rule) & 128);
+    }
+
+    [Fact]
+    public void Compare_SameWidthWithAndWithoutFloor_FloorRowFirst()
+    {
+        // Arrange
+        var floorRow = Encode("單  61號至  63號 1樓");
+        var plainRow = Encode("單  63號至  65號");
+
+        // Act
+        var order = ScopeRuleEncoder.Compare(floorRow, plainRow);
+
+        // Assert
+        Assert.True(order < 0);
+    }
 }
