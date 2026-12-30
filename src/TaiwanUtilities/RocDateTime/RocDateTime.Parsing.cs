@@ -45,9 +45,25 @@ partial struct RocDateTime
     /// <exception cref="ArgumentNullException"><paramref name="s"/> 為 <see langword="null"/></exception>
     /// <exception cref="FormatException"><paramref name="s"/> 為空白、格式錯誤或日期不存在</exception>
     /// <remarks>
-    /// 第一段數字是 1800–2099 的四位數再接 <c>/</c>、<c>-</c>、<c>年</c> 或空白（如 <c>2025-10-24</c>、<c>2025/1024</c>），
-    /// 或是整段讀得成年份在 1800–2099 的 <c>yyyyMMdd</c>（可再接時、分、秒）的 8、10、12、14 位數再接結尾或空白（如 <c>20251024</c>）時，
-    /// 視為西元日期而格式錯誤，不會被當成民國年。
+    /// 數字可以是半形、全形或中文數字。認得的寫法：
+    /// <list type="bullet">
+    /// <item><description>開頭可加「民國」；民前寫成「民前」「民國前」「前」、<c>^</c> 或 <c>-</c>。</description></item>
+    /// <item><description>有分隔的日期：年 1–3 位、月與日 1–2 位，用「年」「月」「日」、<c>/</c> 或 <c>-</c> 分隔，可以混用或省略其中一個（<c>114年10-24</c>、<c>114/1024</c>）。</description></item>
+    /// <item><description>緊湊日期：6 位數是 yyMMdd、7 位數是 yyyMMdd；直接接時間時，時寫兩位數再接分、秒，總位數偶數時日期取 6 位、奇數取 7 位（<c>11410241430</c>）；
+    /// 時只有一位數時後面要接 <c>:</c>、<c>-</c>、「時」或「點」（<c>11410249:30</c>）。拆不出合法的月、日、時、分、秒就是格式錯誤。
+    /// 少於 6 位數時月與日可以只有一位數（<c>11410</c> 是民國 11 年 4 月 10 日）。</description></item>
+    /// <item><description>時間接在日期後面，可以直接相連或隔空白，緊湊日期後面也可以隔 <c>-</c>（<c>990101 9</c>、<c>1141024-1430</c>）；
+    /// 時、分、秒用 <c>:</c>、<c>-</c>、「時」「點」「分」「秒」分隔或不分隔。</description></item>
+    /// <item><description>空白比對前會去掉；緊湊日期後面的空白是日期與時間的分界，兩段中文數字之間的空白也會把它們分開。</description></item>
+    /// </list>
+    /// 西元日期是格式錯誤，看第一段數字判斷：
+    /// <list type="bullet">
+    /// <item><description>剛好四位數，年月日都用分隔寫開，不論年份（<c>1799-12-31</c>、<c>2100/01/01</c>、<c>1799 12 31</c>）：第一個分隔是 <c>/</c>、<c>-</c> 或「年」，
+    /// 第二個是 <c>/</c>、<c>-</c> 或「月」；兩個都是空白時，第三段後面要是結尾或空白。</description></item>
+    /// <item><description>剛好四位數、介於 1800–2099，後面接 <c>/</c>、<c>-</c>、「年」或空白（<c>2025/1024</c>）。</description></item>
+    /// <item><description>8、10、12 或 14 位數，後面是結尾或空白，整段讀得成年份在 1800–2099 的 yyyyMMdd、yyyyMMddHH、yyyyMMddHHmm 或 yyyyMMddHHmmss（<c>20251024</c>）。</description></item>
+    /// </list>
+    /// 1800 年以前、2099 年以後的年份只用一個分隔或寫成 8 位數時不會被認成西元，照民國的寫法讀（<c>1799/1231</c> 是民國 179 年 9 月 1 日 2:31，<c>17010101</c> 是民國 17 年 1 月 1 日 1 時）。
     /// </remarks>
     public static RocDateTime Parse(string s)
     {

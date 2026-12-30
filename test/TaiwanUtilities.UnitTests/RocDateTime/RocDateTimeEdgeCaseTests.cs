@@ -426,8 +426,9 @@ public sealed class RocDateTimeEdgeCaseTests
         Assert.Equal(new RocDateTime(year, month, day, hour, minute, second), value);
     }
 
-    // 1800–2099 以外的西元年份寫成 8 位數，不會被當成西元；照民國年的緊湊寫法讀得通（yyMMddHH）就照讀，這是說明頁寫明的限制
+    // 1800–2099 以外的西元年份只用一個分隔或寫成 8 位數，不會被當成西元；照民國的寫法讀得通就照讀，這是說明頁寫明的限制
     [Theory]
+    [InlineData("1799/1231", 179, 9, 1, 2, 31, 0)]
     [InlineData("17010101", 17, 1, 1, 1, 0, 0)]
     [InlineData("21010101", 21, 1, 1, 1, 0, 0)]
     public void TryParse_GregorianYearOutsideTheRejectedRange_IsSplitAsAnRocDate(
