@@ -260,9 +260,8 @@ public sealed class PostalScopeEncodingTests
         Assert.Equal("100053", validation.MatchedRule?.ZipCode);
     }
 
-    // 有附號的巷（「439之17巷」）用自己的列；rall1 的結構化欄位把它記成 LANE=439，
-    // 所以只寫「439巷」時，門牌在 439之17巷 的列涵蓋就用那一列（官方查詢的例子見 PostalOfficialAnswerTests）。
-    // 弄（「22之12弄」）還沒有官方答案，維持分開
+    // 有附號的巷弄（「439之17巷」「22之12弄」）用自己的列；rall1 的結構化欄位把它記成 LANE=439、ALLEY=22，
+    // 所以只寫「439巷」「22弄」時，門牌在有附號那條的列涵蓋就用那一列（官方查詢的例子見 PostalOfficialAnswerTests）
     [Theory]
     // 北屯路：「439之 17巷全」406501
     [InlineData("臺中市北屯區北屯路439之17巷1號", "406501")]
@@ -283,9 +282,8 @@ public sealed class PostalScopeEncodingTests
     [InlineData("臺中市西屯區西屯路三段159之11巷2號", "407120")]
     // 樹孝路：「6之  1巷全」411042
     [InlineData("臺中市太平區樹孝路6之1巷1號", "411042")]
-    // 永和巷：「22之12弄全」406050、「連  22之  12號以下」406027
+    // 永和巷：「22之12弄全」406050
     [InlineData("臺中市北屯區永和巷22之12弄1號", "406050")]
-    [InlineData("臺中市北屯區永和巷22弄1號", "406027")]
     // 五權路：「2之192巷雙   6號以下」403613
     [InlineData("臺中市西區五權路2之192巷2號", "403613")]
     // 枋坪巷：「5之 1弄全」557002
@@ -303,8 +301,6 @@ public sealed class PostalScopeEncodingTests
     }
 
     [Theory]
-    // 枋坪巷：只有「5之 1弄」；「連   5之   5號至  26號」從 5之5號 起，5弄 在它之前
-    [InlineData("南投縣竹山鎮枋坪巷5弄1號")]
     // 經建路：「單   5之  1巷以上」從 5之1巷 起，5巷 在它之前
     [InlineData("高雄市楠梓區經建路5巷1號")]
     public void Find_BareLaneWithOnlyASubNumberedRow_IsNotFound(string address)
