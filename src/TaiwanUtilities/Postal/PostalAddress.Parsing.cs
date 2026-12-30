@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Linq;
+using TaiwanUtilities.Internals;
 
 partial class PostalAddress
 #if NET7_0_OR_GREATER
@@ -210,8 +211,10 @@ partial class PostalAddress
             }
 
             // 解析區鄉鎮市；已有行政區時，後面以「區、鎮、鄉、市」結尾的是路名（茂林社區、二鎮）或大樓分區（B區）
+            // 特殊地區的行政區沒有區鄉鎮市字尾（東沙、南沙、釣魚臺列），以資料表為準
             if (string.IsNullOrEmpty(components.District) &&
-                (unit is "區" or "鄉" or "鎮" || (unit == "市" && !string.IsNullOrEmpty(components.City) && components.City!.EndsWith("縣"))))
+                (unit is "區" or "鄉" or "鎮" || (unit == "市" && !string.IsNullOrEmpty(components.City) && components.City!.EndsWith("縣")) ||
+                 (!string.IsNullOrEmpty(components.City) && !string.IsNullOrEmpty(name) && PostalLookup.DistrictExists(components.City!, name + unit))))
             {
                 components.District = name + unit;
             }

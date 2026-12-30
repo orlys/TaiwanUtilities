@@ -68,6 +68,14 @@ internal class AddressTokenizer
     ];
 
     /// <summary>
+    /// 南海諸島的完整寫法（南海諸島東沙島、東沙群島）；rall1 的縣市、行政區欄被欄寬截斷成「南海諸」「東沙」「南沙」
+    /// </summary>
+    private static readonly Regex s_southChinaSeaIslandsRegex = new Regex(
+        @"^南海諸島?(東沙|南沙)(?:群島|島)?",
+        RegexOptions.Compiled,
+        TimeSpan.FromSeconds(1));
+
+    /// <summary>
     /// Token 正規表達式：匹配地址中的各個組成部分
     /// 支援多層附號（如：150之1之1之1）
     /// </summary>
@@ -195,7 +203,7 @@ internal class AddressTokenizer
     internal static List<string[]> Tokenize(string addrStr, out string? matchedRoadKey)
     {
         matchedRoadKey = null;
-        var normalized = Normalize(addrStr);
+        var normalized = s_southChinaSeaIslandsRegex.Replace(Normalize(addrStr), "南海諸$1");
         var tokens = new List<string[]>();
 
         // 先識別城市名稱（前綴匹配）
@@ -301,6 +309,17 @@ internal class AddressTokenizer
                     matchedRoadKey = matchedRoad;
                     AddRoadTokens(tokens, cityName, district, matchedRoad);
                     remainingAddress = remainingAddress[roadLen..];
+                }
+                else if (district[^1] is not ('區' or '鄉' or '鎮' or '市'))
+                {
+                    // 特殊地區的路名以行政區名開頭（東沙 東沙、釣魚臺列 釣魚臺列嶼），只寫一次時行政區名也算進路名
+                    var sharedLen = MatchRoad(cityName, district, district + remainingAddress, out matchedRoad);
+                    if (sharedLen >= district.Length && matchedRoad != null)
+                    {
+                        matchedRoadKey = matchedRoad;
+                        AddRoadTokens(tokens, cityName, district, matchedRoad);
+                        remainingAddress = remainingAddress[(sharedLen - district.Length)..];
+                    }
                 }
             }
         }

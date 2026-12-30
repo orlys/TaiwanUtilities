@@ -70,4 +70,31 @@ public sealed class PostalInputFormsTests
         Assert.Equal("信義區", address.District);
         Assert.Equal("市府路", address.Road);
     }
+
+    // 南海諸島與釣魚臺列嶼：rall1 的縣市、行政區名被欄寬截斷（南海諸、東沙、釣魚臺列），而且沒有區鄉鎮市字尾
+    [Theory]
+    // 南海諸 東沙 東沙：「全」817001
+    [InlineData("南海諸島東沙島1號", "817001", "東沙")]
+    [InlineData("南海諸島東沙群島1號", "817001", "東沙")]
+    [InlineData("南海諸東沙東沙1號", "817001", "東沙")]
+    // 南海諸 南沙 南沙：「全」819001
+    [InlineData("南海諸島南沙島1號", "819001", "南沙")]
+    // 宜蘭縣 釣魚臺列 釣魚臺列嶼：「全」290001
+    [InlineData("宜蘭縣釣魚臺列嶼1號", "290001", "釣魚臺列")]
+    [InlineData("宜蘭縣釣魚臺列釣魚臺列嶼1號", "290001", "釣魚臺列")]
+    // 釣魚臺 釣魚臺列 釣魚臺列嶼：「全」290001
+    [InlineData("釣魚臺釣魚臺列釣魚臺列嶼1號", "290001", "釣魚臺列")]
+    // 高雄市 旗津區 東沙：「全」817001
+    [InlineData("高雄市旗津區東沙1號", "817001", "旗津區")]
+    public void Find_SpecialAreaWithATruncatedName_IsFound(string address, string expected, string expectedDistrict)
+    {
+        // Act
+        var result = ZipCode.Find(address);
+        var parsed = PostalAddress.Parse(address);
+
+        // Assert
+        Assert.Equal(expected, result.ShouldBeFound().ZipCode);
+        Assert.Equal(expectedDistrict, parsed.District);
+        Assert.True(parsed.ValidateComponents().IsValid);
+    }
 }
