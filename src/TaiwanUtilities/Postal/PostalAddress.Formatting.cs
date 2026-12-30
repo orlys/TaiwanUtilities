@@ -236,19 +236,20 @@ partial class PostalAddress
             return null;
         }
 
-        var parts = new List<string>(7);
-        AddIfNotEmpty(parts, FormatFloor());
-        AddIfNotEmpty(parts, FormatNumber());
-        AddIfNotEmpty(parts, FormatNumericComponent("Aly.", Alley));
+        var parts = new List<string>(10);
+        AddBelowLane(parts);
         AddIfNotEmpty(parts, FormatNumericComponent("Ln.", Lane));
         parts.Add(englishRoad);
+
+        // 有路名時不輸出村里，鄰放在村里的位置
+        AddIfNotEmpty(parts, FormatNumericComponent("Neighborhood", Neighborhood));
         parts.Add(englishDistrict);
         parts.Add(englishCity);
 
         return string.Join(", ", parts);
     }
 
-    // 沒有路名時以村里英譯取代路名；村里必須完整對上資料庫，鄰不輸出
+    // 沒有路名時以村里英譯取代路名；村里必須完整對上資料庫
     private string? ToEnglishVillage()
     {
         if (string.IsNullOrEmpty(Village) ||
@@ -268,16 +269,25 @@ partial class PostalAddress
             return null;
         }
 
-        var parts = new List<string>(7);
-        AddIfNotEmpty(parts, FormatFloor());
-        AddIfNotEmpty(parts, FormatNumber());
-        AddIfNotEmpty(parts, FormatNumericComponent("Aly.", Alley));
+        var parts = new List<string>(10);
+        AddBelowLane(parts);
         AddIfNotEmpty(parts, FormatNumericComponent("Ln.", Lane));
+        AddIfNotEmpty(parts, FormatNumericComponent("Neighborhood", Neighborhood));
         parts.Add(englishVillage);
         parts.Add(englishDistrict);
         parts.Add(englishCity);
 
         return string.Join(", ", parts);
+    }
+
+    // 由小到大：室、樓、號、衖、弄；英譯用語依中華郵政「地址英譯寫法」對照表（室 Rm.、衖 Sub-alley）
+    private void AddBelowLane(List<string> parts)
+    {
+        AddIfNotEmpty(parts, FormatNumericComponent("Rm.", Room));
+        AddIfNotEmpty(parts, FormatFloor());
+        AddIfNotEmpty(parts, FormatNumber());
+        AddIfNotEmpty(parts, FormatNumericComponent("Sub-alley", SubAlley));
+        AddIfNotEmpty(parts, FormatNumericComponent("Aly.", Alley));
     }
 
     private string? FormatNumber()
