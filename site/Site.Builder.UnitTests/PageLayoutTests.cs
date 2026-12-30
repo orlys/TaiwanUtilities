@@ -242,6 +242,7 @@ public sealed class PageLayoutTests
         Assert.Contains("v3.0", actual);
         Assert.Contains("<a href=\"https://github.com/orlys/TaiwanUtilities/blob/main/docs/LICENSING.md\">授權說明</a>", actual);
         Assert.Contains("民國 106 年起的辦公日曆表採 OGDL-Taiwan-1.0", actual);
+        Assert.DoesNotContain("(Chinese)", actual);
     }
 
     [Fact]
@@ -253,7 +254,7 @@ public sealed class PageLayoutTests
         // Assert
         Assert.Contains("Zip code data", actual);
         Assert.Contains("open license statement for 3+3 zip codes", actual);
-        Assert.Contains(">License details</a>", actual);
+        Assert.Contains("<a href=\"https://github.com/orlys/TaiwanUtilities/blob/main/docs/LICENSING.md\">License details</a> (Chinese)</p>", actual);
         Assert.DoesNotContain("licence", actual);
         Assert.DoesNotContain("postal code", actual, StringComparison.OrdinalIgnoreCase);
     }

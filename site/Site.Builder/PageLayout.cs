@@ -217,7 +217,7 @@ internal static partial class PageLayout
         var path = SiteUrls.ToAbsoluteUrl(page.SitePath)["https://".Length..];
 
         return $"<p><span>{Encode(path)}</span> <span>v{Encode(versionPrefix)}</span></p>\n"
-            + $"<p>{Encode(text.LicenseLine)} <a href=\"{LicensingUrl}\">{Encode(text.LicenseLinkText)}</a></p>\n";
+            + $"<p>{Encode(text.LicenseLine)} <a href=\"{LicensingUrl}\">{Encode(text.LicenseLinkText)}</a>{Encode(text.ChineseLinkMarker)}</p>\n";
     }
 
     private static string Encode(string value)
