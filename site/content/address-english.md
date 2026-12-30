@@ -1,9 +1,149 @@
 ---
 title: C# 地址中翻英：中華郵政格式的英文地址
-description: 用 C# 把台灣中文地址轉成中華郵政格式的英文地址，路名用官方英譯，例如「臺北市中正區忠孝東路一段1號5樓」會轉成「5F., No. 1, Sec. 1, Zhongxiao E. Rd., Zhongzheng Dist., Taipei City」。
+description: 用 C# 把台灣中文地址轉成中華郵政格式的英文地址，路名用中華郵政的官方英譯，例如「臺北市中正區忠孝東路一段1號5樓」轉成「5F., No. 1, Sec. 1, Zhongxiao E. Rd., Zhongzheng Dist., Taipei City」；離線執行，查不到官方英譯時回傳 null。
 path: /address-english
 order: 21
 ---
 # 地址中翻英
 
-`PostalAddress.ToEnglish()` 輸出中華郵政格式的英文地址；缺少縣市或行政區，或路名與村里都查不到官方英譯時回傳 `null`。
+給 .NET 開發者把台灣的中文地址轉成中華郵政格式的英文地址。`PostalAddress.ToEnglish()` 的路名、村里、行政區與縣市都用中華郵政的官方英譯，離線執行，適合批次產生國際郵件或寄件標籤上的英文地址。
+
+## 怎麼用 C# 把中文地址翻成英文？ {#quick-start}
+
+先用 `PostalAddress.Parse` 或 `TryParse` 解析中文地址，再呼叫 `ToEnglish()`。結果由小到大排列：樓、號、弄、巷、段與路名、行政區、縣市，路名用中華郵政的官方英譯。查不到官方英譯時回傳 `null`，不會丟例外，也不會自己拼音。
+
+```shell 安裝指令
+dotnet add package TaiwanUtilities
+```
+
+```csharp 轉成英文地址
+using TaiwanUtilities;
+
+PostalAddress address = PostalAddress.Parse("臺北市中正區忠孝東路一段1號5樓");
+string? english = address.ToEnglish();
+// "5F., No. 1, Sec. 1, Zhongxiao E. Rd., Zhongzheng Dist., Taipei City"
+```
+
+## 該用哪個方法？ {#api-overview}
+
+地址中翻英只有一個方法：在解析好的 `PostalAddress` 上呼叫 `ToEnglish()`，回傳 `string?`。輸入不一定是地址時，先用 `TryParse` 解析；要在英文地址後面附上郵遞區號，另外呼叫 `ZipCode.Find`，兩者吃的是同一個中文地址字串。
+
+| 需求 | 呼叫 | 回傳 |
+|---|---|---|
+| 解析中文地址，不是地址就丟例外 | `PostalAddress.Parse(string)` | `PostalAddress` |
+| 解析使用者輸入，失敗回傳 false | `PostalAddress.TryParse(string?, out PostalAddress?)` | `bool` |
+| 轉成英文地址 | `PostalAddress.ToEnglish()` | `string?` |
+| 取得 6 碼郵遞區號 | `ZipCode.Find(string)` | `ZipCodeResult` |
+
+解析見[台灣地址解析](/address)，郵遞區號見[3+3 郵遞區號查詢](/zipcode)。2.x 的 `ZipCode.ToEnglishAddress` 在 3.0 已經移除，改法見[從 2.x 升級要改什麼](/faq#upgrade-from-2x)。
+
+## 英文地址的格式是什麼？ {#format}
+
+`ToEnglish()` 把地址各層由小到大排列，用逗號加空白分隔：樓、號、弄、巷、段與路名、行政區、縣市。樓與號用 `5F.`、`No. 1` 這類縮寫，「之幾」寫成連字號；段、路名、行政區與縣市用中華郵政資料裡的官方英譯，套件不自己翻譯或拼音。
+
+```csharp 巷弄與附號
+string? english = PostalAddress.Parse("臺北市大安區忠孝東路三段217巷3弄1之2號5樓之3").ToEnglish();
+// "5F.-3, No. 1-2, Aly. 3, Ln. 217, Sec. 3, Zhongxiao E. Rd., Da'an Dist., Taipei City"
+```
+
+| 中文 | 英文輸出 | 例子 |
+|---|---|---|
+| 樓、樓之幾 | `F.`，之幾寫成連字號 | `5樓之3` → `5F.-3` |
+| 號、之幾號 | `No.`，之幾寫成連字號 | `1之2號` → `No. 1-2` |
+| 弄 | `Aly.` | `3弄` → `Aly. 3` |
+| 巷 | `Ln.` | `217巷` → `Ln. 217` |
+| 段與路名 | 官方英譯 | `忠孝東路三段` → `Sec. 3, Zhongxiao E. Rd.` |
+| 行政區與縣市 | 官方英譯 | `大安區` → `Da'an Dist.` |
+| 村里 | 官方英譯，只在沒有路名時輸出 | `木柵里` → `Muzha Vil.` |
+| 鄰、衖、室、臨時門牌、地下樓層 | 不輸出 | 見[要注意](/address-english#pitfalls) |
+
+解析時的正規化也會反映在英文地址上：合併前的縣市名換成現行名稱，郵局資料收錄的錯字路名換成正名，再查官方英譯。
+
+```csharp 舊縣名與錯字路名
+string? legacy = PostalAddress.Parse("台北縣板橋市文化路一段1號").ToEnglish();
+// "No. 1, Sec. 1, Wenhua Rd., Banqiao Dist., New Taipei City"
+
+string? typo = PostalAddress.Parse("臺北市信義區嘉與街1號").ToEnglish();
+// "No. 1, Jiaxing St., Xinyi Dist., Taipei City"
+```
+
+## 沒有路名的地址怎麼翻？ {#village}
+
+地址沒有路名、只有村里時，`ToEnglish()` 改用中華郵政的官方村里英譯放在路名的位置，例如 `木柵里` 輸出 `Muzha Vil.`。村里必須完整對上該行政區資料裡的村里，鄰不輸出。地址只要寫了路名，就只用路名，不會輸出村里。
+
+```csharp 沒有路名的村里地址
+string? village = PostalAddress.Parse("臺北市文山區木柵里10鄰5號").ToEnglish();
+// "No. 5, Muzha Vil., Wenshan Dist., Taipei City"
+```
+
+## 什麼時候回傳 null？ {#null}
+
+`ToEnglish()` 找不到官方英譯時回傳 `null`，有三種情況：缺少縣市或行政區；地址有路名，但該行政區的資料裡查不到這條路，或這條路沒有官方英譯；地址沒有路名，村里也查不到。有路名卻查不到時，不會改用村里的英譯。
+
+```csharp 回傳 null 的情況
+// 沒寫行政區
+string? noDistrict = PostalAddress.Parse("臺北市忠孝東路一段1號").ToEnglish(); // null
+
+// 查不到路名
+string? unknownRoad = PostalAddress.Parse("臺北市信義區不存在路1號").ToEnglish(); // null
+
+// 有路名但查不到，不會改用木柵里的英譯
+string? roadFirst = PostalAddress.Parse("臺北市文山區木柵里不存在路5號").ToEnglish(); // null
+
+// 沒有路名，村里也查不到
+string? unknownVillage = PostalAddress.Parse("臺北市文山區火星里5號").ToEnglish(); // null
+```
+
+字串根本不是地址時，`Parse` 會先丟出 `FormatException`，輪不到 `ToEnglish()`；輸入來自使用者時用 `TryParse`。
+
+## 怎麼加上郵遞區號？ {#zip-code}
+
+`ToEnglish()` 的結果只到縣市，不含郵遞區號與國名。中華郵政的[國際郵件橫式信封書寫方式](https://www.post.gov.tw/post/internet/Postal/index.jsp?ID=21003)把郵遞區號寫在縣市之後，國名另起一行；6 碼郵遞區號可以用 `ZipCode.Find` 查出來，接在英文地址後面。
+
+```csharp 英文地址加上郵遞區號
+string text = "臺北市中正區忠孝東路一段1號5樓";
+
+if (PostalAddress.TryParse(text, out PostalAddress? address)
+    && address.ToEnglish() is string english
+    && ZipCode.Find(text) is ZipCodeFoundResult found)
+{
+    Console.WriteLine($"{english} {found.ZipCode}");
+    // 5F., No. 1, Sec. 1, Zhongxiao E. Rd., Zhongzheng Dist., Taipei City 100231
+}
+```
+
+## 要注意 {#pitfalls}
+
+英文地址最常出問題的地方，是直接使用可能為 `null` 的結果，以及以為每個中文欄位都會翻出來。`ToEnglish()` 不輸出鄰、衖、室、臨時門牌與地下樓層，結果不含郵遞區號，也不檢查門牌是否存在。下面每一條寫出錯誤用法、會發生什麼，以及正確用法。
+
+- **不檢查 `null` 就使用結果**：查不到官方英譯時 `ToEnglish()` 回傳 `null`，直接串接字串會少掉整段地址，呼叫它的方法會丟出 `NullReferenceException`。先判斷 `null`，再請使用者確認行政區與路名，或改到中華郵政的英譯網頁查詢。
+- **地址有地下樓層、衖、室或鄰**：這些部分不會出現在結果裡，例如 `地下1樓` 整段被省略，`龍岡路三段243巷53弄48衖15號` 的 `48衖` 也不見了。需要這些資訊時，用中華郵政的中文地址英譯網頁查完整寫法；中華郵政的[地址英譯寫法](https://www.post.gov.tw/post/internet/Postal/sz_a_e_ta1.jsp)列出室（`Rm.`）、衖、鄰等字的英文。
+- **期待結果含郵遞區號或國名**：結果只到縣市。用 `ZipCode.Find` 補上郵遞區號（見[怎麼加上郵遞區號](/address-english#zip-code)），國際郵件另起一行寫國名。
+- **以為 `ToEnglish()` 會驗證地址**：它只查路名的英譯，不檢查門牌是否在投遞範圍內，`臺北市中正區三元街300號` 照樣輸出 `No. 300, Sanyuan St., Zhongzheng Dist., Taipei City`。要確認地址存在，先用 `ZipCode.ValidateAddress`。
+
+## 跟其他做法比較 {#comparison}
+
+把台灣地址翻成英文，常見的做法有中華郵政的中文地址英譯網頁、中華郵政的英譯 Web Service、一般翻譯工具，以及自己維護中英對照表。這幾種做法的差別，在於結果是否照中華郵政的官方英譯、能不能從程式批次處理，以及要不要連網與申請。
+
+- **中華郵政的[中文地址英譯](https://www.post.gov.tw/post/internet/Postal/index.jsp?ID=207)網頁**：官方結果，可以填巷、弄、號、樓、室，鄰與衖也有英譯。要逐欄選擇並輸入驗證碼，一次查一筆，適合人工查詢；中華郵政說明這項查詢著重在信件能送達。
+- **中華郵政的「中文地址英譯 Web Service」**：程式可以呼叫官方服務。要寄送書面申請書並登記 1 組固定 IP，每次查 1 筆，不定期維護時暫停服務；申請書註明結果供交寄郵件英文書寫參考，勿作其他用途書寫依據。申請書在[中華郵政下載專區](https://www.post.gov.tw/post/internet/Download/all_list.jsp?ID=2201)。
+- **一般翻譯工具（線上翻譯、生成式 AI）**：什麼文字都能丟，不用申請。但它們不是照中華郵政的路名英譯翻譯，路名可能被意譯或拼成別的拼音，順序與縮寫也不一定照郵局的寫法，同一個地址每次的結果也可能不同。
+- **自己維護中英對照表**：中華郵政下載專區也有路街與村里的中英對照檔，可以自己做查表。段、巷弄、門牌的格式，以及每次資料更新，都要自己處理。
+- **TaiwanUtilities 的 `ToEnglish()`**：離線、可以批次處理，路名、村里、行政區與縣市用官方英譯，查不到就回傳 `null`，不會自己拼音。不輸出鄰、衖、室、臨時門牌與地下樓層，結果不含郵遞區號與國名。
+
+## 資料從哪裡來？ {#data-source}
+
+英文的路名、村里、行政區與縣市名稱，跟郵遞區號一樣取自中華郵政官網下載專區的「3+3郵遞區號應用系統」安裝檔，依中華郵政股份有限公司「3+3 郵遞區號」公開授權聲明使用，每季隨套件更新。樓、號、巷、弄的英文寫法由套件依固定格式組成。
+
+- 資料的下載位置、授權與版本：見[郵遞區號資料從哪裡來](/zipcode#data-source)。
+- 授權條件：見常見問題的[可以商用嗎](/faq#commercial-use)。
+
+## 還有哪些相關功能？ {#related}
+
+英文地址建立在地址解析上，郵遞區號另有查詢功能：`PostalAddress.Parse` 把中文地址拆成縣市、路、巷、號、樓，`ZipCode.Find` 查 6 碼的 3+3 郵遞區號。查不到地址、資料多久更新、能不能商用等問題，集中在常見問題頁。
+
+:::cards
+- [台灣地址解析](/address) 把地址拆成縣市、路、巷、號、樓，並檢查縣市、行政區與路名是否存在。 `PostalAddress`
+- [3+3 郵遞區號查詢](/zipcode) 用地址查 6 碼的 3+3 郵遞區號，打到一半的地址也能列出候選。 `ZipCode`
+- [常見問題](/faq#address-not-found) 地址查不到怎麼辦、資料多久更新、能不能商用。
+:::
