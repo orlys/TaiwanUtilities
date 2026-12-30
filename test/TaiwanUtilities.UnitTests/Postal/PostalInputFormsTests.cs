@@ -161,4 +161,20 @@ public sealed class PostalInputFormsTests
         Assert.Equal(subNumber, parsed.SubNumbers is { Count: > 0 } ? string.Join("之", parsed.SubNumbers) : null);
         Assert.Equal(floor, parsed.Floor);
     }
+
+    // 路名以中文數字結尾，後面又接中文門牌：數字不能連著路名的尾巴一起轉
+    [Theory]
+    // 苗栗縣後龍鎮百三：「全」356004
+    [InlineData("苗栗縣後龍鎮百三一號", "356004")]
+    [InlineData("苗栗縣後龍鎮百三1號", "356004")]
+    // 苗栗縣獅潭鄉十一份四：「全」354002
+    [InlineData("苗栗縣獅潭鄉十一份四二十號", "354002")]
+    public void Find_RoadEndingInANumeralBeforeAChineseHouseNumber_IsFound(string address, string expected)
+    {
+        // Act
+        var result = ZipCode.Find(address);
+
+        // Assert
+        Assert.Equal(expected, result.ShouldBeFound().ZipCode);
+    }
 }
