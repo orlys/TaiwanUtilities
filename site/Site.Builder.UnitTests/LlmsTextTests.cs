@@ -151,7 +151,7 @@ public sealed class LlmsTextTests
         };
 
         // Act
-        var actual = LlmsText.CreateIndex("> 引言\n", "適用行", "| 2.x | 3.0 |", pages, []);
+        var actual = LlmsText.CreateIndex("> 引言\n", "適用行", "| 2.x | 3.0 |", pages, [], []);
 
         // Assert
         Assert.StartsWith("# TaiwanUtilities\n", actual);
@@ -167,7 +167,7 @@ public sealed class LlmsTextTests
     public void CreateIndex_ReplacesAppliesToken()
     {
         // Act
-        var actual = LlmsText.CreateIndex("> 引言\n> {{applies}}\n", "適用 TaiwanUtilities 3.x · 最後更新 2026-12-30", "| a |", [], []);
+        var actual = LlmsText.CreateIndex("> 引言\n> {{applies}}\n", "適用 TaiwanUtilities 3.x · 最後更新 2026-12-30", "| a |", [], [], []);
 
         // Assert
         Assert.Contains("> 適用 TaiwanUtilities 3.x · 最後更新 2026-12-30", actual);
@@ -185,13 +185,48 @@ public sealed class LlmsTextTests
         };
 
         // Act
-        var actual = LlmsText.CreateIndex("> 引言\n", "適用行", "| a |", [Page("/zipcode", "郵遞區號", 1)], apiPages);
+        var actual = LlmsText.CreateIndex("> 引言\n", "適用行", "| a |", [Page("/zipcode", "郵遞區號", 1)], apiPages, []);
 
         // Assert
         Assert.Contains("\n## API\n", actual);
         Assert.Contains("- [ZipCode](https://orlys.github.io/TaiwanUtilities/api/zip-code.md): 查詢地址的郵遞區號\n", actual);
         Assert.DoesNotContain("api/index.md", actual);
         Assert.True(actual.IndexOf("## 頁面", StringComparison.Ordinal) < actual.IndexOf("## API", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void CreateIndex_WithEnglishPages_ListsOptionalSection()
+    {
+        // Arrange
+        var apiPages = new[] { Page("/api/zip-code", "ZipCode", 0, PageKind.Api) with { Types = ["ZipCode"] } };
+        var englishPages = new[]
+        {
+            Page("/en/zipcode", "Taiwan zip codes in C#", 2) with { Language = "en", Description = "Look up zip codes." },
+            Page("/en/", "TaiwanUtilities for .NET", 1) with { Language = "en", Description = "Home." },
+            Page("/zipcode", "郵遞區號", 1),
+        };
+
+        // Act
+        var actual = LlmsText.CreateIndex("> 引言\n", "適用行", "| a |", [Page("/zipcode", "郵遞區號", 1)], apiPages, englishPages);
+
+        // Assert
+        var optional = actual.IndexOf("\n## Optional\n", StringComparison.Ordinal);
+        Assert.True(optional > actual.IndexOf("## API", StringComparison.Ordinal));
+        var section = actual[optional..];
+        Assert.Contains("- [Taiwan zip codes in C#](https://orlys.github.io/TaiwanUtilities/en/zipcode.md): Look up zip codes.\n", section);
+        Assert.Contains("- [TaiwanUtilities for .NET](https://orlys.github.io/TaiwanUtilities/en/index.md): Home.\n", section);
+        Assert.True(section.IndexOf("en/index.md", StringComparison.Ordinal) < section.IndexOf("en/zipcode.md", StringComparison.Ordinal));
+        Assert.DoesNotContain("TaiwanUtilities/zipcode.md", section);
+    }
+
+    [Fact]
+    public void CreateIndex_WithoutEnglishPages_OmitsOptionalSection()
+    {
+        // Act
+        var actual = LlmsText.CreateIndex("> 引言\n", "適用行", "| a |", [Page("/zipcode", "郵遞區號", 1)], [], []);
+
+        // Assert
+        Assert.DoesNotContain("## Optional", actual);
     }
 
     [Fact]

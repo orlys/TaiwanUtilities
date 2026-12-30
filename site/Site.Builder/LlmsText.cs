@@ -119,7 +119,8 @@ internal static class LlmsText
     /// <param name="migrationTable">改名對照表的行。</param>
     /// <param name="guidePages">所有頁面；只列中文指南頁，依 <see cref="ContentPage.Order"/>。</param>
     /// <param name="apiPages">API 頁；每個型別頁列一行，總覽頁不列。</param>
-    public static string CreateIndex(string intro, string appliesLine, string migrationTable, IReadOnlyList<ContentPage> guidePages, IReadOnlyList<ContentPage> apiPages)
+    /// <param name="englishPages">所有頁面；只列英文指南頁，依 <see cref="ContentPage.Order"/> 列在 <c>## Optional</c> 段。</param>
+    public static string CreateIndex(string intro, string appliesLine, string migrationTable, IReadOnlyList<ContentPage> guidePages, IReadOnlyList<ContentPage> apiPages, IReadOnlyList<ContentPage> englishPages)
     {
         var builder = new StringBuilder();
 
@@ -150,6 +151,24 @@ internal static class LlmsText
             foreach (var page in typePages)
             {
                 builder.Append($"- [{page.Types[0]}]({SiteUrls.ToTwinUrl(page.SitePath)}): {page.Description}\n");
+            }
+        }
+
+        var english = englishPages
+            .Where(page => page.Kind is PageKind.Guide)
+            .Where(page => page.Language is "en")
+            .OrderBy(page => page.Order)
+            .ToList();
+
+        // llmstxt.org 的 Optional 段：內容跟上面的中文頁相同，需要精簡時可以略過
+        if (english.Count > 0)
+        {
+            builder.Append("\n## Optional\n\n");
+            builder.Append("英文版的指南頁，內容與程式碼範例對應上面的中文頁。\n\n");
+
+            foreach (var page in english)
+            {
+                builder.Append($"- [{page.Title}]({SiteUrls.ToTwinUrl(page.SitePath)}): {page.Description}\n");
             }
         }
 

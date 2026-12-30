@@ -88,15 +88,23 @@ a:hover {
   top: 12px;
 }
 
-/* 版頭：右上角品牌標籤與粗黑線，下面是膠囊形主選單 */
+/* 版頭：第一列左邊語言切換、右邊品牌標籤，下面粗黑線，再下面是膠囊形主選單 */
 header {
   margin-bottom: 16px;
 }
 
-.brand {
-  margin: 0 0 14px;
+.masthead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
   padding-bottom: 12px;
   border-bottom: 4px solid var(--ink);
+}
+
+.brand {
+  margin: 0;
   text-align: right;
   text-transform: uppercase;
   font-family: var(--mono);
@@ -125,7 +133,8 @@ nav ol {
   list-style: none;
 }
 
-header nav a {
+header nav a,
+.lang {
   display: inline-flex;
   align-items: center;
   min-width: 44px;
@@ -138,7 +147,8 @@ header nav a {
   text-decoration: none;
 }
 
-header nav a:hover {
+header nav a:hover,
+.lang:hover {
   background: var(--panel);
 }
 

@@ -2,6 +2,8 @@ using System.Net;
 using System.Reflection;
 using System.Text;
 using System.Text.RegularExpressions;
+using Markdig;
+using Markdig.Syntax;
 using Site.Builder.Api;
 
 namespace Site.Builder;
@@ -97,6 +99,76 @@ internal static partial class SiteChecks
     }
 
     /// <summary>
+    /// 檢查翻譯：每個中文指南頁都有英文頁、每個英文頁都有中文頁（404 與 API 頁除外）。
+    /// </summary>
+    public static IReadOnlyList<string> CheckTranslations(IReadOnlyList<ContentPage> pages)
+    {
+        var errors = new List<string>();
+
+        foreach (var page in pages.Where(p => p.Kind is PageKind.Guide))
+        {
+            if (Hreflang.Counterpart(page, pages) is not null)
+            {
+                continue;
+            }
+
+            if (Hreflang.CounterpartPath(page) is not { } path)
+            {
+                errors.Add($"{page.SourceFile}：英文頁的網站路徑要放在 /en/ 底下：{page.SitePath}");
+            }
+            else if (page.Language is "en")
+            {
+                errors.Add($"{page.SourceFile}：英文頁 {page.SitePath} 沒有對應的中文頁 {path}");
+            }
+            else
+            {
+                errors.Add($"{page.SourceFile}：中文頁 {page.SitePath} 沒有對應的英文頁 {path}");
+            }
+        }
+
+        return errors;
+    }
+
+    /// <summary>
+    /// 檢查每對中英文頁的程式碼區塊：數量相同，且每個區塊去掉每行 <c>//</c> 之後的部分後內容相同，
+    /// 這樣 <c>SiteSampleTests</c> 一份斷言就涵蓋兩種語言。
+    /// </summary>
+    public static IReadOnlyList<string> CheckCodeParity(IReadOnlyList<ContentPage> pages)
+    {
+        var errors = new List<string>();
+        var pipeline = MarkdownRendering.CreatePipeline();
+
+        foreach (var english in pages.Where(p => p.Kind is PageKind.Guide).Where(p => p.Language is "en"))
+        {
+            // 沒有對應頁由 CheckTranslations 回報
+            if (Hreflang.Counterpart(english, pages) is not { } chinese)
+            {
+                continue;
+            }
+
+            var expected = CodeWithoutComments(chinese.Markdown, pipeline);
+            var actual = CodeWithoutComments(english.Markdown, pipeline);
+
+            if (actual.Count != expected.Count)
+            {
+                errors.Add($"{english.SourceFile}：程式碼區塊有 {actual.Count} 個，{chinese.SourceFile} 有 {expected.Count} 個");
+
+                continue;
+            }
+
+            for (var index = 0; index < actual.Count; index++)
+            {
+                if (string.Equals(actual[index], expected[index], StringComparison.Ordinal) is false)
+                {
+                    errors.Add($"{english.SourceFile}：第 {index + 1} 個程式碼區塊去掉 // 註解後跟 {chinese.SourceFile} 不同");
+                }
+            }
+        }
+
+        return errors;
+    }
+
+    /// <summary>
     /// 檢查輸出：連結與錨點、自家網址、對 AI 下指令的句子、JavaScript 與 llms-full.txt 的大小。
     /// </summary>
     /// <param name="textFiles">文字檔內容，key 是以 <c>/</c> 分隔的輸出相對路徑。</param>
@@ -135,6 +207,22 @@ internal static partial class SiteChecks
         }
 
         return errors;
+    }
+
+    // 每個程式碼區塊的每一行去掉 // 之後的部分與行尾空白
+    private static List<string> CodeWithoutComments(string markdown, MarkdownPipeline pipeline)
+    {
+        return Markdown.Parse(markdown, pipeline)
+            .Descendants<CodeBlock>()
+            .Select(block => string.Join('\n', block.Lines.ToString().Split("\n", StringSplitOptions.None).Select(StripComment)))
+            .ToList();
+    }
+
+    private static string StripComment(string line)
+    {
+        var comment = line.IndexOf("//", StringComparison.Ordinal);
+
+        return (comment < 0 ? line : line[..comment]).TrimEnd();
     }
 
     private static void CheckOwnUrls(string path, string text, List<string> errors)

@@ -161,6 +161,114 @@ public sealed class SiteChecksTests
         Assert.Empty(errors);
     }
 
+    [Fact]
+    public void CheckTranslations_WithPairedPages_ReportsNothing()
+    {
+        // Arrange
+        var pages = new[]
+        {
+            Page("/"),
+            Page("/en/", language: "en"),
+            Page("/zipcode"),
+            Page("/en/zipcode", language: "en"),
+            Page("/404") with { Kind = PageKind.NotFound },
+            Page("/api/zip-code") with { Kind = PageKind.Api },
+        };
+
+        // Act
+        var errors = SiteChecks.CheckTranslations(pages);
+
+        // Assert
+        Assert.Empty(errors);
+    }
+
+    [Fact]
+    public void CheckTranslations_WithMissingEnglishPage_ReportsPath()
+    {
+        // Act
+        var errors = SiteChecks.CheckTranslations([Page("/"), Page("/en/", language: "en"), Page("/zipcode")]);
+
+        // Assert
+        var error = Assert.Single(errors);
+        Assert.Contains("/en/zipcode", error);
+    }
+
+    [Fact]
+    public void CheckTranslations_WithOrphanEnglishPage_ReportsPath()
+    {
+        // Act
+        var errors = SiteChecks.CheckTranslations([Page("/zipcode"), Page("/en/zipcode", language: "en"), Page("/en/faq", language: "en")]);
+
+        // Assert
+        var error = Assert.Single(errors);
+        Assert.Contains("/en/faq", error);
+    }
+
+    [Fact]
+    public void CheckTranslations_WithEnglishPathOutsideEn_ReportsPath()
+    {
+        // Act
+        var errors = SiteChecks.CheckTranslations([Page("/faq", language: "en")]);
+
+        // Assert
+        var error = Assert.Single(errors);
+        Assert.Contains("/faq", error);
+    }
+
+    private static ContentPage[] Pair(string chineseMarkdown, string englishMarkdown)
+    {
+        return
+        [
+            Page("/zipcode") with { Markdown = chineseMarkdown, SourceFile = "zipcode.md" },
+            Page("/en/zipcode", language: "en") with { Markdown = englishMarkdown, SourceFile = "en/zipcode.md" },
+        ];
+    }
+
+    [Fact]
+    public void CheckCodeParity_WithOnlyCommentsTranslated_ReportsNothing()
+    {
+        // Arrange
+        var pages = Pair(
+            "# 郵遞區號\n\n```csharp 查詢\n// 查郵遞區號\nvar result = ZipCode.Find(\"臺北市信義區市府路1號\"); // 110204\n```\n\n```shell 安裝\ndotnet add package TaiwanUtilities\n```\n",
+            "# Zip codes\n\n```csharp Lookup\n// Look up the zip code\nvar result = ZipCode.Find(\"臺北市信義區市府路1號\");   // 110204 (Taipei City Hall)\n```\n\n```shell Install\ndotnet add package TaiwanUtilities\n```\n");
+
+        // Act
+        var errors = SiteChecks.CheckCodeParity(pages);
+
+        // Assert
+        Assert.Empty(errors);
+    }
+
+    [Fact]
+    public void CheckCodeParity_WithChangedCode_ReportsPage()
+    {
+        // Arrange
+        var pages = Pair(
+            "```csharp 查詢\nvar result = ZipCode.Find(\"臺北市信義區市府路1號\");\n```\n",
+            "```csharp Lookup\nvar result = ZipCode.Find(\"Taipei City Hall\");\n```\n");
+
+        // Act
+        var errors = SiteChecks.CheckCodeParity(pages);
+
+        // Assert
+        var error = Assert.Single(errors);
+        Assert.Contains("en/zipcode.md", error);
+    }
+
+    [Fact]
+    public void CheckCodeParity_WithMissingBlock_ReportsPage()
+    {
+        // Arrange
+        var pages = Pair("```csharp 甲\na();\n```\n\n```csharp 乙\nb();\n```\n", "```csharp A\na();\n```\n");
+
+        // Act
+        var errors = SiteChecks.CheckCodeParity(pages);
+
+        // Assert
+        var error = Assert.Single(errors);
+        Assert.Contains("en/zipcode.md", error);
+    }
+
     private static IReadOnlyList<string> CheckOutput(IReadOnlyDictionary<string, string> files, params string[] extraFiles)
     {
         var all = new HashSet<string>(files.Keys);

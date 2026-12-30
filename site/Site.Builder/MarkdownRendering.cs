@@ -250,7 +250,7 @@ internal static partial class MarkdownRendering
 
     /// <summary>
     /// 表格外面包一層可以橫向捲動、能用鍵盤聚焦的區塊，手機上表格捲動而整頁不捲動。
-    /// 每頁建一個新的渲染器，標籤依頁內順序編號，同一頁的 region 名稱不重複。
+    /// 每頁建一個新的渲染器，標籤依頁內順序編號，同一頁的標籤不重複。
     /// </summary>
     private sealed class ScrollableTableRenderer : HtmlTableRenderer
     {
@@ -265,7 +265,8 @@ internal static partial class MarkdownRendering
         protected override void Write(HtmlRenderer renderer, Table table)
         {
             renderer.EnsureLine();
-            renderer.WriteLine($"<div class=\"table-scroll\" tabindex=\"0\" role=\"region\" aria-label=\"{_text.TableLabel} {++_count}\">");
+            // 跟程式碼區塊一樣用 group：能命名又不算地標，API 頁幾十個參數表不會塞滿地標清單
+            renderer.WriteLine($"<div class=\"table-scroll\" tabindex=\"0\" role=\"group\" aria-label=\"{_text.TableLabel} {++_count}\">");
             base.Write(renderer, table);
             renderer.EnsureLine();
             renderer.WriteLine("</div>");
