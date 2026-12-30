@@ -194,7 +194,6 @@ h3 {
 p,
 ul,
 ol,
-table,
 pre {
   margin: 0 0 20px;
 }
@@ -317,20 +316,32 @@ pre:focus-visible {
   padding: 0;
 }
 
-/* 固定欄寬：長型別名稱在欄內換行，不會擠壓其他欄或撐出橫向捲動 */
+/* 表格包在 .table-scroll 裡（MarkdownRendering 產生）：太寬時框內橫向捲動，整頁不捲動 */
+.table-scroll {
+  overflow-x: auto;
+  margin: 0 0 20px;
+}
+
 table {
   width: 100%;
   border-collapse: collapse;
-  table-layout: fixed;
   font-size: 15px;
 }
 
+/* 中文只在標點與空白處換行，欄位不會被擠成一兩個字寬 */
 th,
 td {
   padding: 8px 10px;
   border-bottom: 1px solid var(--hair);
   text-align: left;
   vertical-align: top;
+  word-break: keep-all;
+}
+
+/* 型別與成員名稱保持完整，不在中間斷開 */
+th code,
+td code {
+  white-space: nowrap;
 }
 
 th {

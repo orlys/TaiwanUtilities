@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using Markdig;
 using Markdig.Extensions.CustomContainers;
+using Markdig.Extensions.Tables;
 using Markdig.Renderers;
 using Markdig.Renderers.Html;
 using Markdig.Syntax;
@@ -68,8 +69,10 @@ internal static partial class MarkdownRendering
 
         var writer = new StringWriter();
         var renderer = new HtmlRenderer(writer);
+        var text = UiText.For(page.Language);
         pipeline.Setup(renderer);
-        renderer.ObjectRenderers.ReplaceOrAdd<CodeBlockRenderer>(new LabelledCodeBlockRenderer(UiText.For(page.Language)));
+        renderer.ObjectRenderers.ReplaceOrAdd<CodeBlockRenderer>(new LabelledCodeBlockRenderer(text));
+        renderer.ObjectRenderers.ReplaceOrAdd<HtmlTableRenderer>(new ScrollableTableRenderer(text));
         renderer.Render(document);
         writer.Flush();
 
@@ -241,6 +244,28 @@ internal static partial class MarkdownRendering
             renderer.Write('>');
             renderer.WriteLeafRawLines(obj, true, true);
             renderer.WriteLine("</code></pre>");
+        }
+    }
+
+    /// <summary>
+    /// 表格外面包一層可以橫向捲動、能用鍵盤聚焦的區塊，手機上表格捲動而整頁不捲動。
+    /// </summary>
+    private sealed class ScrollableTableRenderer : HtmlTableRenderer
+    {
+        private readonly UiText _text;
+
+        public ScrollableTableRenderer(UiText text)
+        {
+            _text = text;
+        }
+
+        protected override void Write(HtmlRenderer renderer, Table table)
+        {
+            renderer.EnsureLine();
+            renderer.WriteLine($"<div class=\"table-scroll\" tabindex=\"0\" role=\"region\" aria-label=\"{_text.TableLabel}\">");
+            base.Write(renderer, table);
+            renderer.EnsureLine();
+            renderer.WriteLine("</div>");
         }
     }
 }

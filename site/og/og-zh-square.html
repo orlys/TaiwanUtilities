@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<title>正方形社群預覽圖（中文）</title>
+<!-- 1200×1200 的正方形社群預覽圖（JSON-LD image 與手動貼文用）。改完在 repo 根目錄重新截圖（這台機器的 Chrome 要加 --no-sandbox）：chrome --no-sandbox --headless --hide-scrollbars --window-size=1200,1200 --screenshot=site/static/og-zh-square.png "file://$PWD/site/og/og-zh-square.html" -->
+<style>
+/* 跟網站同一份 IBM Plex Mono（只有拉丁字母子集，中文不受影響） */
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-weight: 400;
+  src: url("../assets/fonts/ibm-plex-mono-regular-latin1.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-weight: 700;
+  src: url("../assets/fonts/ibm-plex-mono-bold-latin1.woff2") format("woff2");
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 1200px;
+  height: 1200px;
+  margin: 0;
+  padding: 88px 96px 80px;
+  background: #fff;
+  color: #111;
+  font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+}
+
+.brand {
+  align-self: flex-end;
+  margin: 0;
+  font-family: "IBM Plex Mono", monospace;
+  line-height: 1.35;
+  text-align: right;
+}
+
+.brand b {
+  display: block;
+  font-size: 40px;
+  letter-spacing: .24em;
+}
+
+.brand span {
+  color: #6e6e6e;
+  font-size: 32px;
+  letter-spacing: .18em;
+}
+
+h1 {
+  margin: auto 0 0;
+  font-size: 200px;
+  line-height: 1.2;
+  letter-spacing: .18em;
+}
+
+.rule {
+  height: 16px;
+  margin: 40px 0 44px;
+  background: #111;
+}
+
+.features {
+  margin: 0;
+  font-size: 48px;
+  font-weight: 700;
+  line-height: 1.6;
+  letter-spacing: .1em;
+}
+
+.url {
+  margin: 40px 0 0;
+  color: #6e6e6e;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 32px;
+}
+</style>
+</head>
+<body>
+<p class="brand"><b>TAIWANUTILITIES</b><span>.NET · NUGET</span></p>
+<h1>台灣<br>在地資料</h1>
+<div class="rule"></div>
+<p class="features">郵遞區號 · 地址 · 證號 · 民國日期<br>國定假日 · 中文數字 · 髒話過濾</p>
+<p class="url">orlys.github.io/TaiwanUtilities</p>
+</body>
+</html>

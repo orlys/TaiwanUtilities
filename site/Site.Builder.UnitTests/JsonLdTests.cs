@@ -84,6 +84,33 @@ public sealed class JsonLdTests
     }
 
     [Fact]
+    public void ForPage_Guide_ListsSquareThenWideImage()
+    {
+        // Act
+        var graph = Graph(JsonLd.ForPage(Page("/zipcode"), "3.0"));
+
+        // Assert
+        var article = graph.Single(e => e.GetProperty("@type").GetString() == "TechArticle");
+        var images = article.GetProperty("image").EnumerateArray().Select(e => e.GetString()).ToList();
+        Assert.Equal([$"{SiteUrls.BaseUrl}/og-zh-square.png", $"{SiteUrls.BaseUrl}/og-zh.png"], images);
+    }
+
+    [Fact]
+    public void ForPage_EnglishGuide_ListsEnglishImages()
+    {
+        // Arrange
+        var page = Page("/en/zipcode") with { Language = "en" };
+
+        // Act
+        var graph = Graph(JsonLd.ForPage(page, "3.0"));
+
+        // Assert
+        var article = graph.Single(e => e.GetProperty("@type").GetString() == "TechArticle");
+        var images = article.GetProperty("image").EnumerateArray().Select(e => e.GetString()).ToList();
+        Assert.Equal([$"{SiteUrls.BaseUrl}/og-en-square.png", $"{SiteUrls.BaseUrl}/og-en.png"], images);
+    }
+
+    [Fact]
     public void ForPage_WithScriptTagInText_DoesNotEmitClosingScript()
     {
         // Act

@@ -164,6 +164,27 @@ public sealed class MarkdownRenderingTests
     }
 
     [Fact]
+    public void Render_WithTable_WrapsInLabelledScrollRegion()
+    {
+        // Act
+        var actual = Render("| 需求 | 呼叫 |\n|---|---|\n| 查郵遞區號 | `ZipCode.Find(string)` |");
+
+        // Assert
+        Assert.Matches(@"<div class=""table-scroll"" tabindex=""0"" role=""region"" aria-label=""表格"">\s*<table>[\s\S]*</table>\s*</div>", actual.Html);
+        Assert.Empty(actual.Errors);
+    }
+
+    [Fact]
+    public void Render_WithEnglishTable_UsesEnglishLabel()
+    {
+        // Act
+        var actual = Render("| Need | Call |\n|---|---|\n| Find | `ZipCode.Find(string)` |", "en");
+
+        // Assert
+        Assert.Contains("role=\"region\" aria-label=\"Table\">", actual.Html);
+    }
+
+    [Fact]
     public void Render_ReturnsH1Text()
     {
         // Act

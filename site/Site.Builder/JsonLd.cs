@@ -101,6 +101,7 @@ internal static class JsonLd
                 ["isPartOf"] = Ref(websiteId),
                 ["author"] = Ref($"{SiteUrls.BaseUrl}/#author"),
                 ["about"] = Ref($"{SiteUrls.BaseUrl}/#software"),
+                ["image"] = new JsonArray($"{SiteUrls.BaseUrl}/{text.OgSquareImage}", $"{SiteUrls.BaseUrl}/{text.OgImage}"),
             });
             graph.Add(new JsonObject
             {

@@ -11,6 +11,7 @@ internal sealed class UiText
     public static UiText Zh { get; } = new()
     {
         CodeLabelPrefix = "程式碼：",
+        TableLabel = "表格",
         TwinUrlLabel = "網址：",
         MetaLineFormat = "適用 TaiwanUtilities {0} · 最後更新 {1}",
         SkipLink = "跳到主要內容",
@@ -21,6 +22,7 @@ internal sealed class UiText
         LicenseLinkText = "授權說明",
         OgLocale = "zh_TW",
         OgImage = "og-zh.png",
+        OgSquareImage = "og-zh-square.png",
         OgImageAlt = "TaiwanUtilities：台灣在地資料的 .NET 工具庫",
     };
 
@@ -30,6 +32,7 @@ internal sealed class UiText
     public static UiText En { get; } = new()
     {
         CodeLabelPrefix = "Code: ",
+        TableLabel = "Table",
         TwinUrlLabel = "URL: ",
         MetaLineFormat = "For TaiwanUtilities {0} · Last updated {1}",
         SkipLink = "Skip to main content",
@@ -40,6 +43,7 @@ internal sealed class UiText
         LicenseLinkText = "License details",
         OgLocale = "en_US",
         OgImage = "og-en.png",
+        OgSquareImage = "og-en-square.png",
         OgImageAlt = "TaiwanUtilities: Taiwan utilities for .NET",
     };
 
@@ -47,6 +51,11 @@ internal sealed class UiText
     /// 程式碼區塊 aria-label 的前綴。
     /// </summary>
     public string CodeLabelPrefix { get; private init; } = string.Empty;
+
+    /// <summary>
+    /// 可以橫向捲動的表格外框的 aria-label。
+    /// </summary>
+    public string TableLabel { get; private init; } = string.Empty;
 
     /// <summary>
     /// Markdown 副本的網址行標籤。
@@ -97,6 +106,11 @@ internal sealed class UiText
     /// 社群預覽圖的檔名。
     /// </summary>
     public string OgImage { get; private init; } = string.Empty;
+
+    /// <summary>
+    /// 正方形社群預覽圖的檔名（1200×1200，給 JSON-LD 的 image 與手動貼文用）。
+    /// </summary>
+    public string OgSquareImage { get; private init; } = string.Empty;
 
     /// <summary>
     /// 社群預覽圖的替代文字。
