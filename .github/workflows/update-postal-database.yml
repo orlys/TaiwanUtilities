@@ -15,7 +15,11 @@ jobs:
     runs-on: windows-latest
     permissions:
       contents: write
-      actions: write   # 觸發 ci.yml 發佈
+      actions: write         # 觸發 ci.yml 發佈
+      pull-requests: write   # 需要人工確認時開 PR
+      issues: write          # 不能開 PR 時改開 issue
+    env:
+      PYTHONUTF8: '1'
 
     steps:
       - name: Checkout repository
@@ -33,6 +37,10 @@ jobs:
 
       - name: Generate holiday data
         run: t4 ${{ github.workspace }}/src/TaiwanUtilities/RocDateTime/RocHolidayDataSet.tt
+
+      # 產生後的判斷（推 main、開 PR 或不做事）在 tools/postal/postal_update.py，先跑它的單元測試
+      - name: Test update script
+        run: python -m unittest discover -s tools/postal -v
 
       - name: Download rall1.dbf from Postal Service
         id: download
@@ -56,47 +64,72 @@ jobs:
             exit 1
           }
 
+      # codegen 拒寫（多半是官方答案表和新的 rall1 對不上）時不讓 job 停在這裡，交給後面開 PR
       - name: Run codegen to generate PostalData.g.cs
         id: codegen
         shell: pwsh
         run: |
+          [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
           Write-Host "開始產生 PostalData.g.cs..." -ForegroundColor Cyan
           dotnet run --project tools/postal/Postal.Builder/ -- codegen `
             temp\rall1.dbf `
-            src\TaiwanUtilities\Postal\PostalData.g.cs
-
-          if ($LASTEXITCODE -ne 0) {
-            Write-Error "codegen 失敗"
-            exit 1
-          }
-
-          $outFile = "src\TaiwanUtilities\Postal\PostalData.g.cs"
-          if (Test-Path $outFile) {
-            $lines = (Get-Content $outFile).Count
+            src\TaiwanUtilities\Postal\PostalData.g.cs *>&1 | Tee-Object -FilePath postal-update.log
+          $code = $LASTEXITCODE
+          echo "exit_code=$code" >> $env:GITHUB_OUTPUT
+          if ($code -eq 0) {
+            $lines = (Get-Content "src\TaiwanUtilities\Postal\PostalData.g.cs").Count
             echo "line_count=$lines" >> $env:GITHUB_OUTPUT
-            echo "success=true" >> $env:GITHUB_OUTPUT
             Write-Host "產生完成：$lines 行" -ForegroundColor Green
           } else {
-            Write-Error "codegen 失敗：找不到 PostalData.g.cs"
-            exit 1
+            Write-Host "::warning::codegen 拒絕寫入（結束碼 $code），交給人工確認"
           }
+          exit 0
 
-      - name: Verify build with generated data
+      - name: Check for data changes
+        id: changes
+        if: steps.codegen.outputs.exit_code == '0'
         shell: pwsh
         run: |
-          Write-Host "驗證建置..." -ForegroundColor Cyan
-          dotnet build src/TaiwanUtilities/ --configuration Release
-          if ($LASTEXITCODE -ne 0) {
-            Write-Error "建置驗證失敗"
-            exit 1
+          $outFile = "src/TaiwanUtilities/Postal/PostalData.g.cs"
+
+          # 產生日期每次都不同；只差日期的兩行就視為沒有變動，避免每月白發一版
+          git diff --quiet -I "Generated" -- $outFile
+          if ($LASTEXITCODE -eq 0) {
+            git checkout -- $outFile
+            echo "changed=false" >> $env:GITHUB_OUTPUT
+            Write-Host "資料沒有變動（只差產生日期），略過測試與提交" -ForegroundColor Yellow
+          } else {
+            echo "changed=true" >> $env:GITHUB_OUTPUT
           }
-          Write-Host "建置驗證成功" -ForegroundColor Green
+          exit 0
+
+      # 先測再提交：資料改到官方查過的地址答案時，不讓 main 變紅、擋住假日資料的發佈
+      - name: Test with generated data
+        id: test
+        if: steps.changes.outputs.changed == 'true'
+        shell: pwsh
+        run: |
+          [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+          dotnet test test/TaiwanUtilities.UnitTests --configuration Release *>&1 | Tee-Object -FilePath postal-update.log -Append
+          $library = $LASTEXITCODE
+          dotnet test tools/postal/Postal.Builder.UnitTests --configuration Release *>&1 | Tee-Object -FilePath postal-update.log -Append
+          $builder = $LASTEXITCODE
+          $code = if (($library -eq 0) -and ($builder -eq 0)) { 0 } else { 1 }
+          echo "exit_code=$code" >> $env:GITHUB_OUTPUT
+          exit 0
+
+      - name: Decide what to do with the generated data
+        id: decide
+        run: >-
+          python tools/postal/postal_update.py decide
+          "--codegen-exit=${{ steps.codegen.outputs.exit_code }}"
+          "--changed=${{ steps.changes.outputs.changed }}"
+          "--tests-exit=${{ steps.test.outputs.exit_code }}"
 
       - name: Commit and push PostalData.g.cs
         id: commit
+        if: steps.decide.outputs.action == 'publish'
         shell: pwsh
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           $fileDate = "${{ steps.download.outputs.file_date }}"
           $lineCount = "${{ steps.codegen.outputs.line_count }}"
@@ -104,27 +137,46 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
 
-          $outFile = "src/TaiwanUtilities/Postal/PostalData.g.cs"
+          git add src/TaiwanUtilities/Postal/PostalData.g.cs
+          git commit -m "chore(postal): update PostalData.g.cs from $fileDate DBF ($lineCount lines)"
+          git push
+          if ($LASTEXITCODE -ne 0) { Write-Error "git push 失敗"; exit 1 }
+          echo "pushed=true" >> $env:GITHUB_OUTPUT
+          Write-Host "已提交並推送 PostalData.g.cs" -ForegroundColor Green
 
-          # 產生日期每次都不同；只差日期的兩行就視為沒有變動，避免每月白發一版
-          git diff --quiet -I "Generated" -- $outFile
-          if ($LASTEXITCODE -eq 0) {
-            git checkout -- $outFile
-            Write-Host "資料沒有變動（只差產生日期），略過提交" -ForegroundColor Yellow
+      # 交給人看：產生的檔案與 log 推到分支、開 PR，main 不動；job 仍以失敗結束，失敗通知照常寄出
+      - name: Push to a branch and open a pull request for review
+        if: steps.decide.outputs.action == 'review'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $fileDate = "${{ steps.download.outputs.file_date }}"
+          $branch = "postal-update/run-${{ github.run_id }}"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git switch -c $branch
+          git add src/TaiwanUtilities/Postal/PostalData.g.cs
+          git add -f postal-update.log
+          git commit -m "chore(postal): data from $fileDate DBF needs review"
+          git push origin $branch
+          if ($LASTEXITCODE -ne 0) { Write-Error "git push 失敗"; exit 1 }
+
+          python tools/postal/postal_update.py body `
+            "--codegen-exit=${{ steps.codegen.outputs.exit_code }}" `
+            "--tests-exit=${{ steps.test.outputs.exit_code }}" `
+            "--file-date=$fileDate" "--branch=$branch" "--repository=${{ github.repository }}" `
+            --log postal-update.log --output pr-body.md
+          $title = "chore(postal): $fileDate 的郵遞資料需要人工確認"
+          gh pr create --base main --head $branch --title $title --body-file pr-body.md
+          if ($LASTEXITCODE -ne 0) {
+            # repo 沒開「Allow GitHub Actions to create and approve pull requests」時 GITHUB_TOKEN 不能開 PR，改開 issue
+            gh issue create --title $title --body-file pr-body.md
           }
 
-          git add $outFile
-
-          $status = git status --porcelain
-          if ($status) {
-            git commit -m "chore(postal): update PostalData.g.cs from $fileDate DBF ($lineCount lines)"
-            git push
-            if ($LASTEXITCODE -ne 0) { Write-Error "git push 失敗"; exit 1 }
-            echo "pushed=true" >> $env:GITHUB_OUTPUT
-            Write-Host "已提交並推送 PostalData.g.cs" -ForegroundColor Green
-          } else {
-            Write-Host "PostalData.g.cs 無變更，略過提交" -ForegroundColor Yellow
-          }
+          Write-Host "::error::郵遞資料需要人工確認，main 沒有更新；產生的檔案在分支 $branch"
+          exit 1
 
       # GITHUB_TOKEN 推送的 commit 不會觸發 push 事件，改用 workflow_dispatch 明確啟動測試與發佈
       - name: Trigger CI/CD to test and publish

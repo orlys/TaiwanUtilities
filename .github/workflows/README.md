@@ -14,7 +14,7 @@
 
 ### 建置與測試（build-and-test）
 - **平台**: Ubuntu、Windows、macOS
-- **步驟**: 依 `global.json` 安裝 SDK → 安裝 dotnet-t4 → 還原 → 以 T4 產生假日資料 → 建置（Release）→ 測試 → 在 Linux 上跑 `tools/holidays/` 的 Python 單元測試 → 上傳測試結果
+- **步驟**: 依 `global.json` 安裝 SDK → 安裝 dotnet-t4 → 還原 → 以 T4 產生假日資料 → 建置（Release）→ 測試 → 在 Linux 上跑 `tools/holidays/` 與 `tools/postal/` 的 Python 單元測試 → 上傳測試結果
 - 測試跑方案裡所有的測試專案：`TaiwanUtilities.UnitTests`、`DotNetVersionUpdater.Tests` 與 `ReleaseVersion.Tests`（版號計算）
 
 ### 發佈（changes、pack-and-publish）
@@ -57,10 +57,18 @@
 - **手動觸發**: workflow_dispatch
 
 ### 執行步驟
-1. 下載中華郵政最新安裝檔，取出 rall1.dbf 與三個補充表（village1.DBF、village.DBF、uroad.dbf）
-2. 使用 Postal.Builder codegen 產生 `PostalData.g.cs`（同時讀取 rall1.dbf 同目錄的三個補充表）
-3. 用產生的資料建置函式庫驗證
-4. 資料有變動（不只產生日期）才 commit 並推送 `PostalData.g.cs`，再觸發 CI 發佈
+1. 跑 `tools/postal/` 的 Python 單元測試（`postal_update.py` 的判斷）
+2. 下載中華郵政最新安裝檔，取出 rall1.dbf 與三個補充表（village1.DBF、village.DBF、uroad.dbf）
+3. 使用 Postal.Builder codegen 產生 `PostalData.g.cs`（同時讀取 rall1.dbf 同目錄的三個補充表，並對照內嵌的官方答案表），輸出存進 `postal-update.log`
+4. 資料只差產生日期時捨棄，不測試也不提交
+5. 資料有變動時，先用產生的資料跑 `TaiwanUtilities.UnitTests` 與 `Postal.Builder.UnitTests`（輸出附加到同一份 log）
+6. 由 `tools/postal/postal_update.py decide` 決定下一步：
+   - **測試通過** → commit 並推送 `PostalData.g.cs`，再觸發 CI 發佈
+   - **codegen 拒寫或測試失敗** → 產生的檔案與 log 推到 `postal-update/run-<run id>` 分支並開 PR（說明由 `postal_update.py body` 產生，附 log 尾巴），main 不動，假日資料照常發佈；job 以失敗結束。
+     codegen 拒寫多半是官方答案表（`tools/postal/Postal.Builder/OfficialAnswers.tsv`）和新的 rall1 對不上，要向中華郵政官方重新查證那幾列
+   - **資料沒有變動** → 結束
+
+開 PR 需要 repo 設定的「Allow GitHub Actions to create and approve pull requests」；沒開時 `GITHUB_TOKEN` 不能開 PR，改開一個內容相同的 issue。
 
 ### 系統需求
 - **Runner**: `windows-latest`（安裝檔僅支援 Windows）
@@ -103,6 +111,7 @@
 ### 權限需求
 - `contents: write` - 建立分支和提交
 - `pull-requests: write` - 建立 Pull Request
+- `issues: write` - 不能開 PR 時改開 issue（update-postal-database.yml）
 
 這些權限由 `GITHUB_TOKEN` 自動提供。
 
