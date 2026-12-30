@@ -111,7 +111,7 @@ partial struct RocDateTime
             result = default;
 
             var groups = new List<string>();
-            if ((s is null) || (BuildPattern(format, groups) is not { } pattern))
+            if ((s is null) || (BuildExactPattern(format, groups) is not { } pattern))
             {
                 return false;
             }
@@ -166,14 +166,14 @@ partial struct RocDateTime
             }
             catch (ArgumentOutOfRangeException)
             {
-                // 格式相符但日期不存在或超出範圍，與 Parse 相同用建構式檢查
+                // 格式相符但日期不存在或超出範圍；範圍由建構式檢查
                 return false;
             }
             return true;
         }
 
         // 每個 case 對應 FormatCore 的同一個 case；群組名稱是欄位字母加流水號，記在 groups。不是格式時回傳 null
-        private static string? BuildPattern(string format, List<string> groups)
+        private static string? BuildExactPattern(string format, List<string> groups)
         {
             const string CHINESE = "[〇一二三四五六七八九十百]+";
             const string YEAR = @"\^?[0-9]{1,3}";
@@ -206,18 +206,20 @@ partial struct RocDateTime
                 RocDateTimeFormats.LongTime or "TIME"
                     => Field('H', ONE_OR_TWO_DIGITS) + "時" + Field('m', ONE_OR_TWO_DIGITS) + "分" + Field('s', ONE_OR_TWO_DIGITS) + "秒",
 
-                RocDateTimeFormats.ShortFull or "full" => BuildPattern("date", groups) + " " + BuildPattern("time", groups),
-                RocDateTimeFormats.LongFull or "FULL" => BuildPattern("DATE", groups) + BuildPattern("TIME", groups),
+                RocDateTimeFormats.ShortFull or "full" => BuildExactPattern("date", groups) + " " + BuildExactPattern("time", groups),
+                RocDateTimeFormats.LongFull or "FULL" => BuildExactPattern("DATE", groups) + BuildExactPattern("TIME", groups),
 
                 // 時間是午夜時 ToString 只寫日期，兩種寫法都收
-                RocDateTimeFormats.ShortGeneral => $"(?:{BuildPattern("date", groups)}|{BuildPattern("date", groups)} {BuildPattern("time", groups)})",
-                RocDateTimeFormats.LongGeneral => $"(?:{BuildPattern("DATE", groups)}|{BuildPattern("DATE", groups)} {BuildPattern("TIME", groups)})",
+                RocDateTimeFormats.ShortGeneral
+                    => $"(?:{BuildExactPattern("date", groups)}|{BuildExactPattern("date", groups)} {BuildExactPattern("time", groups)})",
+                RocDateTimeFormats.LongGeneral
+                    => $"(?:{BuildExactPattern("DATE", groups)}|{BuildExactPattern("DATE", groups)} {BuildExactPattern("TIME", groups)})",
 
-                RocDateTimeFormats.EraDate => BuildPattern("民國年", groups) + BuildPattern("月", groups) + BuildPattern("日", groups),
-                RocDateTimeFormats.Date => BuildPattern("年", groups) + BuildPattern("月", groups) + BuildPattern("日", groups),
-                RocDateTimeFormats.Time => BuildPattern("時", groups) + BuildPattern("分", groups) + BuildPattern("秒", groups),
+                RocDateTimeFormats.EraDate => BuildExactPattern("民國年", groups) + BuildExactPattern("月", groups) + BuildExactPattern("日", groups),
+                RocDateTimeFormats.Date => BuildExactPattern("年", groups) + BuildExactPattern("月", groups) + BuildExactPattern("日", groups),
+                RocDateTimeFormats.Time => BuildExactPattern("時", groups) + BuildExactPattern("分", groups) + BuildExactPattern("秒", groups),
 
-                var formats when !string.IsNullOrWhiteSpace(formats) && GetFormatPattern().IsMatch(formats) => BuildCustomPattern(formats, groups),
+                var formats when !string.IsNullOrWhiteSpace(formats) && GetFormatPattern().IsMatch(formats) => BuildCustomExactPattern(formats, groups),
 
                 _ => null,
             };
@@ -231,14 +233,14 @@ partial struct RocDateTime
         }
 
         // 自訂組合格式：認得的片段換成對應的格式，其餘字元照字面比對
-        private static string BuildCustomPattern(string format, List<string> groups)
+        private static string BuildCustomExactPattern(string format, List<string> groups)
         {
             var builder = new StringBuilder();
             var position = 0;
             foreach (Match token in GetFormatPattern().Matches(format))
             {
                 builder.Append(Regex.Escape(format.Substring(position, token.Index - position)));
-                builder.Append(BuildPattern(token.Groups["FORMAT"].Value, groups));
+                builder.Append(BuildExactPattern(token.Groups["FORMAT"].Value, groups));
                 position = token.Index + token.Length;
             }
             builder.Append(Regex.Escape(format.Substring(position)));
