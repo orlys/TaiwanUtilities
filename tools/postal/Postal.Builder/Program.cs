@@ -560,6 +560,29 @@ class Program
 
         PrintSelfCheck(RuleSelfCheck.Run(groups.Values, encodedRules));
 
+        // 4b. 官方答案表：rall1 推不出官方答案的門牌，查詢時先比；表和 rall1 對不上就不更新
+        var officialIssues = new List<string>();
+        var officialAnswers = OfficialAnswers.Parse(OfficialAnswers.ReadEmbedded(), officialIssues);
+        officialIssues.AddRange(OfficialAnswers.Validate(officialAnswers, groups, encodedRules));
+        if (officialIssues.Count > 0)
+        {
+            Console.WriteLine($"\n❌ 錯誤: 官方答案表（OfficialAnswers.tsv）有 {officialIssues.Count:N0} 個問題，不寫入 {outputPath}");
+            foreach (var issue in officialIssues)
+            {
+                Console.WriteLine($"  {issue}");
+            }
+
+            return 1;
+        }
+
+        // 只是提醒，不擋產生：rall1 改版後已經查得到官方答案，這一列可以刪掉
+        foreach (var redundant in OfficialAnswers.FindRedundant(officialAnswers, groups, encodedRules))
+        {
+            Console.WriteLine($"⚠ 官方答案表第 {redundant.Line} 行 {redundant.City}{redundant.District}{redundant.Road}「{redundant.Scope}」只靠 rall1 就查得到官方答案，可以刪掉");
+        }
+
+        var officialRules = OfficialAnswers.ToRules(officialAnswers, groups);
+
         // 5. 階層排序（縣市 → 行政區 → 路名，各層 Ordinal，需與 PostalLookup 的二分搜尋一致）
         //    並攤平為階層索引 + 全域 SoA（primitive initializer → RVA blob，啟動零配置）
         var flatGroups = groups
@@ -602,6 +625,48 @@ class Program
         // 有附號的前綴巷弄（「439之17巷」）很少，另存稀疏表：全域規則索引（遞增）與巷、弄的附號
         var subRules = new List<int>(); var laneSubs = new List<int>(); var alleySubs = new List<int>();
 
+        // 官方答案表的列接在所有路段的規則之後，不算進任何一條路；稀疏表記有官方答案的路（以第一條規則的索引為鍵，遞增）和它們的列在哪
+        var officialRuleSets = new List<int>();
+        var officialGroups = new List<List<(PostalRuleData Row, EncodedRule Rule)>>();
+
+        void AddRule(PostalRuleData r, EncodedRule e)
+        {
+            ns.Add(e.NumberStart);
+            ne.Add(e.NumberEnd);
+
+            if ((e.LaneSub > 0) || (e.AlleySub > 0))
+            {
+                subRules.Add(ns.Count - 1);
+                laneSubs.Add(e.LaneSub);
+                alleySubs.Add(e.AlleySub);
+            }
+
+            if (e.LaneStart.HasValue)
+            {
+                ls.Add(e.LaneStart.Value);
+                le.Add(e.LaneEnd!.Value);
+            }
+            else { ls.Add(0); le.Add(0); }
+
+            if (e.AlleyStart.HasValue)
+            {
+                als.Add(e.AlleyStart.Value);
+                ale.Add(e.AlleyEnd!.Value);
+            }
+            else { als.Add(0); ale.Add(0); }
+
+            ruleFlags.Add(ScopeRuleEncoder.GetFlags(e));
+
+            nss.Add(e.SubStart);
+            nse.Add(e.SubEnd);
+            fs.Add(e.FloorStart ?? 0);
+            fe.Add(e.FloorEnd ?? 0);
+            zi.Add(GetOrAddZip(r.ZipCode));
+            di.Add(GetOrAddPool(departments, deptIndex, r.Department));
+            oi.Add(GetOrAddPool(offices, officeIndex, r.Office));
+            sci.Add(GetOrAddPool(scopes, scopeIndex, r.Scope));
+        }
+
         foreach (var cityGroup in flatGroups.GroupBy(e => e.city))
         {
             cityNames.Add(cityGroup.Key);
@@ -619,43 +684,15 @@ class Program
                     englishRoadBlob.Append(FirstNonEmpty(entry.rules.Select(r => r.EnglishRoad)));
                     englishRoadOffsets.Add(englishRoadBlob.Length);
 
+                    if (officialRules.TryGetValue($"{entry.city}|{entry.district}|{entry.road}", out var official))
+                    {
+                        officialRuleSets.Add(ns.Count);
+                        officialGroups.Add(official);
+                    }
+
                     foreach (var r in entry.rules)
                     {
-                        var e = encodedRules[r];
-                        ns.Add(e.NumberStart);
-                        ne.Add(e.NumberEnd);
-
-                        if ((e.LaneSub > 0) || (e.AlleySub > 0))
-                        {
-                            subRules.Add(ns.Count - 1);
-                            laneSubs.Add(e.LaneSub);
-                            alleySubs.Add(e.AlleySub);
-                        }
-
-                        if (e.LaneStart.HasValue)
-                        {
-                            ls.Add(e.LaneStart.Value);
-                            le.Add(e.LaneEnd!.Value);
-                        }
-                        else { ls.Add(0); le.Add(0); }
-
-                        if (e.AlleyStart.HasValue)
-                        {
-                            als.Add(e.AlleyStart.Value);
-                            ale.Add(e.AlleyEnd!.Value);
-                        }
-                        else { als.Add(0); ale.Add(0); }
-
-                        ruleFlags.Add(ScopeRuleEncoder.GetFlags(e));
-
-                        nss.Add(e.SubStart);
-                        nse.Add(e.SubEnd);
-                        fs.Add(e.FloorStart ?? 0);
-                        fe.Add(e.FloorEnd ?? 0);
-                        zi.Add(GetOrAddZip(r.ZipCode));
-                        di.Add(GetOrAddPool(departments, deptIndex, r.Department));
-                        oi.Add(GetOrAddPool(offices, officeIndex, r.Office));
-                        sci.Add(GetOrAddPool(scopes, scopeIndex, r.Scope));
+                        AddRule(r, encodedRules[r]);
                     }
                     groupRuleOffsets.Add(ns.Count);
                 }
@@ -665,6 +702,17 @@ class Program
         }
 
         int groupCount = roadOffsets.Count - 1;
+
+        var officialRuleOffsets = new List<int>();
+        foreach (var official in officialGroups)
+        {
+            officialRuleOffsets.Add(ns.Count);
+            foreach (var (row, rule) in official)
+            {
+                AddRule(row, rule);
+            }
+        }
+        officialRuleOffsets.Add(ns.Count);
 
         // 5b. 補充表：村里、村里別名、路名別名（與 rall1 同目錄，只讀固定檔名）
         var supplement = BuildSupplement(inputPath, districtKeys, groupIndexByKey);
@@ -744,6 +792,8 @@ class Program
         WriteNumericArray(sw, "int", "SubstreetSubRules", subRules);
         WriteNumericArray(sw, "ushort", "LaneSubs", laneSubs);
         WriteNumericArray(sw, "ushort", "AlleySubs", alleySubs);
+        WriteNumericArray(sw, "int", "OfficialAnswerRuleSets", officialRuleSets);
+        WriteNumericArray(sw, "int", "OfficialAnswerRuleOffsets", officialRuleOffsets);
 
         sw.WriteLine("}");
 
@@ -756,6 +806,7 @@ class Program
         Console.WriteLine($"村里: {supplement.VillageOffsets.Count - 1:N0}");
         Console.WriteLine($"村里別名: {supplement.VillageAliasOffsets.Count - 1:N0}");
         Console.WriteLine($"路名別名: {supplement.RoadAliasOffsets.Count - 1:N0}");
+        Console.WriteLine($"官方答案: {officialAnswers.Count:N0} 列");
 
         return 0;
     }
