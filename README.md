@@ -23,12 +23,17 @@ dotnet add package TaiwanUtilities
 
 | 框架 | 版本 |
 |------|------|
-| .NET | 10、8 |
+| .NET | 現行仍受支援的 LTS 版本 |
 | .NET Standard | 2.0 |
 | .NET Framework | 4.7.2 |
 
-- .NET 10 與 8 沒有執行期的第三方相依。較舊的框架會帶入相容套件（Polyfill、System.Text.Json 等），提供相同的方法。
-- `IParsable<T>` 這類泛型解析介面只有 .NET 7 以上才有；舊框架請直接呼叫 `Parse`、`TryParse`。
+- .NET 的版本跟著微軟的支援週期走：CI 每月檢查一次，新的 LTS 正式發行就加入，舊的 LTS 結束支援就移除。
+  目前有哪些版本，看 [nuget.org 套件頁](https://www.nuget.org/packages/TaiwanUtilities)的 Frameworks 分頁。
+- 清單以外的 .NET 版本由 NuGet 挑最接近的組件，例如已結束支援的 .NET 8 會用 .NET Standard 2.0 的組件。
+- .NET 的組件沒有執行期的第三方相依。
+  .NET Standard 2.0 與 .NET Framework 4.7.2 會帶入 System.Text.Json、Microsoft.Bcl.TimeProvider、System.Collections.Immutable、Microsoft.Bcl.HashCode，.NET Framework 4.7.2 另外帶入 Lib.Harmony 與 System.Net.Http。
+  建置時用的 Polyfill 已編進組件，不會傳給使用端。
+- `IParsable<T>` 這類泛型解析介面只有 .NET 的組件才實作；用 .NET Standard 2.0 或 .NET Framework 的組件時，請直接呼叫 `Parse`、`TryParse`。
 - **.NET Framework 4.7.2 會修補 `JavaScriptSerializer`**：套件相依 Lib.Harmony，組件載入時修補整個行程內的 `System.Web.Script.Serialization.JavaScriptSerializer`，讓它把 `ChineseNumeric`、`RocDateTime`、`PostalAddress` 序列化成字串。其他型別的序列化結果不變；其他框架沒有這項修補。
 
 從 2.x 升級請看 [docs/MIGRATION_3_0.md](docs/MIGRATION_3_0.md)。
