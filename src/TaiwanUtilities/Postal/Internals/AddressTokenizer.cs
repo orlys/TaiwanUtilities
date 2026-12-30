@@ -8,6 +8,7 @@ namespace TaiwanUtilities;
 
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -90,7 +91,7 @@ internal class AddressTokenizer
     /// 地理 key（縣市/行政區/路街段）不可在前置階段改寫成資料庫不存在的形式。
     /// </summary>
     private static readonly Regex s_toReplaceRegex = new Regex(
-        @"[ 　,，鄕~-]|[０-９]|[一二三四五六七八九十壹貳參叁肆伍陸柒捌玖拾佰仟百千]*[一二三四五六七八九壹貳參叁肆伍陸柒捌玖](?=[巷弄號樓層室])",
+        @"[ 　,，鄕~-]|[０-９]|[〇零一二三四五六七八九十廿卅壹貳參叁肆伍陸柒捌玖拾佰仟百千]+(?:之[〇零一二三四五六七八九十廿卅壹貳參叁肆伍陸柒捌玖拾佰仟百千]+)*(?=[巷弄號樓層室])",
         RegexOptions.Compiled,
         TimeSpan.FromSeconds(1));
 
@@ -100,7 +101,7 @@ internal class AddressTokenizer
     /// 附號允許中文數字（如 2號之三），重排時一併轉為阿拉伯數字。
     /// </summary>
     private static readonly Regex s_trailingSubNoRegex = new Regex(
-        @"(\d+)號((?:之(?:\d+|[一二三四五六七八九十壹貳參叁肆伍陸柒捌玖拾佰仟百千]+))+)$",
+        @"(\d+)號((?:之(?:\d+|[〇零一二三四五六七八九十廿卅壹貳參叁肆伍陸柒捌玖拾佰仟百千]+))+)$",
         RegexOptions.Compiled,
         TimeSpan.FromSeconds(1));
 
@@ -136,7 +137,12 @@ internal class AddressTokenizer
     /// <summary>
     /// 中文數字集合（小寫+大寫+位數）
     /// </summary>
-    private static readonly HashSet<char> s_chineseNumeralsSet = new("一二三四五六七八九十壹貳參叁肆伍陸柒捌玖拾佰仟百千");
+    private static readonly HashSet<char> s_chineseNumeralsSet = new("〇零一二三四五六七八九十廿卅壹貳參叁肆伍陸柒捌玖拾佰仟百千");
+
+    /// <summary>
+    /// 中文數字的位數字（十、百、千）；沒有位數字的是逐字念的號碼（一二二、一〇一）
+    /// </summary>
+    private static readonly char[] s_chineseMultipliers = ['十', '百', '千', '拾', '佰', '仟'];
 
     /// <summary>
     /// 正規化地址字串：統一格式、轉換數字等
@@ -167,14 +173,10 @@ internal class AddressTokenizer
                 return replacement;
             }
 
-            // 處理中文數字：使用 TaiwanUtilities.ChineseNumeric 作為通用轉換器
-            // 支援小寫（一二三...九十）、大寫（壹貳參...玖拾佰）和複合格式
+            // 門牌、巷弄、樓層前的中文數字（含「之」附號）轉成阿拉伯數字
             if (found.Length > 0 && s_chineseNumeralsSet.Contains(found[0]))
             {
-                if (ChineseNumeric.TryParse(found, out var parsed))
-                {
-                    return ((int)(decimal)parsed).ToString();
-                }
+                return ConvertChineseNumber(found);
             }
 
             return string.Empty;
@@ -186,13 +188,86 @@ internal class AddressTokenizer
             foreach (var part in m.Groups[2].Value.Split(['之'], StringSplitOptions.RemoveEmptyEntries))
             {
                 sb.Append('之');
-                sb.Append(s_chineseNumeralsSet.Contains(part[0]) && ChineseNumeric.TryParse(part, out var parsed)
-                    ? ((int)(decimal)parsed).ToString()
-                    : part);
+                sb.Append(TryConvertChineseNumber(part, out var digits) ? digits : part);
             }
 
             return sb.Append('號').ToString();
         });
+    }
+
+    /// <summary>
+    /// 中文數字轉阿拉伯數字，「之」前後各自轉（八十三之一 → 83之1）；有一段轉不了就整串原樣保留
+    /// </summary>
+    private static string ConvertChineseNumber(string text)
+    {
+        var parts = text.Split('之');
+        for (var i = 0; i < parts.Length; i++)
+        {
+            if (!TryConvertChineseNumber(parts[i], out var digits))
+            {
+                return text;
+            }
+
+            parts[i] = digits;
+        }
+
+        return string.Join("之", parts);
+    }
+
+    /// <summary>
+    /// 一段中文數字轉阿拉伯數字：廿、卅是二十、三十；沒有十百千的逐字轉（一〇一 → 101）
+    /// </summary>
+    private static bool TryConvertChineseNumber(string text, out string digits)
+    {
+        digits = text;
+        if (text.Length == 0)
+        {
+            return false;
+        }
+
+        var expanded = text.Replace("廿", "二十").Replace("卅", "三十");
+        if (expanded.IndexOfAny(s_chineseMultipliers) < 0)
+        {
+            var sb = new StringBuilder(expanded.Length);
+            foreach (var ch in expanded)
+            {
+                var digit = ChineseDigit(ch);
+                if (digit < 0)
+                {
+                    return false;
+                }
+
+                sb.Append((char)('0' + digit));
+            }
+
+            digits = sb.ToString();
+            return true;
+        }
+
+        if (!ChineseNumeric.TryParse(expanded, out var parsed))
+        {
+            return false;
+        }
+
+        var value = (decimal)parsed;
+        if (value < 0 || value > int.MaxValue || decimal.Truncate(value) != value)
+        {
+            return false;
+        }
+
+        digits = ((int)value).ToString(CultureInfo.InvariantCulture);
+        return true;
+    }
+
+    private static int ChineseDigit(char ch)
+    {
+        var index = "〇一二三四五六七八九".IndexOf(ch);
+        if (index < 0)
+        {
+            index = "零壹貳參肆伍陸柒捌玖".IndexOf(ch);
+        }
+
+        return (index < 0 && ch == '叁') ? 3 : index;
     }
 
     /// <summary>

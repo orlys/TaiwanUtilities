@@ -117,4 +117,48 @@ public sealed class PostalInputFormsTests
         // Assert
         Assert.Equal(expected, result.ShouldBeFound().ZipCode);
     }
+
+    // 中文門牌：十、二十、一百結尾，含〇／零、廿／卅，或有「之」附號
+    [Theory]
+    // 重慶南路一段：「10號」100503
+    [InlineData("臺北市中正區重慶南路一段十號", "100503")]
+    // 重慶南路一段：「雙  12號至  20號」100001
+    [InlineData("臺北市中正區重慶南路一段二十號", "100001")]
+    // 重慶南路一段：「雙  96號至 118巷」100004
+    [InlineData("臺北市中正區重慶南路一段一百號", "100004")]
+    // 重慶南路一段：「單  89號至 163號」100004（只轉最後一字會變成 1號）
+    [InlineData("臺北市中正區重慶南路一段一百零一號", "100004")]
+    [InlineData("臺北市中正區重慶南路一段一〇一號", "100004")]
+    // 重慶南路一段：「雙  22號至  28號」100003（廿二不能變成 2號）
+    [InlineData("臺北市中正區重慶南路一段廿二號", "100003")]
+    // 重慶南路一段：「雙 120號至 122號」100005（附號不能吃掉門牌）
+    [InlineData("臺北市中正區重慶南路一段一百二十二之一號", "100005")]
+    [InlineData("臺北市中正區重慶南路一段壹佰貳拾貳號", "100005")]
+    [InlineData("臺北市中正區重慶南路一段一二二號", "100005")]
+    // 北屯路：「439之 17巷全」406501
+    [InlineData("臺中市北屯區北屯路四三九之十七巷1號", "406501")]
+    public void Find_ChineseHouseNumber_IsConvertedWhole(string address, string expected)
+    {
+        // Act
+        var result = ZipCode.Find(address);
+
+        // Assert
+        Assert.Equal(expected, result.ShouldBeFound().ZipCode);
+    }
+
+    [Theory]
+    [InlineData("臺北市中正區重慶南路一段八十三之一號", 83, "1", null)]
+    [InlineData("臺北市中正區重慶南路一段卅號", 30, null, null)]
+    [InlineData("臺北市中正區重慶南路一段122號十樓", 122, null, "10樓")]
+    [InlineData("臺北市中正區重慶南路一段122號二十樓", 122, null, "20樓")]
+    public void Parse_ChineseHouseNumberOrFloor_IsConvertedWhole(string address, int number, string subNumber, string floor)
+    {
+        // Act
+        var parsed = PostalAddress.Parse(address);
+
+        // Assert
+        Assert.Equal(number, parsed.Number);
+        Assert.Equal(subNumber, parsed.SubNumbers is { Count: > 0 } ? string.Join("之", parsed.SubNumbers) : null);
+        Assert.Equal(floor, parsed.Floor);
+    }
 }
