@@ -1,6 +1,6 @@
 ---
 title: C# 國定假日與辦公日曆表：查放假與補班
-description: 用 C# 查台灣的國定假日、補假與補行上班日。資料來自行政院人事行政總處的辦公日曆表，從民國 87 年起內嵌在套件裡，CI 每天同步政府公告；不想等新版時，可以在執行期呼叫 RocHolidayDataSet.UpdateAsync() 自行更新。
+description: 用 C# 查台灣的國定假日、補假與補行上班日。內嵌資料從民國 87 年起，民國 106 年起取自行政院人事行政總處的辦公日曆表，CI 每天同步政府公告；不想等新版時，可以在執行期呼叫 RocHolidayDataSet.UpdateAsync() 自行更新。
 path: /holidays
 order: 41
 types: RocHoliday, RocHolidayDataSet, RocHolidayRole
@@ -56,7 +56,7 @@ RocHoliday saturday = new RocDateTime(114, 2, 8).Holiday;
 
 ## RocHoliday 的三個欄位代表什麼？ {#holiday-fields}
 
-`IsHoliday` 是當天是否放假：國定假日、補假與週六、週日是 `true`，平日與補行上班的週六是 `false`。`Description` 是放假或上班的原因，取自辦公日曆表的備註，一般的週末與平日寫「週六」「週日」「工作日」。`Role` 是適用對象，只有部分對象放假的日子不是 `All`。
+`IsHoliday` 是當天是否放假：國定假日、補假與週六、週日是 `true`，平日與補行上班的週六是 `false`。`Description` 是放假或上班的原因，取自辦公日曆表的備註，一般的週末與平日寫「週六」「週日」「工作日」。`Role` 是適用對象：全體放假是 `All`，只有部分對象放假時是 `Labor`、`Soldier` 等值，上班日是 `None`。
 
 | 日期 | `IsHoliday` | `Role` | `Description` |
 |---|---|---|---|
@@ -73,7 +73,7 @@ RocHoliday saturday = new RocDateTime(114, 2, 8).Holiday;
 
 ## 資料涵蓋哪些年份？查詢順序是什麼？ {#coverage}
 
-內嵌資料從民國 87 年（西元 1998 年）起，到 `RocHolidayDataSet.EmbeddedMaxYear` 那一年為止；範圍外的日期一律回傳 `RocHoliday.None`，週末也一樣。查詢時依序看三層資料：手動增刪的、執行期更新的、套件內嵌的，前一層有那一天就不再往下找。
+內嵌資料從民國 87 年（西元 1998 年）起，到 `RocHolidayDataSet.EmbeddedMaxYear` 那一年為止；範圍外的日期若沒有手動加入或執行期更新的資料，回傳 `RocHoliday.None`，週末也一樣。查詢時依序看三層資料：手動增刪的、執行期更新的、套件內嵌的，前一層有那一天就不再往下找。
 
 ```csharp 資料涵蓋的年份
 int firstYear = RocHolidayDataSet.EmbeddedMinYear;    // 1998（民國 87 年）
@@ -110,7 +110,7 @@ await RocHolidayDataSet.UpdateFromStreamAsync(stream);
 RocHolidayDataSet.Reload();
 ```
 
-CSV 的第一行是標題，之後每一行依序是日期（`yyyyMMdd`）、是否放假（`true` 或 `false`）、適用對象（`all`、`labor`、`soldier`、`teacher` 或 `none`）與說明，以逗號分隔，和本專案 `data/holidays/` 裡的檔案相同。`UpdateAsync` 是套件裡少數會連網的方法，見常見問題的[執行期會讀檔或連網嗎](/faq#offline)。
+CSV 的第一行是標題，之後每一行依序是日期（`yyyyMMdd`）、是否放假（`true` 或 `false`）、適用對象（`all`、`labor`、`soldier`、`teacher` 或 `none`）與說明，以逗號分隔，和本專案 `data/holidays/` 裡的檔案相同。`UpdateAsync` 是套件裡唯一會連網的方法，見常見問題的[執行期會讀檔或連網嗎](/faq#offline)。
 
 ## 辦公日曆表沒有哪些資訊？ {#limits}
 
@@ -121,12 +121,12 @@ CSV 的第一行是標題，之後每一行依序是日期（`yyyyMMdd`）、是
 
 ## 要注意 {#pitfalls}
 
-使用假日資料時，問題多半出在只看 `IsHoliday`、查了沒有資料的年份，或以為執行期的更新一定成功、會保留下來。`RocHolidayDataSet` 的年份參數是西元年，`UpdateAsync` 失敗時不會丟例外，手動加入的假日則會影響整個行程。
+使用假日資料時，問題多半出在只看 `IsHoliday`、查了沒有資料的年份，或以為執行期的更新一定成功、會保留下來。`RocHolidayDataSet` 的年份參數是西元年，`UpdateAsync` 連不上網路時不會丟例外，手動加入的假日則會影響整個行程。
 
 - **只看 `IsHoliday`，不看 `Role`**：114 年 9 月 3 日軍人節的 `IsHoliday` 是 `true`，`Role` 卻是 `Soldier`，一般上班族照常上班。替勞工算上班日時，改判斷 `holiday.IsHoliday && holiday.Role.HasFlag(RocHolidayRole.Labor)`。
-- **查沒有資料的年份**：民國 87 年以前，以及內嵌資料最後一年之後，每一天都回傳 `RocHoliday.None`，連週末的 `IsHoliday` 也是 `false`。查詢前先用 `RocHolidayDataSet.ContainsYear` 確認那一年有資料。
+- **查沒有資料的年份**：沒有另外加入或更新資料時，民國 87 年以前，以及內嵌資料最後一年之後，每一天都回傳 `RocHoliday.None`，連週末的 `IsHoliday` 也是 `false`。查詢前先用 `RocHolidayDataSet.ContainsYear` 確認那一年有資料。
 - **年份參數傳民國年**：`RocHolidayDataSet.ContainsYear(114)` 回傳 `false`，因為參數是西元年，要傳 `2025`。`EmbeddedMinYear` 與 `EmbeddedMaxYear` 也是西元年。
-- **以為 `UpdateAsync` 失敗會丟例外**：連不上網路時，`UpdateAsync` 照樣正常結束，資料維持原樣。更新後用 `ContainsYear` 確認需要的年份已經有資料。
+- **以為 `UpdateAsync` 失敗會丟例外**：連不上網路、逾時、伺服器回應錯誤或取消時，`UpdateAsync` 照樣正常結束，資料維持原樣；下載的資料格式改變時則可能丟例外。更新後用 `ContainsYear` 確認需要的年份已經有資料。
 - **把某個客戶或租戶的假日寫進 `Add`**：`Add` 與 `Remove` 改的是整個行程共用的資料，同一個行程裡所有的使用者都會看到。各自不同的假日存在自己的資料表，查 `Holiday` 之前先比對。
 - **用 `IsHoliday` 判斷颱風假**：停班停課不在辦公日曆表裡，見[辦公日曆表沒有哪些資訊](#limits)。颱風天要另外接各縣市政府的停班停課公告。
 
@@ -136,13 +136,13 @@ CSV 的第一行是標題，之後每一行依序是日期（`yyyyMMdd`）、是
 
 - **只看星期六日**：寫法最短，但 114 年 10 月 24 日（星期五）的補假與 114 年 2 月 8 日（星期六）的補行上班都會判斷錯，國定假日也完全沒算到。
 - **自己維護假日表**：寫在程式或設定檔裡，內容自己掌握。每年行事曆公告後都要有人更新，漏了就會算錯。
-- **直接讀政府資料開放平臺的辦公日曆表**：第一手資料。要連網，每一年是不同的 CSV 檔，年中更新時會另外發布新檔，欄位也要自己解析。資料以行政機關為準，例如 113 年的檔案把勞動節與軍人節標成上班日，備註是空的。
+- **直接讀政府資料開放平臺的辦公日曆表**：第一手資料，但平臺上只有民國 106 年起的檔案。要連網，每一年是不同的 CSV 檔，年中更新時會另外發布新檔，欄位也要自己解析。資料以行政機關為準，例如 113 年的檔案把勞動節與軍人節標成上班日，備註是空的。
 - **第三方的假日 API**：不用自己維護資料，但查詢時要連網，也要評估服務能維持多久、資料從哪裡來。
-- **TaiwanUtilities 的 `RocHoliday`**：離線查詢，資料從民國 87 年起，補假、補行上班與適用對象都算進去，[每天由 CI 同步](/faq#data-freshness)。新公告的年份要升級套件或呼叫 `UpdateAsync` 才拿得到，也不含颱風假。
+- **TaiwanUtilities 的 `RocHoliday`**：離線查詢，資料從民國 87 年起，比政府資料開放平臺多了 87 到 105 年，補假、補行上班與適用對象都算進去，[每天由 CI 同步](/faq#data-freshness)。新公告的年份要升級套件或呼叫 `UpdateAsync` 才拿得到，也不含颱風假。
 
 ## 資料從哪裡來？ {#data-source}
 
-假日資料是行政院人事行政總處在政府資料開放平臺發布的「中華民國政府行政機關辦公日曆表」，依政府資料開放授權條款第 1 版（OGDL-Taiwan-1.0）使用，允許商用，但要標示來源。資料轉成程式碼編進套件，CI 每天同步，內容有變動才發佈新版。
+民國 106 年起的假日資料，是行政院人事行政總處在政府資料開放平臺發布的「中華民國政府行政機關辦公日曆表」，依政府資料開放授權條款第 1 版（OGDL-Taiwan-1.0）使用，允許商用但要標示來源。民國 87 到 105 年是本專案整理的歷史辦公日曆資料，兩者都轉成程式碼編進套件。
 
 - 資料集：[政府資料開放平臺的辦公日曆表資料集](https://data.gov.tw/dataset/14718)。
 - 標示來源的建議寫法：GitHub 上的 [docs/LICENSING.md](https://github.com/orlys/TaiwanUtilities/blob/main/docs/LICENSING.md)。

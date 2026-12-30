@@ -677,6 +677,8 @@ public sealed class SiteSampleTests
         var subtracted = earlyDate.Year - 1911;
         var gregorianDayOfWeek = gregorianDate.DayOfWeek;
         var shiftedDayOfWeek = gregorianDate.AddYears(-1911).DayOfWeek;
+        var shiftedLeapYear = leapDay.AddYears(-1911).Year;
+        var shiftedYearIsLeap = DateTime.IsLeapYear(shiftedLeapYear);
         var taiwanCulture = (CultureInfo)CultureInfo.GetCultureInfo("zh-TW").Clone();
         var defaultCultureText = gregorianDate.ToString("yyy/MM/dd", taiwanCulture);
         taiwanCulture.DateTimeFormat.Calendar = new TaiwanCalendar();
@@ -744,6 +746,8 @@ public sealed class SiteSampleTests
         Assert.Equal(-3, subtracted);
         Assert.Equal(DayOfWeek.Friday, gregorianDayOfWeek);
         Assert.Equal(DayOfWeek.Wednesday, shiftedDayOfWeek);
+        Assert.Equal(113, shiftedLeapYear);
+        Assert.False(shiftedYearIsLeap);
         Assert.Equal("2025/10/24", defaultCultureText);
         Assert.Equal("114/10/24", taiwanCultureText);
     }
@@ -1009,6 +1013,8 @@ public sealed class SiteSampleTests
         var fromNull = ChineseProfanity.Contains(null);
         var replaceNull = ChineseProfanity.Replace(null);
         var undefinedMode = Record.Exception(() => ChineseProfanity.Contains(text, (ChineseProfanityMode)2));
+        var parsedNumber = Enum.TryParse<ChineseProfanityMode>("2", out var parsedMode);
+        var parsedIsDefined = Enum.IsDefined(parsedMode);
 
         // 跟其他做法比較
         var naivePlayground = playground.Contains('操');
@@ -1047,6 +1053,8 @@ public sealed class SiteSampleTests
         Assert.False(fromNull);
         Assert.Null(replaceNull);
         Assert.IsType<ArgumentOutOfRangeException>(undefinedMode);
+        Assert.True(parsedNumber);
+        Assert.False(parsedIsDefined);
 
         // 跟其他做法比較
         Assert.True(naivePlayground);

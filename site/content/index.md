@@ -45,6 +45,6 @@ TaiwanUtilities 涵蓋六個功能領域：郵遞區號、地址、證號、民�
 - [地址](/address) 把地址拆成縣市、路、巷、號、樓，也能[轉成中華郵政格式的英文地址](/address-english)。 `PostalAddress`
 - [證號](/identifiers) 驗證身分證字號、統一編號、自然人憑證、手機條碼與捐贈碼，也能產生測試用的號碼。 `TaiwanIdentifiers`
 - [民國日期](/roc-date) 民國日期的解析與格式化，可以和 DateTime 互轉，也能[查國定假日與補班日](/holidays)。 `RocDateTime` `RocHolidayDataSet`
-- [中文數字](/chinese-numerals) 中文數字、大寫金額與 decimal 互轉，支票寫法照中央銀行的規範。 `ChineseNumeric` `ChineseCurrency`
+- [中文數字](/chinese-numerals) 中文數字、大寫金額與 decimal 互轉，支票寫法到元整。 `ChineseNumeric` `ChineseCurrency`
 - [髒話過濾](/profanity) 偵測並遮蔽中文髒話，認得國語、閩南語用字與刻意規避的寫法。 `ChineseProfanity`
 :::

@@ -40,7 +40,7 @@ bool field = ChineseProfanity.Contains("今天在操場跑步三圈");    // fal
 | 用「○」遮蔽 | `ChineseProfanity.Replace(string?)` | `string?` |
 | 用指定字元遮蔽 | `ChineseProfanity.Replace(string?, char)` | `string?` |
 | 指定模式遮蔽 | `ChineseProfanity.Replace(string?, ChineseProfanityMode)`、`ChineseProfanity.Replace(string?, char, ChineseProfanityMode)` | `string?` |
-| 現成的遮蔽字元 | `ProfanityReplacementCharacters.WhiteCircle`（○）、`HalfWidthAsterisk`（*）、`FullWidthAsterisk`（＊） | `char` |
+| 現成的遮蔽字元 | `ProfanityReplacementCharacters.WhiteCircle`（○）、`ProfanityReplacementCharacters.HalfWidthAsterisk`（*）、`ProfanityReplacementCharacters.FullWidthAsterisk`（＊） | `char` |
 
 `Replace` 收到 `null` 回傳 `null`，沒有髒話時回傳原字串。傳入未定義的 `ChineseProfanityMode` 值會丟 `ArgumentOutOfRangeException`。
 
@@ -74,7 +74,7 @@ bool both = ChineseProfanity.Contains("幹，好煩", ChineseProfanityMode.Lenie
 | `Strict`（預設） | 當成髒話遮掉 | 不能漏的場合，例如公開顯示的留言、暱稱 |
 | `Lenient` | 放過，有證據才遮 | 誤遮的代價比漏掉高的場合，例如會提到「母狗」「母豬」這類動物的寵物、畜牧內容 |
 
-`Strict` 命中的範圍一定包含 `Lenient` 命中的範圍。以單獨的「幹」為例，在另外請模型撰寫的驗收句子上（該遮與不該遮的各約 200 句），`Strict` 抓到 100% 該遮的句子，但誤判 41% 不該遮的句子；`Lenient` 抓到 88%，誤判 0%。
+`Strict` 命中的範圍一定包含 `Lenient` 命中的範圍。以單獨的「幹」為例，在另外請語言模型撰寫的驗收句子上（該遮與不該遮的各約 200 句），`Strict` 抓到 100% 該遮的句子，但誤判 41% 不該遮的句子；`Lenient` 抓到 88%，誤判 0%。
 
 ## 準確度怎麼樣？ {#accuracy}
 
@@ -92,7 +92,7 @@ bool both = ChineseProfanity.Contains("幹，好煩", ChineseProfanityMode.Lenie
 - **用 `Contains` 直接擋下整則留言**：`Strict` 模式下「這件事誰來幹」也會命中，整則擋掉會誤傷正常的留言。改用 `Replace` 只遮蔽命中的字，或改用 `Lenient`；要拒絕整則內容時，加上人工複審。
 - **把遮蔽後的文字存回資料庫**：原文就找不回來了，新版套件調整詞庫後也無法重新判斷。資料庫存原文，顯示時再呼叫 `Replace`。
 - **拿它判斷有沒有人身攻擊**：它只看髒話與粗話，「你很沒用」這類不帶髒字的攻擊不會命中。需要判斷惡意言論時，搭配檢舉或人工審核。
-- **從設定檔讀模式後直接轉型**：`(ChineseProfanityMode)2` 不是定義過的值，`Contains` 與 `Replace` 會丟 `ArgumentOutOfRangeException`。讀進來時先用 `Enum.IsDefined` 檢查，或用 `Enum.TryParse` 解析名稱。
+- **從設定檔讀模式後直接轉型**：`(ChineseProfanityMode)2` 不是定義過的值，`Contains` 與 `Replace` 會丟 `ArgumentOutOfRangeException`。讀進來後一律用 `Enum.IsDefined` 檢查；`Enum.TryParse` 遇到 `"2"` 這類數字字串也會回傳 `true`，解析之後同樣要檢查。
 
 ## 跟其他做法比較 {#comparison}
 

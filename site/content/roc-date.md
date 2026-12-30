@@ -70,7 +70,7 @@ string chinese = built.ToString("民國日期"); // "民國前四年六月九日
 
 ## 怎麼解析民國日期字串？ {#parse}
 
-`RocDateTime.Parse` 認得用斜線或連字號分隔的「114/10/24」、沒有分隔的「1141024」、「民國114年10月24日」「民前4年6月9日」，以及中文數字與全形數字的寫法，後面還可以接時間。格式不對或日期不存在時丟 `FormatException`；不想處理例外就用 `TryParse`，失敗時回傳 `false`。
+`RocDateTime.Parse` 認得用斜線或連字號分隔的「114/10/24」、沒有分隔的「1141024」、「民國114年10月24日」「民前4年6月9日」，以及中文數字與全形數字的寫法，後面還可以接時間。認不得的字串或不存在的日期丟 `FormatException`，不想處理例外就用 `TryParse`；但西元的「2025-10-24」會被當成民國年解析，不丟例外。
 
 ```csharp 解析民國日期
 DateTime slash = RocDateTime.Parse("114/10/24");                   // 2025-10-24
@@ -166,7 +166,7 @@ string rocText = leapDay.ToString("d");                    // "113/02/29"
 ```
 
 - **`TaiwanCalendar`**：`GetYear` 與 `ToDateTime` 可以換算西元與民國年，只支援 1912 年 1 月 1 日以後的日期，更早的丟 `ArgumentOutOfRangeException`。要輸出或解析民國日期字串，得複製 `zh-TW` 的 `CultureInfo`，把 `DateTimeFormat.Calendar` 換成 `TaiwanCalendar`：`zh-TW` 預設用西元曆，`yyy/MM/dd` 輸出 `2025/10/24`，換過之後才是 `114/10/24`，`DateTime.ParseExact` 也才解析得了「114/10/24」。中文數字的日期解析不了，長日期 `D` 的寫法由作業系統的文化資料決定。
-- **`AddYears(-1911)`**：把 `DateTime` 的年份直接改成民國年，再用 `yyy` 輸出。民國年與西元年的閏年不同，2024 年 2 月 29 日會變成 113 年 2 月 28 日，`DayOfWeek` 也不對，2025 年 10 月 24 日是星期五，減完變成星期三；1911 年以前的日期丟 `ArgumentOutOfRangeException`。減完的值不是真的日期，不能再拿去比較或計算。
+- **`AddYears(-1911)`**：把 `DateTime` 的年份直接改成民國年，再用 `yyy` 輸出。減完的年份是西元 113 年，不是閏年，所以 2024 年 2 月 29 日會變成 113 年 2 月 28 日；`DayOfWeek` 也不對，2025 年 10 月 24 日是星期五，減完變成星期三；1911 年以前的日期丟 `ArgumentOutOfRangeException`。減完的值不是真的日期，不能再拿去比較或計算。
 - **`Year - 1911` 自己組字串**：1912 年以後只用來顯示沒問題。民前的日期會差一年，1908 年算出 `-3`，正確是民前 4 年；1911 年算出 `0`。解析也要自己寫。
 - **TaiwanUtilities 的 `RocDateTime`**：民前 999 年到民國 999 年都能轉，能解析多種寫法、輸出中文數字的日期，也能查國定假日。時區固定是臺北時間，範圍外的值（例如 `DateTime.MinValue`）會丟例外。
 
