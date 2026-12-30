@@ -91,19 +91,22 @@ public class MultiSubNumberTests
     {
                 var result = ZipCode.Find("台中市中區光復里第30鄰平等街150之1之1之1號");
 
+        // rall1 平等街：「139號」400620（澄清醫院）只收 139號，其餘落在「全」400004
         Assert.IsType<ZipCodeFoundResult>(result);
-        Assert.Equal("400620", result.ShouldBeFound().ZipCode);
+        Assert.Equal("400004", result.ShouldBeFound().ZipCode);
         Assert.NotNull(result.Address);
         Assert.Equal(150, result.Address.Number);
         Assert.Equal(3, result.Address.SubNumbers?.Count);
         Assert.Equal("30鄰", result.Address.Neighborhood);
     }
 
+    // rall1 平等街：「139號」400620（澄清醫院）只收 139號，其餘落在「全」400004
     [Theory]
-    [InlineData("台中市中區平等街150號", "400620")]
-    [InlineData("台中市中區平等街150之1號", "400620")]
-    [InlineData("台中市中區平等街150之1之1號", "400620")]
-    [InlineData("台中市中區平等街150之1之1之1號", "400620")]
+    [InlineData("台中市中區平等街139號", "400620")]
+    [InlineData("台中市中區平等街150號", "400004")]
+    [InlineData("台中市中區平等街150之1號", "400004")]
+    [InlineData("台中市中區平等街150之1之1號", "400004")]
+    [InlineData("台中市中區平等街150之1之1之1號", "400004")]
     public void Find_VariousSubNumberLevels_ReturnsCorrectZipCode(string address, string expectedZip)
     {
         

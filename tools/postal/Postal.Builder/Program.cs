@@ -471,6 +471,18 @@ class Program
             var rules = ReadDbfFileStructured(inputPath);
             Console.WriteLine($" {rules.Count:N0} 筆");
 
+            // 依 SCOOP 的意思編碼；結構化欄位有歧義（單一門牌與「以上」都只填 NO_BGN）
+            var encodedRules = new Dictionary<PostalRuleData, EncodedRule>(rules.Count);
+            foreach (var rule in rules)
+            {
+                if (!ScopeText.TryParse(rule.Scope, out var scope))
+                {
+                    throw new InvalidDataException($"無法解析 SCOOP：{rule.City}{rule.Area}{rule.Road}「{rule.Scope}」");
+                }
+
+                encodedRules[rule] = ScopeRuleEncoder.Encode(rule, scope);
+            }
+
             // 2. 建立 string pools
             var zipCodePool   = new List<string>();
             var departments   = new List<string> { string.Empty };  // index 0 = empty
@@ -528,7 +540,7 @@ class Program
             // Sort each group by specificity descending
             foreach (var kvp in groups)
             {
-                kvp.Value.Sort((a, b) => GetSpecificity(b).CompareTo(GetSpecificity(a)));
+                kvp.Value.Sort((a, b) => GetSpecificity(encodedRules[b]).CompareTo(GetSpecificity(encodedRules[a])));
             }
 
             // 5. 階層排序（縣市 → 行政區 → 路名，各層 Ordinal，需與 PostalLookup 的二分搜尋一致）
@@ -588,35 +600,36 @@ class Program
 
                         foreach (var r in entry.rules)
                         {
-                            ns.Add(r.NumberStart ?? 0);
-                            ne.Add(r.NumberEnd ?? int.MaxValue);
+                            var e = encodedRules[r];
+                            ns.Add(e.NumberStart);
+                            ne.Add(e.NumberEnd);
 
                             // RuleFlags 位元佈局：bit0 HasLane, bit1 HasAlley, bits2-3 EvenOdd
                             int f = 0;
-                            if (r.LaneStart.HasValue)
+                            if (e.LaneStart.HasValue)
                             {
                                 f |= 1;
-                                ls.Add(r.LaneStart.Value);
-                                le.Add(r.LaneEnd ?? r.LaneStart.Value);
+                                ls.Add(e.LaneStart.Value);
+                                le.Add(e.LaneEnd!.Value);
                             }
                             else { ls.Add(0); le.Add(0); }
 
-                            if (r.AlleyStart.HasValue)
+                            if (e.AlleyStart.HasValue)
                             {
                                 f |= 2;
-                                als.Add(r.AlleyStart.Value);
-                                ale.Add(r.AlleyEnd ?? r.AlleyStart.Value);
+                                als.Add(e.AlleyStart.Value);
+                                ale.Add(e.AlleyEnd!.Value);
                             }
                             else { als.Add(0); ale.Add(0); }
 
-                            int eoVal = r.EvenOdd ?? 0;
+                            int eoVal = e.Parity;
                             if (eoVal < 0 || eoVal > 2)
                                 throw new InvalidOperationException($"EvenOdd 值 {eoVal} 超出 flags 編碼範圍（0-2）");
                             f |= eoVal << 2;
                             ruleFlags.Add(f);
 
-                            nss.Add(r.NumberStartSub ?? 0);
-                            nse.Add(r.NumberEndSub ?? int.MaxValue);
+                            nss.Add(e.SubStart);
+                            nse.Add(e.SubEnd);
                             zi.Add(GetOrAddZip(r.ZipCode));
                             di.Add(GetOrAddPool(departments, deptIndex, r.Department));
                             oi.Add(GetOrAddPool(offices, officeIndex, r.Office));
@@ -735,16 +748,16 @@ class Program
         }
     }
 
-    static int GetSpecificity(PostalRuleData rule)
+    static int GetSpecificity(EncodedRule rule)
     {
         int score = 0;
         if (rule.LaneStart.HasValue)  score += 1000;
         if (rule.AlleyStart.HasValue) score += 500;
-        if (rule.NumberStartSub.HasValue && rule.NumberStartSub.Value > 0) score += 100;
-        if (rule.NumberEndSub.HasValue && rule.NumberEndSub.Value > 0 && rule.NumberEndSub.Value < int.MaxValue) score += 100;
-        if (rule.NumberStart.HasValue && rule.NumberEnd.HasValue && rule.NumberStart.Value == rule.NumberEnd.Value) score += 50;
-        if (rule.NumberStart.HasValue || rule.NumberEnd.HasValue) score += 20;
-        if (rule.EvenOdd.HasValue && rule.EvenOdd.Value != 0) score += 10;
+        if (rule.SubStart > 0) score += 100;
+        if (rule.SubEnd > 0 && rule.SubEnd < int.MaxValue) score += 100;
+        if (rule.NumberStart == rule.NumberEnd) score += 50;
+        if (rule.NumberStart > 0 || rule.NumberEnd < int.MaxValue) score += 20;
+        if (rule.Parity != 0) score += 10;
         return score;
     }
 

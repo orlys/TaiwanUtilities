@@ -91,6 +91,9 @@
     <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
       <_Parameter1>Postal.Builder</_Parameter1>
     </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>Postal.Builder.UnitTests</_Parameter1>
+    </AssemblyAttribute>
   </ItemGroup>
 
   <!-- Additional Metadata -->
