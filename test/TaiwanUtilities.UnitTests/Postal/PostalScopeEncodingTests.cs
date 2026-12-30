@@ -260,7 +260,7 @@ public sealed class PostalScopeEncodingTests
         Assert.Equal("100053", validation.MatchedRule?.ZipCode);
     }
 
-    // 有附號的巷弄（「439之17巷」「22之12弄」）用自己的列；rall1 的結構化欄位把它記成 LANE=439、ALLEY=22，
+    // 有附號的巷弄（「439之17巷」「22之12弄」）用自己的列；rall1 的 LANE、ALLEY 欄位是 439、22（附號另記），
     // 所以只寫「439巷」「22弄」時，門牌在有附號那條的列涵蓋就用那一列（官方查詢的例子見 PostalOfficialAnswerTests）
     [Theory]
     // 北屯路：「439之 17巷全」406501

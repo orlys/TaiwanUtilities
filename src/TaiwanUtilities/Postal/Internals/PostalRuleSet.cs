@@ -46,7 +46,7 @@ internal readonly struct PostalRuleSet
     /// <summary><see cref="Verify"/> 的結果：地址在 N巷，這列是同一號的附號範圍（「N號至 N之k號」「N號含附號」）；N巷 歸涵蓋 N號 的路段範圍，沒有任何別列符合時才用這列。</summary>
     internal const int LaneOfADoorMatch = 5;
 
-    /// <summary><see cref="Verify"/> 的結果：地址寫 N巷（N弄），這列是「N之k巷」（「N之k弄」）的列而且涵蓋這個門牌。rall1 的結構化欄位把它記成 LANE=N（ALLEY=N），官方查詢也當成 N巷：
+    /// <summary><see cref="Verify"/> 的結果：地址寫 N巷（N弄），這列是「N之k巷」（「N之k弄」）的列而且涵蓋這個門牌。rall1 的 LANE（ALLEY）欄位是 N、附號另記在 LANE11（ALLEY11），官方查詢只寫 N巷（N弄）時也比對到這些列：
     /// 和巷裡的列一樣比涵蓋 N號 的路段範圍優先，只讓給同一層級明寫 N巷 的完全符合列（見 <see cref="PostalMatchPicker"/>）。</summary>
     internal const int SubNumberedLaneMatch = 6;
 
@@ -192,7 +192,7 @@ internal readonly struct PostalRuleSet
         int floorStart, int floorEnd, int ruleLaneSub, int ruleAlleySub,
         int number, int subNumber, int lane, int laneSub, int alley, int alleySub, int floor)
     {
-        // rall1 的結構化欄位把「N之k巷」「N之k弄」記成 LANE=N、ALLEY=N（LANE1、ALLEY1 為 0），官方查詢也把 N巷、N弄 當成它
+        // 「N之k巷」「N之k弄」在 rall1 的 LANE、ALLEY 欄位是 N（附號另記在 LANE11、ALLEY11），官方查詢只寫 N巷、N弄 時也比對到它們
         var asLaneSub = (((flags & FlagLane) != 0) && (laneSub == 0)) ? ruleLaneSub : laneSub;
         var asAlleySub = (((flags & FlagAlley) != 0) && (alleySub == 0)) ? ruleAlleySub : alleySub;
         if ((asLaneSub != laneSub) || (asAlleySub != alleySub))
