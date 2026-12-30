@@ -31,7 +31,7 @@ public sealed class PageLayoutTests
     public void BuildHead_ForGuidePage_ContainsCanonicalTwinAndSocialTags()
     {
         // Act
-        var actual = PageLayout.BuildHead(Page(), "3.0");
+        var actual = PageLayout.BuildHead(Page(), [], "3.0");
 
         // Assert
         Assert.Contains("<link rel=\"canonical\" href=\"https://orlys.github.io/TaiwanUtilities/zipcode\">", actual);
@@ -47,7 +47,7 @@ public sealed class PageLayoutTests
     public void BuildHead_WithQuoteAndAmpersand_EncodesAttributes()
     {
         // Act
-        var actual = PageLayout.BuildHead(Page(title: "A&B <C#>", description: "他說 \"A&B\""), "3.0");
+        var actual = PageLayout.BuildHead(Page(title: "A&B <C#>", description: "他說 \"A&B\""), [], "3.0");
 
         // Assert
         Assert.Contains("content=\"他說 &quot;A&amp;B&quot;\"", actual);
@@ -59,13 +59,76 @@ public sealed class PageLayoutTests
     public void BuildHead_ForNotFoundPage_HasNoindexWithoutCanonical()
     {
         // Act
-        var actual = PageLayout.BuildHead(Page(sitePath: "/404", kind: PageKind.NotFound), "3.0");
+        var actual = PageLayout.BuildHead(Page(sitePath: "/404", kind: PageKind.NotFound), [], "3.0");
 
         // Assert
         Assert.Contains("<meta name=\"robots\" content=\"noindex\">", actual);
         Assert.DoesNotContain("canonical", actual);
         Assert.DoesNotContain("text/markdown", actual);
         Assert.DoesNotContain("ld+json", actual);
+        Assert.DoesNotContain("hreflang", actual);
+    }
+
+    [Fact]
+    public void BuildHead_ForEnglishPage_UsesEnglishLocaleAndImage()
+    {
+        // Arrange
+        var english = Page("Taiwan zip codes", sitePath: "/en/zipcode", language: "en");
+        var pages = new[] { Page(), english };
+
+        // Act
+        var actual = PageLayout.BuildHead(english, pages, "3.0");
+
+        // Assert
+        Assert.Contains("<meta property=\"og:locale\" content=\"en_US\">", actual);
+        Assert.Contains("content=\"https://orlys.github.io/TaiwanUtilities/og-en.png\"", actual);
+        Assert.Contains("<link rel=\"alternate\" hreflang=\"zh-Hant-TW\" href=\"https://orlys.github.io/TaiwanUtilities/zipcode\">", actual);
+        Assert.Contains("<link rel=\"alternate\" hreflang=\"en\" href=\"https://orlys.github.io/TaiwanUtilities/en/zipcode\">", actual);
+        Assert.Contains("<link rel=\"alternate\" hreflang=\"x-default\" href=\"https://orlys.github.io/TaiwanUtilities/zipcode\">", actual);
+        Assert.DoesNotContain("zh_TW", actual);
+    }
+
+    [Fact]
+    public void BuildLanguageSwitch_ForChinesePage_LinksEnglishPage()
+    {
+        // Arrange
+        var chinese = Page();
+        var pages = new[] { chinese, Page(sitePath: "/en/zipcode", language: "en") };
+
+        // Act
+        var actual = PageLayout.BuildLanguageSwitch(chinese, pages);
+
+        // Assert
+        Assert.Equal("<a class=\"lang\" href=\"/TaiwanUtilities/en/zipcode\" hreflang=\"en\" lang=\"en\">English</a>", actual);
+    }
+
+    [Fact]
+    public void BuildLanguageSwitch_ForEnglishPage_LinksChinesePage()
+    {
+        // Arrange
+        var english = Page(sitePath: "/en/", language: "en");
+        var pages = new[] { Page(sitePath: "/"), english };
+
+        // Act
+        var actual = PageLayout.BuildLanguageSwitch(english, pages);
+
+        // Assert
+        Assert.Equal("<a class=\"lang\" href=\"/TaiwanUtilities/\" hreflang=\"zh-Hant-TW\" lang=\"zh-Hant-TW\">中文</a>", actual);
+    }
+
+    [Fact]
+    public void BuildLanguageSwitch_WithoutEnglishPage_LinksEnglishHome()
+    {
+        // Arrange
+        var api = Page(sitePath: "/api/zip-code", kind: PageKind.Api);
+        var notFound = Page(sitePath: "/404", kind: PageKind.NotFound);
+        var pages = new[] { api, notFound, Page(sitePath: "/en/", language: "en"), Page(sitePath: "/en/zipcode", language: "en") };
+
+        // Act
+        var actual = new[] { PageLayout.BuildLanguageSwitch(api, pages), PageLayout.BuildLanguageSwitch(notFound, pages) };
+
+        // Assert
+        Assert.All(actual, html => Assert.Contains("href=\"/TaiwanUtilities/en/\" hreflang=\"en\" lang=\"en\">English</a>", html));
     }
 
     [Fact]
@@ -179,5 +242,19 @@ public sealed class PageLayoutTests
         Assert.Contains("v3.0", actual);
         Assert.Contains("<a href=\"https://github.com/orlys/TaiwanUtilities/blob/main/docs/LICENSING.md\">授權說明</a>", actual);
         Assert.Contains("民國 106 年起的辦公日曆表採 OGDL-Taiwan-1.0", actual);
+    }
+
+    [Fact]
+    public void BuildFooter_ForEnglishPage_UsesAmericanSpellingAndZipCode()
+    {
+        // Act
+        var actual = PageLayout.BuildFooter(Page(sitePath: "/en/zipcode", language: "en"), "3.0");
+
+        // Assert
+        Assert.Contains("Zip code data", actual);
+        Assert.Contains("open license statement for 3+3 zip codes", actual);
+        Assert.Contains(">License details</a>", actual);
+        Assert.DoesNotContain("licence", actual);
+        Assert.DoesNotContain("postal code", actual, StringComparison.OrdinalIgnoreCase);
     }
 }

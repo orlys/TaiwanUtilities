@@ -99,6 +99,9 @@ jobs:
         check / 200
         check /identifiers 200
         check /identifiers.md 200
+        check /en/ 200
+        check /en/zipcode 200
+        check /en/zipcode.md 200
         check /api/ 200
         check /api/zip-code 200
         check /api/zip-code.md 200

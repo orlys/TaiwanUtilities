@@ -41,7 +41,7 @@ internal sealed class UiText
         BreadcrumbLabel = "Breadcrumb",
         Home = "Home",
         ApiReference = "API reference",
-        LicenseLine = "Code: MIT. Postal code data: Chunghwa Post 3+3 postal code open licence. Office calendar (2017 onward): OGDL-Taiwan-1.0.",
+        LicenseLine = "Code: MIT. Zip code data: Chunghwa Post's open license statement for 3+3 zip codes. Office calendar (2017 onward): OGDL-Taiwan-1.0.",
         LicenseLinkText = "License details",
         OgLocale = "en_US",
         OgImage = "og-en.png",

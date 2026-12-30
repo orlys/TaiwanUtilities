@@ -38,7 +38,7 @@ public sealed class JsonLdTests
     }
 
     [Fact]
-    public void ForPage_EnglishHome_DefinesOnlyWebsite()
+    public void ForPage_EnglishHome_ReferencesSharedEntities()
     {
         // Arrange
         var page = Page("/en/") with { Language = "en" };
@@ -49,11 +49,35 @@ public sealed class JsonLdTests
 
         // Assert
         var website = Assert.Single(graph);
+        Assert.Equal("WebSite", website.GetProperty("@type").GetString());
         Assert.Equal($"{SiteUrls.BaseUrl}/en/#website", website.GetProperty("@id").GetString());
         Assert.Equal("en", website.GetProperty("inLanguage").GetString());
         Assert.Equal($"{SiteUrls.BaseUrl}/en/", website.GetProperty("url").GetString());
-        Assert.Equal($"{SiteUrls.BaseUrl}/#software", website.GetProperty("about").GetProperty("@id").GetString());
+        var software = website.GetProperty("about");
+        Assert.Equal($"{SiteUrls.BaseUrl}/#software", software.GetProperty("@id").GetString());
+        Assert.Single(software.EnumerateObject());
         Assert.DoesNotContain("SoftwareSourceCode", actual);
+        Assert.DoesNotContain("SoftwareApplication", actual);
+        Assert.DoesNotContain("Person", actual);
+    }
+
+    [Fact]
+    public void ForPage_EnglishGuide_IsPartOfEnglishWebsite()
+    {
+        // Arrange
+        var page = Page("/en/zipcode") with { Language = "en" };
+
+        // Act
+        var graph = Graph(JsonLd.ForPage(page, "3.0"));
+
+        // Assert
+        var article = graph.Single(e => e.GetProperty("@type").GetString() == "TechArticle");
+        Assert.Equal("en", article.GetProperty("inLanguage").GetString());
+        Assert.Equal($"{SiteUrls.BaseUrl}/en/#website", article.GetProperty("isPartOf").GetProperty("@id").GetString());
+        Assert.Equal($"{SiteUrls.BaseUrl}/#author", article.GetProperty("author").GetProperty("@id").GetString());
+        var crumbs = graph.Single(e => e.GetProperty("@type").GetString() == "BreadcrumbList").GetProperty("itemListElement").EnumerateArray().ToList();
+        Assert.Equal("Home", crumbs[0].GetProperty("name").GetString());
+        Assert.Equal($"{SiteUrls.BaseUrl}/en/", crumbs[0].GetProperty("item").GetString());
     }
 
     [Fact]

@@ -36,9 +36,9 @@ internal static partial class PageLayout
     }
 
     /// <summary>
-    /// 組出 <c>&lt;head&gt;</c> 的內容。
+    /// 組出 <c>&lt;head&gt;</c> 的內容；有對應頁時加上 hreflang 標註。
     /// </summary>
-    public static string BuildHead(ContentPage page, string versionPrefix)
+    public static string BuildHead(ContentPage page, IReadOnlyList<ContentPage> pages, string versionPrefix)
     {
         var text = UiText.For(page.Language);
         var title = Encode(page.Title);
@@ -58,6 +58,11 @@ internal static partial class PageLayout
             var url = Encode(SiteUrls.ToAbsoluteUrl(page.SitePath));
             builder.Append($"<link rel=\"canonical\" href=\"{url}\">\n");
             builder.Append($"<link rel=\"alternate\" type=\"text/markdown\" href=\"{Encode(SiteUrls.ToTwinUrl(page.SitePath))}\">\n");
+        }
+
+        foreach (var (hreflang, alternateUrl) in Hreflang.For(page, pages))
+        {
+            builder.Append($"<link rel=\"alternate\" hreflang=\"{hreflang}\" href=\"{Encode(alternateUrl)}\">\n");
         }
 
         builder.Append($"<link rel=\"icon\" type=\"image/svg+xml\" href=\"{SiteUrls.BasePath}/favicon.svg\">\n");
@@ -83,6 +88,18 @@ internal static partial class PageLayout
         }
 
         return builder.ToString();
+    }
+
+    /// <summary>
+    /// 組出版頭的語言切換：中文頁連到對應的英文頁，英文頁連到對應的中文頁；沒有對應頁（API 頁、404）就連到另一語言的首頁。
+    /// 只是一般連結，不依瀏覽器語言自動轉址。
+    /// </summary>
+    public static string BuildLanguageSwitch(ContentPage page, IReadOnlyList<ContentPage> pages)
+    {
+        var (language, label, home) = page.Language is "en" ? ("zh-Hant-TW", "中文", "/") : ("en", "English", "/en/");
+        var target = Hreflang.Counterpart(page, pages)?.SitePath ?? home;
+
+        return $"<a class=\"lang\" href=\"{Encode(SiteUrls.ToHref(target))}\" hreflang=\"{language}\" lang=\"{language}\">{label}</a>";
     }
 
     /// <summary>
