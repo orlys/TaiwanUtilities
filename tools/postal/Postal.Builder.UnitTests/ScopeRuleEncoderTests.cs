@@ -174,10 +174,15 @@ public sealed class ScopeRuleEncoderTests
         Assert.Equal(8, rule.SubEnd);
     }
 
+    // 同一個號的附號範圍：從 N號 本身起、連同附號的涵蓋從 N號 岔出去的 N巷
+    // （rall1 中華一路「2號至   2之  10號」，官方查詢 2巷1號 也是它的 804055）；只有附號的不涵蓋
     [Theory]
-    [InlineData("151附號", 1, int.MaxValue)]
-    [InlineData("403之   1號至之   8號", 1, 8)]
-    public void Encode_SubNumbersOfOneNumber_DoNotCoverLanes(string scope, int subStart, int subEnd)
+    [InlineData("9號含附號", 0, int.MaxValue, true)]
+    [InlineData("342號至 342之   1號", 0, 1, true)]
+    [InlineData("2號至   2之  10號", 0, 10, true)]
+    [InlineData("151附號", 1, int.MaxValue, false)]
+    [InlineData("403之   1號至之   8號", 1, 8, false)]
+    public void Encode_RangeWithinOneNumber_CoversLanesOnlyFromTheNumberItself(string scope, int subStart, int subEnd, bool coversLanes)
     {
         // Act
         var rule = Encode(scope);
@@ -186,24 +191,7 @@ public sealed class ScopeRuleEncoderTests
         Assert.Equal(rule.NumberStart, rule.NumberEnd);
         Assert.Equal(subStart, rule.SubStart);
         Assert.Equal(subEnd, rule.SubEnd);
-        Assert.False(rule.CoversSubstreets);
-    }
-
-    // 從 N號 本身起、連同附號的範圍涵蓋從 N號 岔出去的 N巷（rall1 中華一路「2號至   2之  10號」，官方查詢 2巷1號 也是它的 804055）
-    [Theory]
-    [InlineData("9號含附號", 0, int.MaxValue)]
-    [InlineData("342號至 342之   1號", 0, 1)]
-    [InlineData("2號至   2之  10號", 0, 10)]
-    public void Encode_NumberThroughItsSubNumbers_CoversItsLane(string scope, int subStart, int subEnd)
-    {
-        // Act
-        var rule = Encode(scope);
-
-        // Assert
-        Assert.Equal(rule.NumberStart, rule.NumberEnd);
-        Assert.Equal(subStart, rule.SubStart);
-        Assert.Equal(subEnd, rule.SubEnd);
-        Assert.True(rule.CoversSubstreets);
+        Assert.Equal(coversLanes, rule.CoversSubstreets);
     }
 
     [Theory]
