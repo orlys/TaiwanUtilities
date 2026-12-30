@@ -109,13 +109,14 @@ public sealed class MarkdownRenderingTests
     }
 
     [Fact]
-    public void Render_WithLabelledCodeBlock_AddsTabindexRoleAndLabel()
+    public void Render_WithLabelledCodeBlock_AddsTabindexGroupRoleAndLabel()
     {
         // Act
         var actual = Render("```csharp 範例\nvar x = 1;\n```");
 
         // Assert
-        Assert.Contains("<pre tabindex=\"0\" role=\"region\" aria-label=\"程式碼：範例\" data-label=\"範例\">", actual.Html);
+        Assert.Contains("<pre tabindex=\"0\" role=\"group\" aria-label=\"程式碼：範例\" data-label=\"範例\">", actual.Html);
+        Assert.DoesNotContain("<pre tabindex=\"0\" role=\"region\"", actual.Html);
         Assert.Contains("<code class=\"language-csharp\">", actual.Html);
         Assert.Empty(actual.Errors);
     }

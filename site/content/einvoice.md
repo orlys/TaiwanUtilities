@@ -30,10 +30,10 @@ bool donateCode = TaiwanIdentifiers.ElectronicInvoiceDonateCode.Validate("213456
 
 | 需求 | 呼叫 | 回傳 |
 |---|---|---|
-| 驗證手機條碼 | `ElectronicInvoiceMobileBarCode.Validate(string?)` | `bool` |
-| 驗證捐贈碼 | `ElectronicInvoiceDonateCode.Validate(string?)` | `bool` |
-| 產生測試用的手機條碼 | `ElectronicInvoiceMobileBarCode.Generate()` | `string` |
-| 產生測試用的捐贈碼 | `ElectronicInvoiceDonateCode.Generate()` | `string` |
+| 驗證手機條碼 | [`ElectronicInvoiceMobileBarCode.Validate(string?)`](/api/taiwan-identifier#validate-string) | `bool` |
+| 驗證捐贈碼 | [`ElectronicInvoiceDonateCode.Validate(string?)`](/api/taiwan-identifier#validate-string) | `bool` |
+| 產生測試用的手機條碼 | [`ElectronicInvoiceMobileBarCode.Generate()`](/api/taiwan-identifier#generate) | `string` |
+| 產生測試用的捐贈碼 | [`ElectronicInvoiceDonateCode.Generate()`](/api/taiwan-identifier#generate) | `string` |
 
 ## 手機條碼的格式是什麼？ {#mobile-barcode}
 

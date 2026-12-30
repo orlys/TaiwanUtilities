@@ -39,11 +39,11 @@ if (result is ZipCodeFoundResult found)
 
 | 需求 | 呼叫 | 回傳 |
 |---|---|---|
-| 從地址查 3+3 郵遞區號 | `ZipCode.Find(string)` | `ZipCodeResult` |
-| 檢查地址，並說明查不到的原因 | `ZipCode.ValidateAddress(string)` | `PostalValidationResult` |
-| 替打到一半的地址列出候選路段 | `ZipCode.GetSuggestions(string, int)` | `IReadOnlyList<PostalAddressSuggestion>` |
-| 查內嵌資料的版本 | `ZipCode.DataVersion` | `PostalDatabaseVersionInfo` |
-| 把地址拆成縣市、路、號、樓 | `PostalAddress.Parse(string)` | `PostalAddress` |
+| 從地址查 3+3 郵遞區號 | [`ZipCode.Find(string)`](/api/zip-code#find-string) | `ZipCodeResult` |
+| 檢查地址，並說明查不到的原因 | [`ZipCode.ValidateAddress(string)`](/api/zip-code#validate-address-string) | `PostalValidationResult` |
+| 替打到一半的地址列出候選路段 | [`ZipCode.GetSuggestions(string, int)`](/api/zip-code#get-suggestions-string-int) | `IReadOnlyList<PostalAddressSuggestion>` |
+| 查內嵌資料的版本 | [`ZipCode.DataVersion`](/api/zip-code#data-version) | `PostalDatabaseVersionInfo` |
+| 把地址拆成縣市、路、號、樓 | [`PostalAddress.Parse(string)`](/api/postal-address#parse-string) | `PostalAddress` |
 
 `ZipCodeResult` 只有 `ZipCodeFoundResult` 與 `ZipCodeNotFoundResult` 兩種子型別，組件外無法再加第三種。兩種都有 `OriginalAddress`（傳入的字串）、`NormalizedAddress`（正規化後的地址）與 `Address`（拆解後的 [`PostalAddress`](/address)）。`ZipCodeNotFoundResult` 沒有其他屬性，`ZipCodeFoundResult` 另外有：
 

@@ -40,17 +40,17 @@ RocHoliday saturday = new RocDateTime(114, 2, 8).Holiday;
 
 | 需求 | 呼叫 | 回傳 |
 |---|---|---|
-| 查某一天的假日資訊 | `RocDateTime.Holiday` | `RocHoliday` |
-| 當天是否放假 | `RocHoliday.IsHoliday` | `bool` |
-| 放假或上班的原因 | `RocHoliday.Description` | `string` |
-| 適用對象 | `RocHoliday.Role` | `RocHolidayRole` |
-| 內嵌資料涵蓋的第一年與最後一年（西元） | `RocHolidayDataSet.EmbeddedMinYear`、`RocHolidayDataSet.EmbeddedMaxYear` | `int` |
-| 某一年有沒有資料 | `RocHolidayDataSet.ContainsYear(int)` | `bool` |
-| 加入或覆寫某一天 | `RocHolidayDataSet.Add(RocDateTime, RocHoliday)` | `void` |
-| 把某一天標成不放假 | `RocHolidayDataSet.Remove(RocDateTime)` | `bool` |
-| 從網路更新資料 | `RocHolidayDataSet.UpdateAsync(CancellationToken)` | `Task` |
-| 從 CSV 檔或串流更新資料 | `RocHolidayDataSet.UpdateFromAsync(string, CancellationToken)`、`RocHolidayDataSet.UpdateFromStreamAsync(Stream, CancellationToken)` | `Task` |
-| 丟掉執行期的變更 | `RocHolidayDataSet.Reload()` | `void` |
+| 查某一天的假日資訊 | [`RocDateTime.Holiday`](/api/roc-date-time#holiday) | `RocHoliday` |
+| 當天是否放假 | [`RocHoliday.IsHoliday`](/api/roc-holiday#is-holiday) | `bool` |
+| 放假或上班的原因 | [`RocHoliday.Description`](/api/roc-holiday#description) | `string` |
+| 適用對象 | [`RocHoliday.Role`](/api/roc-holiday#role) | `RocHolidayRole` |
+| 內嵌資料涵蓋的第一年與最後一年（西元） | [`RocHolidayDataSet.EmbeddedMinYear`](/api/roc-holiday-data-set#embedded-min-year)、[`RocHolidayDataSet.EmbeddedMaxYear`](/api/roc-holiday-data-set#embedded-max-year) | `int` |
+| 某一年有沒有資料 | [`RocHolidayDataSet.ContainsYear(int)`](/api/roc-holiday-data-set#contains-year-int) | `bool` |
+| 加入或覆寫某一天 | [`RocHolidayDataSet.Add(RocDateTime, RocHoliday)`](/api/roc-holiday-data-set#add-roc-date-time-roc-holiday) | `void` |
+| 把某一天標成不放假 | [`RocHolidayDataSet.Remove(RocDateTime)`](/api/roc-holiday-data-set#remove-roc-date-time) | `bool` |
+| 從網路更新資料 | [`RocHolidayDataSet.UpdateAsync(CancellationToken)`](/api/roc-holiday-data-set#update-async-cancellation-token) | `Task` |
+| 從 CSV 檔或串流更新資料 | [`RocHolidayDataSet.UpdateFromAsync(string, CancellationToken)`](/api/roc-holiday-data-set#update-from-async-string-cancellation-token)、[`RocHolidayDataSet.UpdateFromStreamAsync(Stream, CancellationToken)`](/api/roc-holiday-data-set#update-from-stream-async-stream-cancellation-token) | `Task` |
+| 丟掉執行期的變更 | [`RocHolidayDataSet.Reload()`](/api/roc-holiday-data-set#reload) | `void` |
 
 民國日期本身的解析與格式化，見[民國日期](/roc-date)。
 

@@ -30,10 +30,10 @@ string? english = address.ToEnglish();
 
 | 需求 | 呼叫 | 回傳 |
 |---|---|---|
-| 解析中文地址，不是地址就丟例外 | `PostalAddress.Parse(string)` | `PostalAddress` |
-| 解析使用者輸入，失敗回傳 false | `PostalAddress.TryParse(string?, out PostalAddress?)` | `bool` |
-| 轉成英文地址 | `PostalAddress.ToEnglish()` | `string?` |
-| 取得 6 碼郵遞區號 | `ZipCode.Find(string)` | `ZipCodeResult` |
+| 解析中文地址，不是地址就丟例外 | [`PostalAddress.Parse(string)`](/api/postal-address#parse-string) | `PostalAddress` |
+| 解析使用者輸入，失敗回傳 false | [`PostalAddress.TryParse(string?, out PostalAddress?)`](/api/postal-address#try-parse-string-postal-address) | `bool` |
+| 轉成英文地址 | [`PostalAddress.ToEnglish()`](/api/postal-address#to-english) | `string?` |
+| 取得 6 碼郵遞區號 | [`ZipCode.Find(string)`](/api/zip-code#find-string) | `ZipCodeResult` |
 
 解析見[台灣地址解析](/address)，郵遞區號見[3+3 郵遞區號查詢](/zipcode)。2.x 的 `ZipCode.ToEnglishAddress` 在 3.0 已經移除，改法見[從 2.x 升級要改什麼](/faq#upgrade-from-2x)。
 

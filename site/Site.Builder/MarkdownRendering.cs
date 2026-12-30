@@ -234,8 +234,8 @@ internal static partial class MarkdownRendering
             var language = WebUtility.HtmlEncode(fenced?.Info ?? string.Empty);
 
             renderer.EnsureLine();
-            // 沒有 role 的 pre 不能用 aria-label 命名，加上 region 才會念出標籤
-            renderer.Write($"<pre tabindex=\"0\" role=\"region\" aria-label=\"{_text.CodeLabelPrefix}{label}\" data-label=\"{label}\"><code");
+            // 沒有 role 的 pre 不能用 aria-label 命名；group 能命名又不算地標，API 頁每個成員一個簽章區塊也不會塞滿地標清單
+            renderer.Write($"<pre tabindex=\"0\" role=\"group\" aria-label=\"{_text.CodeLabelPrefix}{label}\" data-label=\"{label}\"><code");
 
             if (language.Length > 0)
             {

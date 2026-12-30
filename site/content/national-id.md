@@ -34,10 +34,10 @@ bool lowercase = nationalId.Validate("y190290172");  // false（英文字母要�
 
 | 需求 | 呼叫 | 回傳 |
 |---|---|---|
-| 驗證身分證字號或新式統一證號 | `NationalIdentificationCardNumber.Validate(string?)` | `bool` |
-| 另外接受舊式統一證號 | `NationalIdentificationCardNumber.Validate(string?, bool)` | `bool` |
-| 產生測試用的身分證字號 | `NationalIdentificationCardNumber.Generate()` | `string` |
-| 用固定種子的亂數產生 | `NationalIdentificationCardNumber.Generate(Random)` | `string` |
+| 驗證身分證字號或新式統一證號 | [`NationalIdentificationCardNumber.Validate(string?)`](/api/taiwan-identifier#validate-string) | `bool` |
+| 另外接受舊式統一證號 | [`NationalIdentificationCardNumber.Validate(string?, bool)`](/api/national-identification-card-number#validate-string-bool) | `bool` |
+| 產生測試用的身分證字號 | [`NationalIdentificationCardNumber.Generate()`](/api/taiwan-identifier#generate) | `string` |
+| 用固定種子的亂數產生 | [`NationalIdentificationCardNumber.Generate(Random)`](/api/taiwan-identifier#generate-random) | `string` |
 
 五種證號共用的方法，以及產生測試號碼的使用原則，見[證號總覽](/identifiers#api-overview)。
 

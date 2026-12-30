@@ -39,16 +39,16 @@ string earlyText = early.ToString("D"); // "民前4年6月9日"
 
 | 需求 | 呼叫 | 回傳 |
 |---|---|---|
-| 西元轉民國 | `RocDateTime date = dateTime;` 或 `RocDateTime.From(DateTime)` | `RocDateTime` |
-| 轉換可能是 `null` 的 `DateTime?` | `RocDateTime.From(DateTime?)` | `RocDateTime?` |
-| 民國轉西元 | `DateTime d = date;` 或 `RocDateTime.ToDateTime()` | `DateTime` |
-| 轉成帶時區位移的時間 | `DateTimeOffset o = date;` 或 `RocDateTime.ToDateTimeOffset()` | `DateTimeOffset` |
-| 用民國年月日建立 | `new RocDateTime(int, int, int)` | `RocDateTime` |
-| 解析民國日期字串 | `RocDateTime.Parse(string)` | `RocDateTime` |
-| 解析失敗時不丟例外 | `RocDateTime.TryParse(string?, out RocDateTime)` | `bool` |
-| 輸出成指定格式 | `RocDateTime.ToString(string?)` | `string` |
-| 取得今天 | `RocDateTime.Today` | `RocDateTime` |
-| 查當天的國定假日 | `RocDateTime.Holiday` | [`RocHoliday`](/holidays) |
+| 西元轉民國 | `RocDateTime date = dateTime;` 或 [`RocDateTime.From(DateTime)`](/api/roc-date-time#from-date-time) | `RocDateTime` |
+| 轉換可能是 `null` 的 `DateTime?` | [`RocDateTime.From(DateTime?)`](/api/roc-date-time#from-date-time-2) | `RocDateTime?` |
+| 民國轉西元 | `DateTime d = date;` 或 [`RocDateTime.ToDateTime()`](/api/roc-date-time#to-date-time) | `DateTime` |
+| 轉成帶時區位移的時間 | `DateTimeOffset o = date;` 或 [`RocDateTime.ToDateTimeOffset()`](/api/roc-date-time#to-date-time-offset) | `DateTimeOffset` |
+| 用民國年月日建立 | [`new RocDateTime(int, int, int)`](/api/roc-date-time#roc-date-time-int-int-int) | `RocDateTime` |
+| 解析民國日期字串 | [`RocDateTime.Parse(string)`](/api/roc-date-time#parse-string) | `RocDateTime` |
+| 解析失敗時不丟例外 | [`RocDateTime.TryParse(string?, out RocDateTime)`](/api/roc-date-time#try-parse-string-roc-date-time) | `bool` |
+| 輸出成指定格式 | [`RocDateTime.ToString(string?)`](/api/roc-date-time#to-string-string) | `string` |
+| 取得今天 | [`RocDateTime.Today`](/api/roc-date-time#today) | `RocDateTime` |
+| 查當天的國定假日 | [`RocDateTime.Holiday`](/api/roc-date-time#holiday) | [`RocHoliday`](/holidays) |
 
 `Year` 是民國年，民國前是負數；`Month`、`Day`、`Hour`、`DayOfWeek` 等屬性和 `DateTime` 相同，`IsBeforeEra` 表示是否在民國元年以前。支援的範圍是民前 999 年 1 月 1 日到民國 999 年 12 月 31 日，也就是 `RocDateTime.MinValue` 與 `RocDateTime.MaxValue`。
 

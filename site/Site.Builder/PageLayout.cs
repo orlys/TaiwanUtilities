@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
+using Site.Builder.Api;
 
 namespace Site.Builder;
 
@@ -114,12 +115,46 @@ internal static partial class PageLayout
             return string.Empty;
         }
 
-        var text = UiText.For(page.Language);
+        var trail = BreadcrumbTrail(page);
+        var builder = new StringBuilder();
+        builder.Append($"<nav aria-label=\"{Encode(UiText.For(page.Language).BreadcrumbLabel)}\">\n<ol>\n");
 
-        return $"<nav aria-label=\"{Encode(text.BreadcrumbLabel)}\">\n<ol>\n"
-            + $"<li><a href=\"{Encode(SiteUrls.ToHref(HomePath(page)))}\">{Encode(text.Home)}</a></li>\n"
-            + $"<li><span aria-current=\"page\">{Encode(page.Title)}</span></li>\n"
-            + "</ol>\n</nav>\n";
+        foreach (var (name, sitePath) in trail.SkipLast(1))
+        {
+            builder.Append($"<li><a href=\"{Encode(SiteUrls.ToHref(sitePath))}\">{Encode(name)}</a></li>\n");
+        }
+
+        builder.Append($"<li><span aria-current=\"page\">{Encode(trail[^1].Name)}</span></li>\n");
+        builder.Append("</ol>\n</nav>\n");
+
+        return builder.ToString();
+    }
+
+    /// <summary>
+    /// 取得麵包屑的每一層（名稱與網站路徑），最後一層是目前的頁面；頁面上的麵包屑與 JSON-LD 共用。
+    /// 功能頁是「首頁 › 頁面標題」，API 頁是「首頁 › API 參考 › 型別名稱」。
+    /// </summary>
+    public static IReadOnlyList<(string Name, string SitePath)> BreadcrumbTrail(ContentPage page)
+    {
+        var text = UiText.For(page.Language);
+        var trail = new List<(string Name, string SitePath)> { (text.Home, HomePath(page)) };
+
+        if (page.Kind is not PageKind.Api)
+        {
+            trail.Add((page.Title, page.SitePath));
+        }
+        else if (page.SitePath == ApiPages.OverviewPath)
+        {
+            trail.Add((text.ApiReference, page.SitePath));
+        }
+        else
+        {
+            // 型別頁的 Types 只有該型別
+            trail.Add((text.ApiReference, ApiPages.OverviewPath));
+            trail.Add((page.Types[0], page.SitePath));
+        }
+
+        return trail;
     }
 
     /// <summary>

@@ -99,6 +99,9 @@ jobs:
         check / 200
         check /identifiers 200
         check /identifiers.md 200
+        check /api/ 200
+        check /api/zip-code 200
+        check /api/zip-code.md 200
         check /llms.txt 200
         check /sitemap.xml 200
         check /this-page-does-not-exist 404
