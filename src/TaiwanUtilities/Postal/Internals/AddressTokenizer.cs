@@ -443,7 +443,9 @@ internal class AddressTokenizer
                 {
                     matchedRoadKey = matchedRoad;
                     AddRoadTokens(tokens, cityName, district, matchedRoad);
-                    remainingAddress = remainingAddress[roadLen..];
+
+                    // 路名尾巴的中文數字（百三）黏著中文門牌時整串轉不成數字，切掉路名後再轉一次
+                    remainingAddress = ConvertNumbers(remainingAddress[roadLen..]);
                 }
                 else if (TryMatchUnconvertedRoad(cityName, district, text, normalized, remainingAddress, out matchedRoad, out var rest))
                 {

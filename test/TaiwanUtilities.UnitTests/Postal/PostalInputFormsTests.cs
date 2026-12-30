@@ -169,6 +169,8 @@ public sealed class PostalInputFormsTests
     // 苗栗縣後龍鎮百三：「全」356004
     [InlineData("苗栗縣後龍鎮百三一號", "356004")]
     [InlineData("苗栗縣後龍鎮百三1號", "356004")]
+    [InlineData("苗栗縣後龍鎮百三一百零一號", "356004")]
+    [InlineData("苗栗縣後龍鎮百三二十號", "356004")]
     // 苗栗縣獅潭鄉十一份四：「全」354002
     [InlineData("苗栗縣獅潭鄉十一份四二十號", "354002")]
     public void Find_RoadEndingInANumeralBeforeAChineseHouseNumber_IsFound(string address, string expected)
