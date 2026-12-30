@@ -8,7 +8,7 @@ types: ZipCode, ZipCodeResult, ZipCodeFoundResult, ZipCodeNotFoundResult, Postal
 ---
 # 3+3 郵遞區號查詢
 
-給 .NET 開發者在程式裡從地址查中華郵政的 3+3 郵遞區號。`ZipCode.Find` 回傳 6 碼的郵遞區號，資料編在套件裡，[執行期不連網](/faq#offline)，也不需要向中華郵政申請介接服務。
+`ZipCode.Find` 讓 .NET 程式從地址查出中華郵政的 6 碼 3+3 郵遞區號，資料編在套件裡，[執行期不連網](/faq#offline)，也不需要向中華郵政申請介接服務。
 
 ## 怎麼用 C# 查 3+3 郵遞區號？ {#quick-start}
 
@@ -31,7 +31,7 @@ if (result is ZipCodeFoundResult found)
 }
 ```
 
-「台」或「臺」、全形數字、逗號與空白都不影響結果，`NormalizedAddress` 是正規化後的地址。
+「台」或「臺」、全形數字、逗號與空白都不影響結果，`NormalizedAddress` 是[正規化](/address#normalization)後的地址。
 
 ## 該用哪個型別與方法？ {#api-overview}
 
@@ -52,8 +52,8 @@ if (result is ZipCodeFoundResult found)
 | `ZipCode` | `string` | 3+3 共 6 碼的郵遞區號 |
 | `ZipCode3` | `string` | 前 3 碼，代表行政區 |
 | `MatchedScope` | `string` | 比對到的投遞範圍 |
-| `Department` | `string?` | 投遞單位；資料沒有記載時是 `null` |
-| `Office` | `string?` | 負責的郵局；資料沒有記載時是 `null` |
+| `Department` | `string?` | 大宗收件單位或大樓名稱，例如市府路1號是 `台北市政府`；一般門牌是 `null` |
+| `Office` | `string?` | 負責投遞的郵局與投遞區段 |
 
 ## 3+3 郵遞區號怎麼決定？ {#how-it-works}
 
@@ -67,31 +67,31 @@ string? ZipOf(string address)
 
 string? odd = ZipOf("臺北市信義區富陽街1號");    // "110004"（單號）
 string? even = ZipOf("臺北市信義區富陽街2號");   // "110003"（雙號）
-string? none = ZipOf("臺北市中正區三元街300號"); // null（門牌不在投遞範圍內）
+string? none = ZipOf("臺北市信義區富陽街200號"); // null（信義區只到 94 號，之後的門牌屬於大安區）
 ```
 
-查詢前，地址會先正規化：「台」改成「臺」、全形數字轉半形、去掉標點，合併前的縣市名（例如臺北縣板橋市）換成現行名稱，郵局資料收錄的路名錯字換成正名。所以 `台北縣板橋市文化路一段1號` 和 `新北市板橋區文化路一段1號` 查到的是同一個郵遞區號。完整的正規化規則見[台灣地址解析](/address#normalization)。
+查詢前地址會先[正規化](/address#normalization)，所以改制前的縣名與郵局資料收錄的錯字路名也查得到：`台北縣板橋市文化路一段1號` 和 `新北市板橋區文化路一段1號` 查到的是同一個郵遞區號。同一條路跨兩個行政區時，各區只收自己那一段的門牌，所以 `富陽街200號` 要寫 `大安區` 才查得到。
 
 ## 怎麼驗證地址、知道查不到的原因？ {#validate}
 
-`ZipCode.ValidateAddress` 和 `Find` 查的是同一份資料，差別在結果會說明原因。通過時 `IsValid` 是 true，`ZipCode` 是郵遞區號；沒通過時 `FailureReason` 指出是縣市、行政區、路名還是門牌出了問題，`Messages` 是給人看的中文說明，可以直接顯示給使用者。
+`ZipCode.ValidateAddress` 和 `Find` 查的是同一份資料，差別在查不到時會說明原因：縣市、行政區、路名或門牌哪一層出了問題，並附上可以直接顯示給使用者的中文說明。表單送出前用它檢查地址，就能告訴使用者該改哪裡。
 
 ```csharp 驗證地址
 PostalValidationResult ok = ZipCode.ValidateAddress("台北市信義區市府路1號");
 // ok.IsValid: true
 // ok.ZipCode: "110204"
 
-PostalValidationResult bad = ZipCode.ValidateAddress("臺北市中正區三元街300號");
+PostalValidationResult bad = ZipCode.ValidateAddress("臺北市信義區富陽街200號");
 // bad.IsValid: false
 // bad.FailureReason: PostalValidationFailureReason.NumberOutOfRange
 // bad.Messages[0]: "門牌號碼不在任何投遞規則範圍內"
 ```
 
-`FailureReason` 的六個值，以及會得到每個值的輸入，列在[台灣地址解析的驗證段落](/address#validate)。
+結果 `PostalValidationResult` 的各個屬性、`FailureReason` 的六個值，以及會得到每個值的輸入，列在[台灣地址解析的驗證段落](/address#validate)。
 
 ## 怎麼做地址自動完成？ {#suggestions}
 
-`ZipCode.GetSuggestions` 收打到一半的地址，從縣市名稱開始比對，回傳名稱相符的路段與郵遞區號，最多 `maxResults` 筆，預設 10 筆。「台」與「臺」視為同一個字。輸入是空白、沒有從縣市開始，或找不到相符的路段時，回傳空清單。
+`ZipCode.GetSuggestions` 接受打到一半的地址，從縣市名稱開始比對，回傳名稱相符的路段與郵遞區號，最多 `maxResults` 筆，預設 10 筆。「台」與「臺」視為同一個字。輸入是空白、沒有從縣市開始，或找不到相符的路段時，回傳空清單。
 
 ```csharp 地址自動完成
 IReadOnlyList<PostalAddressSuggestion> suggestions =
@@ -108,7 +108,7 @@ foreach (PostalAddressSuggestion suggestion in suggestions)
 
 ## 要注意 {#pitfalls}
 
-使用 `ZipCode` 時，問題多半出在把查詢結果當成一定查得到，或地址寫得不夠完整就直接拿結果寄件。自動完成的候選只到路段，不能代替門牌查詢。下面每一條寫出錯誤用法、會發生什麼，以及正確用法。
+使用 `ZipCode` 時，問題多半出在把查詢結果當成一定查得到，或地址寫得不夠完整就直接拿結果寄件。自動完成的候選只到路段，不能代替門牌查詢。寄件前要用模式比對處理查不到的情況，並確認地址寫到行政區與門牌。
 
 - **把結果直接轉型成 `ZipCodeFoundResult`**：`(ZipCodeFoundResult)ZipCode.Find(text)` 在查不到時丟出 `InvalidCastException`。改用 `is ZipCodeFoundResult found` 模式比對，查不到的分支另外處理。
 - **地址只寫到路名**：`ZipCode.Find("臺北市信義區市府路")` 仍然回傳 `ZipCodeFoundResult`，但它的 `110204` 只是市府路資料裡第一條投遞規則的郵遞區號，不一定是要寄的門牌。寄件前要求填門牌，或先用 `ValidateAddress` 檢查，沒有門牌會得到 `NumberRuleMismatch`。

@@ -56,19 +56,29 @@ public sealed class SiteSampleTests
     [Fact]
     public void ZipCodePage_Samples_MatchDocumentedResults()
     {
+        // Arrange
+        var cityHall = "台北市信義區市府路1號";
+        var outOfRangeAddress = "臺北市信義區富陽街200號";
+        var roadOnlyAddress = "臺北市信義區市府路";
+        var noDistrictAddress = "臺北市忠孝東路一段1號";
+
         // Act
-        var result = ZipCode.Find("台北市信義區市府路1號");
+        var result = ZipCode.Find(cityHall);
+        var messy = ZipCode.Find("臺北市, 信義區 市府路１號");
         var odd = ZipCode.Find("臺北市信義區富陽街1號");
         var even = ZipCode.Find("臺北市信義區富陽街2號");
-        var outOfRange = ZipCode.Find("臺北市中正區三元街300號");
-        var ok = ZipCode.ValidateAddress("台北市信義區市府路1號");
-        var bad = ZipCode.ValidateAddress("臺北市中正區三元街300號");
+        var outOfRange = ZipCode.Find(outOfRangeAddress);
+        var otherDistrict = ZipCode.Find("臺北市大安區富陽街200號");
+        var legacy = ZipCode.Find("台北縣板橋市文化路一段1號");
+        var current = ZipCode.Find("新北市板橋區文化路一段1號");
+        var ok = ZipCode.ValidateAddress(cityHall);
+        var bad = ZipCode.ValidateAddress(outOfRangeAddress);
         var suggestions = ZipCode.GetSuggestions("台北市中正區中", maxResults: 5);
         var version = ZipCode.DataVersion;
-        var roadOnly = ZipCode.Find("臺北市信義區市府路");
-        var roadOnlyCheck = ZipCode.ValidateAddress("臺北市信義區市府路");
-        var noDistrict = ZipCode.Find("臺北市忠孝東路一段1號");
-        var noDistrictCheck = ZipCode.ValidateAddress("臺北市忠孝東路一段1號");
+        var roadOnly = ZipCode.Find(roadOnlyAddress);
+        var roadOnlyCheck = ZipCode.ValidateAddress(roadOnlyAddress);
+        var noDistrict = ZipCode.Find(noDistrictAddress);
+        var noDistrictCheck = ZipCode.ValidateAddress(noDistrictAddress);
         var streetSuggestions = ZipCode.GetSuggestions("台北市信義區富陽");
         var withoutCity = ZipCode.GetSuggestions("信義區市府");
         var unknownRoad = ZipCode.ValidateAddress("臺北市信義區不存在路1號");
@@ -78,9 +88,13 @@ public sealed class SiteSampleTests
         Assert.Equal("110204", found.ZipCode);
         Assert.Equal("110", found.ZipCode3);
         Assert.Equal("臺北市信義區市府路1號", found.NormalizedAddress);
-        Assert.Equal("110004", Assert.IsType<ZipCodeFoundResult>(odd).ZipCode);
+        Assert.Equal("110204", Assert.IsType<ZipCodeFoundResult>(messy).ZipCode);
+        var oddFound = Assert.IsType<ZipCodeFoundResult>(odd);
+        Assert.Equal("110004", oddFound.ZipCode);
         Assert.Equal("110003", Assert.IsType<ZipCodeFoundResult>(even).ZipCode);
         Assert.IsType<ZipCodeNotFoundResult>(outOfRange);
+        Assert.IsType<ZipCodeFoundResult>(otherDistrict);
+        Assert.Equal(Assert.IsType<ZipCodeFoundResult>(current).ZipCode, Assert.IsType<ZipCodeFoundResult>(legacy).ZipCode);
         Assert.True(ok.IsValid);
         Assert.Equal("110204", ok.ZipCode);
         Assert.False(bad.IsValid);
@@ -91,6 +105,10 @@ public sealed class SiteSampleTests
         Assert.Matches(@"^\d{4}-\d{2}-\d{2}$", version.Version);
         Assert.True(version.RecordCount > 0);
 
+        // 屬性表：Department 是大宗收件單位，一般門牌是 null
+        Assert.Equal("台北市政府", found.Department);
+        Assert.Null(oddFound.Department);
+
         // 「要注意」：只寫到路名也查得到，但驗證會指出缺門牌
         Assert.Equal("110204", Assert.IsType<ZipCodeFoundResult>(roadOnly).ZipCode);
         Assert.Equal(PostalValidationFailureReason.NumberRuleMismatch, roadOnlyCheck.FailureReason);
@@ -100,14 +118,6 @@ public sealed class SiteSampleTests
         Assert.Equal("110004", streetSuggestions[0].ZipCode);
         Assert.Empty(withoutCity);
         Assert.Empty(unknownRoad.Suggestions);
-
-        // 「台」或「臺」、全形數字、逗號與空白都不影響結果
-        Assert.Equal("110204", Assert.IsType<ZipCodeFoundResult>(ZipCode.Find("臺北市, 信義區 市府路１號")).ZipCode);
-
-        // 「3+3 郵遞區號怎麼決定」：舊縣市名查到的郵遞區號與現行名稱相同
-        Assert.Equal(
-            Assert.IsType<ZipCodeFoundResult>(ZipCode.Find("新北市板橋區文化路一段1號")).ZipCode,
-            Assert.IsType<ZipCodeFoundResult>(ZipCode.Find("台北縣板橋市文化路一段1號")).ZipCode);
     }
 
     // site/content/address.md
@@ -116,22 +126,55 @@ public sealed class SiteSampleTests
     {
         // Arrange
         var input = "Hello World";
+        var messyText = "台北市，信義區，市府路１號";
+        var marsText = "火星市某區某路1號";
+        var roadOnlyText = "臺北市信義區市府路";
+        var built = new PostalAddress { City = "臺北市", District = "信義區", Road = "市府路", Number = 5 };
+        var edited = PostalAddress.Parse("臺北市信義區市府路1號");
 
         // Act
         var address = PostalAddress.Parse("台北市信義區市府路1號5樓之3");
         var full = PostalAddress.Parse("臺北市大安區忠孝東路三段217巷3弄1之2號地下1樓之3");
-        var messy = PostalAddress.Parse("台北市，信義區，市府路１號");
+        var messy = PostalAddress.Parse(messyText);
         var section = PostalAddress.Parse("臺北市中正區忠孝東路1段1號");
         var chineseNumber = PostalAddress.Parse("臺北市信義區市府路一號");
         var legacy = PostalAddress.Parse("臺北縣板橋市文化路一段1號");
         var typo = PostalAddress.Parse("臺中市霧峰區復與二段1號");
         var village = PostalAddress.Parse("臺東縣臺東市豊里里上海街1號");
         var parsed = PostalAddress.TryParse(input, out var none);
-        var mars = PostalAddress.Parse("火星市某區某路1號");
+        var parseFailure = Record.Exception(() => PostalAddress.Parse(input));
+        var mars = PostalAddress.Parse(marsText);
         var components = mars.ValidateComponents();
-        var check = ZipCode.ValidateAddress("火星市某區某路1號");
+        var check = ZipCode.ValidateAddress(marsText);
+        var noNumber = PostalAddress.Parse(roadOnlyText).ValidateComponents();
+        var strict = ZipCode.ValidateAddress(roadOnlyText);
         var generated = new PostalAddressGenerator(seed: 42).Generate(100);
         var again = new PostalAddressGenerator(seed: 42).Generate(100);
+        var districtNotFound = ZipCode.ValidateAddress("臺北市不存在區市府路1號");
+        var roadNotFound = ZipCode.ValidateAddress("臺北市信義區不存在路1號");
+        var numberOutOfRange = ZipCode.ValidateAddress("臺北市信義區富陽街200號");
+        var numberMissing = ZipCode.ValidateAddress("臺北市信義區富陽街");
+        var noCity = ZipCode.ValidateAddress("市府路1號");
+        var empty = ZipCode.ValidateAddress(string.Empty);
+        var withNeighborhood = PostalAddress.Parse("新北市板橋區留侯里3鄰文化路一段1號");
+        var namedLane = PostalAddress.Parse("南投縣南投市中興路中一巷3號");
+        var subAlley = PostalAddress.Parse("桃園市中壢區龍岡路三段243巷53弄48衖15號");
+        var subNumbers = PostalAddress.Parse("台中市中區平等街150之1之1之1號");
+        var temporary = PostalAddress.Parse("臺北市信義區市府路臨1號");
+        var room = PostalAddress.Parse("臺北市信義區市府路1號5樓502室");
+        var locality = PostalAddress.Parse("高雄市阿蓮區再興23號");
+        var json = JsonSerializer.Serialize(messy);
+        var fromJson = JsonSerializer.Deserialize<PostalAddress>("\"臺北市信義區市府路1號\"");
+        var toufen = PostalAddress.Parse("苗栗縣頭份鎮中央路1號");
+        var taoyuan = PostalAddress.Parse("桃園縣中壢市中正路1號");
+        var taichung = PostalAddress.Parse("台中縣豐原市中正路1號");
+        var tainan = PostalAddress.Parse("臺南縣新營市中正路1號");
+        var kaohsiung = PostalAddress.Parse("高雄縣鳳山市光復路一段1號");
+        var unknownVillage = PostalAddress.Parse("臺北市文山區火星里5號");
+        var typoZip = ZipCode.Find("臺中市霧峰區復與二段1號");
+        var qianzhen = PostalAddress.Parse("高雄市前鎮區中山二路1號");
+        var xinshi = PostalAddress.Parse("臺南市新市區中興街1號");
+        edited.Number = 5;
 
         // Assert
         Assert.Equal("臺北市", address.City);
@@ -155,7 +198,7 @@ public sealed class SiteSampleTests
         Assert.Equal(3, full.SubFloor);
 
         Assert.Equal("臺北市信義區市府路1號", messy.NormalizedAddress);
-        Assert.Equal("台北市，信義區，市府路１號", messy.RawAddress);
+        Assert.Equal(messyText, messy.RawAddress);
         Assert.Equal("一段", section.Section);
         Assert.Equal(1, chineseNumber.Number);
         Assert.Equal("新北市", legacy.City);
@@ -166,12 +209,14 @@ public sealed class SiteSampleTests
 
         Assert.False(parsed);
         Assert.Null(none);
-        Assert.Throws<FormatException>(() => PostalAddress.Parse(input));
+        Assert.IsType<FormatException>(parseFailure);
 
         Assert.Equal("火星市", mars.City);
         Assert.False(components.IsValidCity);
         Assert.False(components.IsValid);
         Assert.Equal(PostalValidationFailureReason.AddressNotFound, check.FailureReason);
+        Assert.True(noNumber.IsValid);
+        Assert.Equal(PostalValidationFailureReason.NumberRuleMismatch, strict.FailureReason);
 
         Assert.Equal(100, generated.Count);
         Assert.Equal(generated.Select(a => a.FullAddress), again.Select(a => a.FullAddress));
@@ -179,42 +224,45 @@ public sealed class SiteSampleTests
         Assert.Equal($"{generated[0].FullAddress} ({generated[0].ZipCode})", generated[0].ToString());
 
         // 失敗原因對照表的例子
-        Assert.Equal(PostalValidationFailureReason.DistrictNotFound, ZipCode.ValidateAddress("臺北市不存在區市府路1號").FailureReason);
-        Assert.Equal(PostalValidationFailureReason.RoadNotFound, ZipCode.ValidateAddress("臺北市信義區不存在路1號").FailureReason);
-        Assert.Equal(PostalValidationFailureReason.NumberOutOfRange, ZipCode.ValidateAddress("臺北市中正區三元街300號").FailureReason);
-        Assert.Equal(PostalValidationFailureReason.NumberRuleMismatch, ZipCode.ValidateAddress("臺北市中正區三元街").FailureReason);
-        Assert.Equal(PostalValidationFailureReason.InvalidFormat, ZipCode.ValidateAddress("市府路1號").FailureReason);
-        Assert.Equal(PostalValidationFailureReason.InvalidFormat, ZipCode.ValidateAddress(string.Empty).FailureReason);
+        Assert.Equal(PostalValidationFailureReason.DistrictNotFound, districtNotFound.FailureReason);
+        Assert.Equal(PostalValidationFailureReason.RoadNotFound, roadNotFound.FailureReason);
+        Assert.Equal(PostalValidationFailureReason.NumberOutOfRange, numberOutOfRange.FailureReason);
+        Assert.Equal(PostalValidationFailureReason.NumberRuleMismatch, numberMissing.FailureReason);
+        Assert.Equal(PostalValidationFailureReason.InvalidFormat, noCity.FailureReason);
+        Assert.Equal(PostalValidationFailureReason.InvalidFormat, empty.FailureReason);
 
         // 欄位表的例子
-        var withNeighborhood = PostalAddress.Parse("新北市板橋區留侯里3鄰文化路一段1號");
-        var namedLane = PostalAddress.Parse("南投縣南投市中興路中一巷3號");
         Assert.Equal("留侯里", withNeighborhood.Village);
         Assert.Equal("3鄰", withNeighborhood.Neighborhood);
         Assert.Equal("中一巷", namedLane.Lane);
         Assert.Null(namedLane.LaneNumber);
-        Assert.Equal("48衖", PostalAddress.Parse("桃園市中壢區龍岡路三段243巷53弄48衖15號").SubAlley);
-        Assert.Equal([1, 1, 1], PostalAddress.Parse("台中市中區平等街150之1之1之1號").SubNumbers!);
-        Assert.True(PostalAddress.Parse("臺北市信義區市府路臨1號").IsTemporary);
-        Assert.Equal("502室", PostalAddress.Parse("臺北市信義區市府路1號5樓502室").Room);
-        Assert.Equal("再興", PostalAddress.Parse("高雄市阿蓮區再興23號").Locality);
+        Assert.Equal("48衖", subAlley.SubAlley);
+        Assert.Equal([1, 1, 1], subNumbers.SubNumbers!);
+        Assert.True(temporary.IsTemporary);
+        Assert.Equal("502室", room.Room);
+        Assert.Equal("再興", locality.Locality);
         Assert.Equal(messy.NormalizedAddress, messy.ToAddressString());
         Assert.Equal(messy.ToAddressString(), messy.ToString());
-        Assert.Equal(messy.NormalizedAddress, JsonSerializer.Deserialize<string>(JsonSerializer.Serialize(messy)));
-        Assert.Equal("市府路", JsonSerializer.Deserialize<PostalAddress>("\"臺北市信義區市府路1號\"")!.Road);
+        Assert.Equal("臺北市信義區市府路5號", built.ToAddressString());
+        Assert.Equal(messy.NormalizedAddress, JsonSerializer.Deserialize<string>(json));
+        Assert.Equal("市府路", fromJson!.Road);
+
+        // 「要注意」：改了欄位，ToString() 仍是解析時的地址，ToEnglish() 讀目前的欄位
+        Assert.Equal("臺北市信義區市府路1號", edited.ToString());
+        Assert.Equal("No. 5, Shifu Rd., Xinyi Dist., Taipei City", edited.ToEnglish());
 
         // 正規化段落的清單
-        Assert.Equal("頭份市", PostalAddress.Parse("苗栗縣頭份鎮中央路1號").District);
-        Assert.Equal("桃園市", PostalAddress.Parse("桃園縣中壢市中正路1號").City);
-        Assert.Equal("臺中市", PostalAddress.Parse("台中縣豐原市中正路1號").City);
-        Assert.Equal("臺南市", PostalAddress.Parse("臺南縣新營市中正路1號").City);
-        Assert.Equal("高雄市", PostalAddress.Parse("高雄縣鳳山市光復路一段1號").City);
-        Assert.Equal("火星里", PostalAddress.Parse("臺北市文山區火星里5號").Village);
-        Assert.IsType<ZipCodeFoundResult>(ZipCode.Find("臺中市霧峰區復與二段1號"));
+        Assert.Equal("頭份市", toufen.District);
+        Assert.Equal("桃園市", taoyuan.City);
+        Assert.Equal("臺中市", taichung.City);
+        Assert.Equal("臺南市", tainan.City);
+        Assert.Equal("高雄市", kaohsiung.City);
+        Assert.Equal("火星里", unknownVillage.Village);
+        Assert.IsType<ZipCodeFoundResult>(typoZip);
 
         // 「跟其他做法比較」：行政區名稱裡含「鎮」「市」也切得對
-        Assert.Equal("前鎮區", PostalAddress.Parse("高雄市前鎮區中山二路1號").District);
-        Assert.Equal("新市區", PostalAddress.Parse("臺南市新市區中興街1號").District);
+        Assert.Equal("前鎮區", qianzhen.District);
+        Assert.Equal("新市區", xinshi.District);
     }
 
     // site/content/address-english.md
@@ -230,11 +278,18 @@ public sealed class SiteSampleTests
         var legacy = PostalAddress.Parse("台北縣板橋市文化路一段1號").ToEnglish();
         var typo = PostalAddress.Parse("臺北市信義區嘉與街1號").ToEnglish();
         var village = PostalAddress.Parse("臺北市文山區木柵里10鄰5號").ToEnglish();
+        var place = PostalAddress.Parse("高雄市阿蓮區再興23號").ToEnglish();
         var noDistrict = PostalAddress.Parse("臺北市忠孝東路一段1號").ToEnglish();
         var unknownRoad = PostalAddress.Parse("臺北市信義區不存在路1號").ToEnglish();
         var unknownRoadInVillage = PostalAddress.Parse("臺北市文山區木柵里不存在路5號").ToEnglish();
         var unknownVillage = PostalAddress.Parse("臺北市文山區火星里5號").ToEnglish();
         var found = ZipCode.Find(text);
+        var basement = PostalAddress.Parse("臺北市大安區忠孝東路三段217巷3弄1之2號地下1樓之3").ToEnglish();
+        var subAlley = PostalAddress.Parse("桃園市中壢區龍岡路三段243巷53弄48衖15號").ToEnglish();
+        var room = PostalAddress.Parse("臺北市信義區市府路1號5樓502室").ToEnglish();
+        var neighborhood = PostalAddress.Parse("新北市板橋區留侯里3鄰文化路一段1號5樓之3").ToEnglish();
+        var temporary = PostalAddress.Parse("臺北市信義區市府路臨1號").ToEnglish();
+        var outOfRange = PostalAddress.Parse("臺北市信義區富陽街200號").ToEnglish();
 
         // Assert
         Assert.Equal("5F., No. 1, Sec. 1, Zhongxiao E. Rd., Zhongzheng Dist., Taipei City", english);
@@ -242,6 +297,7 @@ public sealed class SiteSampleTests
         Assert.Equal("No. 1, Sec. 1, Wenhua Rd., Banqiao Dist., New Taipei City", legacy);
         Assert.Equal("No. 1, Jiaxing St., Xinyi Dist., Taipei City", typo);
         Assert.Equal("No. 5, Muzha Vil., Wenshan Dist., Taipei City", village);
+        Assert.Equal("No. 23, Zaixing, Alian Dist., Kaohsiung City", place);
         Assert.Null(noDistrict);
         Assert.Null(unknownRoad);
         Assert.Null(unknownRoadInVillage);
@@ -251,20 +307,11 @@ public sealed class SiteSampleTests
             $"{english} {Assert.IsType<ZipCodeFoundResult>(found).ZipCode}");
 
         // 「要注意」：不輸出的部分，以及不檢查門牌
-        Assert.Equal(
-            "No. 1-2, Aly. 3, Ln. 217, Sec. 3, Zhongxiao E. Rd., Da'an Dist., Taipei City",
-            PostalAddress.Parse("臺北市大安區忠孝東路三段217巷3弄1之2號地下1樓之3").ToEnglish());
-        Assert.Equal(
-            "No. 15, Aly. 53, Ln. 243, Sec. 3, Longgang Rd., Zhongli Dist., Taoyuan City",
-            PostalAddress.Parse("桃園市中壢區龍岡路三段243巷53弄48衖15號").ToEnglish());
-        Assert.Equal(
-            "5F., No. 1, Shifu Rd., Xinyi Dist., Taipei City",
-            PostalAddress.Parse("臺北市信義區市府路1號5樓502室").ToEnglish());
-        Assert.Equal(
-            "5F.-3, No. 1, Sec. 1, Wenhua Rd., Banqiao Dist., New Taipei City",
-            PostalAddress.Parse("新北市板橋區留侯里3鄰文化路一段1號5樓之3").ToEnglish());
-        Assert.Equal(
-            "No. 300, Sanyuan St., Zhongzheng Dist., Taipei City",
-            PostalAddress.Parse("臺北市中正區三元街300號").ToEnglish());
+        Assert.Equal("No. 1-2, Aly. 3, Ln. 217, Sec. 3, Zhongxiao E. Rd., Da'an Dist., Taipei City", basement);
+        Assert.Equal("No. 15, Aly. 53, Ln. 243, Sec. 3, Longgang Rd., Zhongli Dist., Taoyuan City", subAlley);
+        Assert.Equal("5F., No. 1, Shifu Rd., Xinyi Dist., Taipei City", room);
+        Assert.Equal("5F.-3, No. 1, Sec. 1, Wenhua Rd., Banqiao Dist., New Taipei City", neighborhood);
+        Assert.Equal("No. 1, Shifu Rd., Xinyi Dist., Taipei City", temporary);
+        Assert.Equal("No. 200, Fuyang St., Xinyi Dist., Taipei City", outOfRange);
     }
 }

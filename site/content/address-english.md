@@ -6,7 +6,7 @@ order: 21
 ---
 # 地址中翻英
 
-給 .NET 開發者把台灣的中文地址轉成中華郵政格式的英文地址。`PostalAddress.ToEnglish()` 的路名、村里、行政區與縣市都用中華郵政的官方英譯，離線執行，適合批次產生國際郵件或寄件標籤上的英文地址。
+`PostalAddress.ToEnglish()` 把台灣的中文地址轉成中華郵政格式的英文地址，路名、村里、行政區與縣市都用中華郵政的官方英譯，離線就能批次產生國際郵件或寄件標籤上的英文地址。
 
 ## 怎麼用 C# 把中文地址翻成英文？ {#quick-start}
 
@@ -55,9 +55,11 @@ string? english = PostalAddress.Parse("臺北市大安區忠孝東路三段217�
 | 段與路名 | 官方英譯 | `忠孝東路三段` → `Sec. 3, Zhongxiao E. Rd.` |
 | 行政區與縣市 | 官方英譯 | `大安區` → `Da'an Dist.` |
 | 村里 | 官方英譯，只在沒有路名時輸出 | `木柵里` → `Muzha Vil.` |
-| 鄰、衖、室、臨時門牌、地下樓層 | 不輸出 | 見[要注意](/address-english#pitfalls) |
+| 地名（沒有路名時） | 郵局資料有收錄時用官方英譯 | `再興` → `Zaixing` |
+| 臨時門牌 | 只輸出號碼，不標出「臨」 | `臨1號` → `No. 1` |
+| 鄰、衖、室、地下樓層 | 不輸出 | 見[要注意](/address-english#pitfalls) |
 
-解析時的正規化也會反映在英文地址上：合併前的縣市名換成現行名稱，郵局資料收錄的錯字路名換成正名，再查官方英譯。
+`ToEnglish()` 用[正規化](/address#normalization)之後的欄位查官方英譯，所以舊縣名與郵局資料收錄的錯字路名，輸出的是現行名稱與正確路名的英譯。
 
 ```csharp 舊縣名與錯字路名
 string? legacy = PostalAddress.Parse("台北縣板橋市文化路一段1號").ToEnglish();
@@ -69,16 +71,19 @@ string? typo = PostalAddress.Parse("臺北市信義區嘉與街1號").ToEnglish(
 
 ## 沒有路名的地址怎麼翻？ {#village}
 
-地址沒有路名、只有村里時，`ToEnglish()` 改用中華郵政的官方村里英譯放在路名的位置，例如 `木柵里` 輸出 `Muzha Vil.`。村里必須完整對上該行政區資料裡的村里，鄰不輸出。地址只要寫了路名，就只用路名，不會輸出村里。
+地址沒有路名時，`ToEnglish()` 先找郵局資料收錄的地名，例如高雄市阿蓮區的 `再興` 輸出 `Zaixing`；找不到才改用官方村里英譯放在路名的位置，例如 `木柵里` 輸出 `Muzha Vil.`，村里必須完整對上該行政區的資料。地址寫了路名就只用路名，不會輸出村里。
 
-```csharp 沒有路名的村里地址
+```csharp 沒有路名的地址
 string? village = PostalAddress.Parse("臺北市文山區木柵里10鄰5號").ToEnglish();
 // "No. 5, Muzha Vil., Wenshan Dist., Taipei City"
+
+string? place = PostalAddress.Parse("高雄市阿蓮區再興23號").ToEnglish();
+// "No. 23, Zaixing, Alian Dist., Kaohsiung City"
 ```
 
 ## 什麼時候回傳 null？ {#null}
 
-`ToEnglish()` 找不到官方英譯時回傳 `null`，有三種情況：缺少縣市或行政區；地址有路名，但該行政區的資料裡查不到這條路，或這條路沒有官方英譯；地址沒有路名，村里也查不到。有路名卻查不到時，不會改用村里的英譯。
+`ToEnglish()` 找不到官方英譯時回傳 `null`，有三種情況：缺少縣市或行政區；地址有路名，但該行政區的資料裡查不到這條路，或這條路沒有官方英譯；地址沒有路名，地名不在郵局資料裡，村里也對不上。有路名卻查不到時，不會改用村里的英譯。
 
 ```csharp 回傳 null 的情況
 // 沒寫行政區
@@ -90,7 +95,7 @@ string? unknownRoad = PostalAddress.Parse("臺北市信義區不存在路1號").
 // 有路名但查不到，不會改用木柵里的英譯
 string? roadFirst = PostalAddress.Parse("臺北市文山區木柵里不存在路5號").ToEnglish(); // null
 
-// 沒有路名，村里也查不到
+// 沒有路名，也沒有收錄的地名，村里也對不上
 string? unknownVillage = PostalAddress.Parse("臺北市文山區火星里5號").ToEnglish(); // null
 ```
 
@@ -114,12 +119,12 @@ if (PostalAddress.TryParse(text, out PostalAddress? address)
 
 ## 要注意 {#pitfalls}
 
-英文地址最常出問題的地方，是直接使用可能為 `null` 的結果，以及以為每個中文欄位都會翻出來。`ToEnglish()` 不輸出鄰、衖、室、臨時門牌與地下樓層，結果不含郵遞區號，也不檢查門牌是否存在。下面每一條寫出錯誤用法、會發生什麼，以及正確用法。
+英文地址最常出問題的地方，是直接使用可能為 `null` 的結果，以及以為每個中文欄位都會翻出來。`ToEnglish()` 不輸出鄰、衖、室與地下樓層，也不標出臨時門牌，結果不含郵遞區號，也不檢查門牌是否存在。使用前先判斷 `null`，缺的部分再對照中華郵政的英譯網頁補上。
 
 - **不檢查 `null` 就使用結果**：查不到官方英譯時 `ToEnglish()` 回傳 `null`，直接串接字串會少掉整段地址，呼叫它的方法會丟出 `NullReferenceException`。先判斷 `null`，再請使用者確認行政區與路名，或改到中華郵政的英譯網頁查詢。
-- **地址有地下樓層、衖、室或鄰**：這些部分不會出現在結果裡，例如 `地下1樓` 整段被省略，`龍岡路三段243巷53弄48衖15號` 的 `48衖` 也不見了。需要這些資訊時，用中華郵政的中文地址英譯網頁查完整寫法；中華郵政的[地址英譯寫法](https://www.post.gov.tw/post/internet/Postal/sz_a_e_ta1.jsp)列出室（`Rm.`）、衖、鄰等字的英文。
+- **地址有地下樓層、衖、室、鄰或臨時門牌**：這些部分不會出現在結果裡，例如 `地下1樓` 整段被省略，`龍岡路三段243巷53弄48衖15號` 的 `48衖` 也不見了，`市府路臨1號` 只輸出 `No. 1`，看不出是臨時門牌。需要這些資訊時，用中華郵政的中文地址英譯網頁查完整寫法；中華郵政的[地址英譯寫法](https://www.post.gov.tw/post/internet/Postal/sz_a_e_ta1.jsp)列出室（`Rm.`）、衖、鄰等字的英文。
 - **期待結果含郵遞區號或國名**：結果只到縣市。用 `ZipCode.Find` 補上郵遞區號（見[怎麼加上郵遞區號](/address-english#zip-code)），國際郵件另起一行寫國名。
-- **以為 `ToEnglish()` 會驗證地址**：它只查路名的英譯，不檢查門牌是否在投遞範圍內，`臺北市中正區三元街300號` 照樣輸出 `No. 300, Sanyuan St., Zhongzheng Dist., Taipei City`。要確認地址存在，先用 `ZipCode.ValidateAddress`。
+- **以為 `ToEnglish()` 會驗證地址**：它只查路名的英譯，不檢查門牌是否在投遞範圍內，例如 `臺北市信義區富陽街200號` 的門牌其實在大安區，照樣輸出 `No. 200, Fuyang St., Xinyi Dist., Taipei City`。要確認地址存在，先用 `ZipCode.ValidateAddress`。
 
 ## 跟其他做法比較 {#comparison}
 
@@ -129,7 +134,7 @@ if (PostalAddress.TryParse(text, out PostalAddress? address)
 - **中華郵政的「中文地址英譯 Web Service」**：程式可以呼叫官方服務。要寄送書面申請書並登記 1 組固定 IP，每次查 1 筆，不定期維護時暫停服務；申請書註明結果供交寄郵件英文書寫參考，勿作其他用途書寫依據。申請書在[中華郵政下載專區](https://www.post.gov.tw/post/internet/Download/all_list.jsp?ID=2201)。
 - **一般翻譯工具（線上翻譯、生成式 AI）**：什麼文字都能丟，不用申請。但它們不是照中華郵政的路名英譯翻譯，路名可能被意譯或拼成別的拼音，順序與縮寫也不一定照郵局的寫法，同一個地址每次的結果也可能不同。
 - **自己維護中英對照表**：中華郵政下載專區也有路街與村里的中英對照檔，可以自己做查表。段、巷弄、門牌的格式，以及每次資料更新，都要自己處理。
-- **TaiwanUtilities 的 `ToEnglish()`**：離線、可以批次處理，路名、村里、行政區與縣市用官方英譯，查不到就回傳 `null`，不會自己拼音。不輸出鄰、衖、室、臨時門牌與地下樓層，結果不含郵遞區號與國名。
+- **TaiwanUtilities 的 `ToEnglish()`**：離線、可以批次處理，路名、村里、行政區與縣市用官方英譯，查不到就回傳 `null`，不會自己拼音。不輸出鄰、衖、室與地下樓層，不標出臨時門牌，結果不含郵遞區號與國名。
 
 ## 資料從哪裡來？ {#data-source}
 

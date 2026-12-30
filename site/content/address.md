@@ -8,7 +8,7 @@ types: PostalAddress, PostalAddressValidation, PostalValidationResult, PostalVal
 ---
 # 台灣地址解析
 
-給 .NET 開發者把台灣地址字串拆成縣市、行政區、路、段、巷、弄、號、樓等欄位。`PostalAddress.Parse` 會對照中華郵政的資料統一寫法，也能檢查地址是否存在，或產生測試用的地址。
+`PostalAddress.Parse` 依中華郵政的資料，把台灣地址字串拆成縣市、行政區、路、段、巷、弄、號、樓等欄位，並統一「台」「臺」、全形數字與舊縣名的寫法。
 
 ## 怎麼用 C# 拆解台灣地址？ {#quick-start}
 
@@ -42,14 +42,14 @@ PostalAddress failed = PostalAddress.Parse(input);                  // 丟出 Fo
 
 ## 該用哪個型別與方法？ {#api-overview}
 
-地址的主要型別是 `PostalAddress`：`Parse`、`TryParse` 負責解析，屬性存放各個欄位，`ValidateComponents` 檢查縣市、行政區與路名是否存在，`ToEnglish` 輸出英文地址。要產生測試資料用 `PostalAddressGenerator`；要查郵遞區號、連門牌一起驗證或做自動完成，用 [`ZipCode`](/zipcode) 的靜態方法。
+地址的主要型別是 `PostalAddress`：`Parse`、`TryParse` 負責解析，屬性存放各個欄位，`ValidateComponents` 逐層檢查縣市、行政區、路名與門牌，`ToEnglish` 輸出英文地址。要產生測試資料用 `PostalAddressGenerator`；要查郵遞區號、取得驗證失敗的原因或做自動完成，用 [`ZipCode`](/zipcode) 的靜態方法。
 
 | 需求 | 呼叫 | 回傳 |
 |---|---|---|
 | 解析地址，不是地址就丟例外 | `PostalAddress.Parse(string)` | `PostalAddress` |
 | 解析使用者輸入，失敗回傳 false | `PostalAddress.TryParse(string?, out PostalAddress?)` | `bool` |
-| 檢查縣市、行政區、路名是否存在 | `PostalAddress.ValidateComponents()` | `PostalAddressValidation` |
-| 連門牌一起驗證，並取得失敗原因 | `ZipCode.ValidateAddress(string)` | `PostalValidationResult` |
+| 逐層檢查縣市、行政區、路名與門牌 | `PostalAddress.ValidateComponents()` | `PostalAddressValidation` |
+| 驗證地址，取得失敗原因與郵遞區號 | `ZipCode.ValidateAddress(string)` | `PostalValidationResult` |
 | 替打到一半的地址列出候選路段 | `ZipCode.GetSuggestions(string, int)` | `IReadOnlyList<PostalAddressSuggestion>` |
 | 轉成中華郵政格式的英文地址 | `PostalAddress.ToEnglish()` | `string?` |
 | 產生測試用的地址 | `PostalAddressGenerator.Generate(int)` | `IReadOnlyList<GeneratedPostalAddress>` |
@@ -58,7 +58,7 @@ PostalAddress failed = PostalAddress.Parse(input);                  // 丟出 Fo
 
 ## PostalAddress 有哪些欄位？ {#properties}
 
-`PostalAddress` 的屬性對應地址的各層：縣市、鄉鎮市區、村里、鄰、路街、段、巷、弄、衖、號、樓、室，沒有路名時另有地名 `Locality`。巷、弄、樓保留單位字，數字另外放在 `LaneNumber`、`AlleyNumber` 這類屬性。原始字串在 `RawAddress`，正規化後的地址在 `NormalizedAddress`。
+`PostalAddress` 的屬性對應地址的各層：縣市、鄉鎮市區、村里、鄰、路街、段、巷、弄、衖、號、樓、室，沒有路名時另有地名 `Locality`。巷、弄、樓保留單位字；巷與弄的號碼另外放在 `LaneNumber`、`AlleyNumber`，樓層沒有號碼屬性。原始字串在 `RawAddress`，正規化後的地址在 `NormalizedAddress`。
 
 ```csharp 巷弄與附號
 PostalAddress address = PostalAddress.Parse("臺北市大安區忠孝東路三段217巷3弄1之2號地下1樓之3");
@@ -75,16 +75,16 @@ PostalAddress address = PostalAddress.Parse("臺北市大安區忠孝東路三�
 
 | 屬性 | 型別 | 說明 |
 |---|---|---|
-| `City` | `string?` | 縣市；合併前的縣名回傳現行名稱 |
+| `City` | `string?` | 縣市；改制前的縣名回傳現行名稱 |
 | `District` | `string?` | 鄉鎮市區；舊寫法回傳現行名稱 |
 | `Village` | `string?` | 村里；郵局資料收錄的別名回傳正名 |
 | `Neighborhood` | `string?` | 鄰，例如 `3鄰` |
 | `Road` | `string?` | 路、街；郵局資料收錄的錯字回傳正名 |
 | `Section` | `string?` | 段，含單位字，例如 `三段` |
 | `Lane` | `string?` | 巷，含單位字，例如 `217巷`；也可能是有名字的巷，例如 `中一巷` |
-| `LaneNumber` | `int?` | 巷的號碼；沒有巷或巷有名字時是 `null` |
+| `LaneNumber` | `int?` | 巷的號碼，由 `Lane` 算出；沒有巷或巷有名字時是 `null` |
 | `Alley` | `string?` | 弄，含單位字，例如 `3弄` |
-| `AlleyNumber` | `int?` | 弄的號碼；沒有弄或弄有名字時是 `null` |
+| `AlleyNumber` | `int?` | 弄的號碼，由 `Alley` 算出；沒有弄或弄有名字時是 `null` |
 | `SubAlley` | `string?` | 衖，弄的下一層，例如 `48衖` |
 | `Number` | `int?` | 門牌號 |
 | `SubNumbers` | `IReadOnlyList<int>?` | 門牌的「之幾」，可以有多層：`150之1之1之1號` 是 `[1, 1, 1]` |
@@ -97,11 +97,11 @@ PostalAddress address = PostalAddress.Parse("臺北市大安區忠孝東路三�
 | `RawAddress` | `string` | 解析前的原始字串 |
 | `NormalizedAddress` | `string` | 正規化後的地址 |
 
-屬性都可以寫入，也能自己用 `new PostalAddress { ... }` 逐欄填值。常用的方法還有 `GetFullNumber()`（完整門牌，例如 `1之2號`）與 `ToAddressString()`（正規化的完整地址，`ToString()` 的結果相同）。`System.Text.Json` 會把 `PostalAddress` 寫成一個地址字串，讀回來時重新解析。
+除了 `LaneNumber`、`AlleyNumber`，屬性都可以寫入，也能自己用 `new PostalAddress { ... }` 逐欄填值；但改了欄位，`NormalizedAddress` 不會跟著變，見[要注意](/address#pitfalls)。常用的方法還有 `GetFullNumber()`（完整門牌，例如 `1之2號`）與 `ToAddressString()`（有 `NormalizedAddress` 時回傳它，沒有時用各欄位組出地址；`ToString()` 的結果相同）。`System.Text.Json` 會把 `PostalAddress` 寫成一個地址字串，讀回來時重新解析。
 
 ## 解析時會怎麼正規化？ {#normalization}
 
-解析時會先統一寫法：「台」改成「臺」，全形數字轉半形，門牌的中文數字轉成阿拉伯數字，段號統一寫成中文，去掉標點與空白。接著把合併前的縣市名與舊的鄉鎮市名換成現行名稱，再對照中華郵政的資料，把村里別名與路名錯字換成正名。原始字串保留在 `RawAddress`。
+解析時會先統一寫法：「台」改成「臺」，全形數字轉半形，門牌的中文數字轉成阿拉伯數字，段號統一寫成中文，去掉標點與空白。接著把改制前的縣名與舊的鄉鎮市名換成現行名稱，再對照中華郵政的資料，把村里別名與路名錯字換成正名。原始字串保留在 `RawAddress`。
 
 ```csharp 統一寫法
 PostalAddress messy = PostalAddress.Parse("台北市，信義區，市府路１號");
@@ -125,13 +125,13 @@ PostalAddress village = PostalAddress.Parse("臺東縣臺東市豊里里上海�
 // village.Village: "豐里里"
 ```
 
-- 合併前的縣名（`臺北縣`、`桃園縣`、`臺中縣`、`臺南縣`、`高雄縣`，寫「台」或「臺」都可以）與舊的鄉鎮市寫法（`板橋市`、`頭份鎮`）回傳現行名稱，例如 `苗栗縣頭份鎮` 的 `District` 是 `頭份市`。
+- 改制前的縣名（`臺北縣`、`桃園縣`、`臺中縣`、`臺南縣`、`高雄縣`，寫「台」或「臺」都可以）與舊的鄉鎮市寫法（`板橋市`、`頭份鎮`）回傳現行名稱，例如 `苗栗縣頭份鎮` 的 `District` 是 `頭份市`。
 - 路名錯字只換郵局資料收錄的對照，路名本身正確時不會被改寫。換過的路名照樣查得到郵遞區號。
 - 村里別名也只換郵局資料收錄的寫法；不認得的村里維持原本的切法，例如 `火星里` 還是 `火星里`。
 
 ## 怎麼檢查地址是否存在？ {#validate}
 
-`Parse` 只看字面，不檢查地址是否存在，`火星市某區某路1號` 也解析得出來。要確認縣市、行政區與路名真的有，呼叫 `ValidateComponents()`，結果是 `PostalAddressValidation`；要連門牌一起驗證並知道失敗原因，用 `ZipCode.ValidateAddress`，結果是 `PostalValidationResult`，原因在 `FailureReason` 屬性。
+`Parse` 只看字面，不檢查地址是否存在，`火星市某區某路1號` 也解析得出來。要確認地址存在有兩個方法：`ValidateComponents()` 逐層回報縣市、行政區、路名是否存在，以及有寫門牌時門牌與巷弄是否在投遞範圍內；`ZipCode.ValidateAddress` 另外給失敗原因 `FailureReason` 與郵遞區號，而且地址沒寫門牌就不通過。
 
 ```csharp 檢查地址是否存在
 PostalAddress mars = PostalAddress.Parse("火星市某區某路1號");
@@ -143,9 +143,14 @@ PostalAddressValidation components = mars.ValidateComponents();
 
 PostalValidationResult result = ZipCode.ValidateAddress("火星市某區某路1號");
 // result.FailureReason: PostalValidationFailureReason.AddressNotFound
+
+// 沒寫門牌：ValidateComponents 通過，ValidateAddress 不通過
+bool noNumber = PostalAddress.Parse("臺北市信義區市府路").ValidateComponents().IsValid; // true
+PostalValidationResult strict = ZipCode.ValidateAddress("臺北市信義區市府路");
+// strict.FailureReason: PostalValidationFailureReason.NumberRuleMismatch
 ```
 
-`PostalAddressValidation` 用 `IsValidCity`、`IsValidDistrict`、`IsValidRoad` 等屬性分別回報每一層，`IsValid` 是整體結果，`Messages` 是說明文字。`PostalValidationResult` 有 `IsValid`、`ZipCode`（沒通過時是空字串）、`NormalizedAddress`、`FailureReason`（通過時是 `null`）與 `Messages`。`FailureReason` 是 `PostalValidationFailureReason` 列舉：
+`PostalAddressValidation` 用 `IsValidCity`、`IsValidDistrict`、`IsValidRoad`、`IsValidNumber` 等屬性分別回報每一層，`IsValid` 是整體結果，`Messages` 是說明文字。`PostalValidationResult` 有 `IsValid`、`ZipCode`（沒通過時是空字串）、`NormalizedAddress`、`FailureReason`（通過時是 `null`）與 `Messages`。`FailureReason` 是 `PostalValidationFailureReason` 列舉：
 
 | 值 | 意思 | 會得到這個結果的輸入 |
 |---|---|---|
@@ -153,8 +158,8 @@ PostalValidationResult result = ZipCode.ValidateAddress("火星市某區某路1�
 | `AddressNotFound` | 資料裡沒有這個縣市 | `火星市某區某路1號` |
 | `DistrictNotFound` | 縣市裡沒有這個行政區 | `臺北市不存在區市府路1號` |
 | `RoadNotFound` | 行政區裡沒有這條路，或地址沒寫行政區、路名 | `臺北市信義區不存在路1號` |
-| `NumberOutOfRange` | 門牌不在這條路的任何投遞範圍內 | `臺北市中正區三元街300號` |
-| `NumberRuleMismatch` | 地址沒寫門牌號碼 | `臺北市中正區三元街` |
+| `NumberOutOfRange` | 門牌不在這條路的任何投遞範圍內 | `臺北市信義區富陽街200號` |
+| `NumberRuleMismatch` | 地址沒寫門牌號碼 | `臺北市信義區富陽街` |
 
 ## 怎麼產生測試用的地址？ {#generator}
 
@@ -180,12 +185,13 @@ bool allValid = addresses.All(a => a.Validate()); // true
 
 ## 要注意 {#pitfalls}
 
-解析地址時，常見的問題是把 `Parse` 用在不可信的輸入、把「解析得出來」當成「地址存在」，以及拿正規化後的字串當成使用者的原文。產生器產生的地址也只能當測試資料。下面每一條寫出錯誤用法、會發生什麼，以及正確用法。
+解析地址時，常見的問題是把 `Parse` 用在不可信的輸入、把「解析得出來」當成「地址存在」，以及拿正規化後的字串當成使用者的原文。產生器產生的地址也只能當測試資料。使用者輸入用 `TryParse` 解析，確認存在要另外驗證，顯示原文就讀 `RawAddress`。
 
 - **用 `Parse` 處理使用者輸入**：字串裡沒有地址單位時丟出 `FormatException`，傳入 `null` 時丟出 `ArgumentNullException`。輸入來自使用者時用 `TryParse`，失敗回傳 false，`out` 參數是 `null`。
 - **把解析成功當成地址存在**：`火星市某區某路1號` 也解析得出來。要確認地址存在，用 `ValidateComponents()` 或 `ZipCode.ValidateAddress`。
 - **拿 `NormalizedAddress` 當使用者的原文**：正規化會改字，「台」變「臺」、錯字路名變正名、舊縣名變現行名稱，跟使用者打的不一樣。要保留或顯示原文，用 `RawAddress`。
-- **拿 `Lane`、`Alley`、`Floor` 做數字運算**：這些屬性含單位字（`217巷`、`地下1樓`），巷弄還可能有名字（`中一巷`），直接轉數字會失敗。巷弄的號碼用 `LaneNumber`、`AlleyNumber`，有名字時它們是 `null`；地下樓層看 `IsBasement`。
+- **拿 `Lane`、`Alley`、`Floor` 做數字運算**：這些屬性含單位字（`217巷`、`地下1樓`），巷弄還可能有名字（`中一巷`），直接轉數字會失敗。巷弄的號碼用 `LaneNumber`、`AlleyNumber`，有名字時它們是 `null`；樓層沒有號碼屬性，需要數字時自己從 `Floor` 取出，地下樓層另外看 `IsBasement`。
+- **改了欄位，又拿 `ToString()` 輸出**：解析 `臺北市信義區市府路1號` 後把 `Number` 改成 5，`ToString()` 仍然回傳解析時存下的 `臺北市信義區市府路1號`，`ToEnglish()` 卻讀目前的欄位，輸出 `No. 5, Shifu Rd., Xinyi Dist., Taipei City`，兩者對不上。要改地址，組出新的地址字串再 `Parse` 一次。
 - **把產生的地址當成真實地址**：`PostalAddressGenerator` 產生的是投遞規則上成立的地址，不保證那個門牌真的有建築物。只能當測試資料，不要拿來寄件或展示成真實客戶資料。
 - **把種子產生的地址寫死在測試的預期值**：同一個種子只保證在同一版套件內結果相同，郵遞區號資料每季更新，升級後序列可能不同。測試裡檢查性質，例如 `Validate()` 為 true，不要比對固定的地址字串。
 
@@ -193,7 +199,7 @@ bool allValid = addresses.All(a => a.Validate()); // true
 
 在 .NET 裡拆解台灣地址，另外常見的做法是自己寫正規表示式，或交給地圖服務的地理編碼 API。正規表示式簡單、不需要套件，但台灣地址的例外很多；地理編碼 API 能給經緯度，但要連網與金鑰。下面列出各自適合的情況與限制。
 
-- **自己寫正規表示式**：不用相依套件，格式固定的資料（例如自家表單）可能就夠用。但行政區名稱裡可能有「鎮」「市」：用「遇到鄉、鎮、市、區就切」的規則，`高雄市前鎮區` 會被切成「前鎮」，`臺南市新市區` 會被切成「新市」；合併前的縣市名、錯字路名、全形數字與中文數字也都要自己處理。`PostalAddress.Parse` 用郵局資料裡的行政區名稱比對，這兩個例子都切得對。
+- **自己寫正規表示式**：不用相依套件，格式固定的資料（例如自家表單）可能就夠用。但行政區名稱裡可能有「鎮」「市」：用「遇到鄉、鎮、市、區就切」的規則，`高雄市前鎮區` 會被切成「前鎮」，`臺南市新市區` 會被切成「新市」；改制前的縣名、錯字路名、全形數字與中文數字也都要自己處理。`PostalAddress.Parse` 用郵局資料裡的行政區名稱比對，這兩個例子都切得對。
 - **地圖服務的地理編碼 API**：除了拆解，還能給經緯度。要連網、需要 API 金鑰，多半依用量計費；拆出來的欄位依各服務自己的格式，不一定對應台灣的巷、弄、衖。
 - **TaiwanUtilities 的 `PostalAddress`**：離線，依中華郵政的資料正規化與驗證，認得巷、弄、衖、之幾號、樓之幾與地下樓層。不提供經緯度；解析只看字面，地址是否存在要另外驗證。
 
