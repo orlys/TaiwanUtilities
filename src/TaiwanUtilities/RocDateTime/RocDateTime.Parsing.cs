@@ -37,7 +37,8 @@ partial struct RocDateTime
     /// <item><description>年月日標記：「日」可以省略或寫成「號」，標記前後可以有空白（<c>114年10月24日</c>）。標記不能與 <c>/</c>、<c>-</c> 混用。</description></item>
     /// <item><description>補零的緊湊日期：月在 01–12、日在 01–31 的 6 位數是 yyMMdd，7 位數是 yyyMMdd（<c>990101</c>、<c>1141024</c>）；日期不存在是格式錯誤，不會改用別的拆法（<c>791131</c>）。</description></item>
     /// <item><description>沒補零的緊湊日期：5 位數，或月、日不像 yyMMdd 的 6 位數。試遍年 1–3 位、月與日 1–2 位的拆法，只有一種拆法的月在 1–12、日在 1–31 才收，那一種的日期不存在也是格式錯誤
-    /// （<c>11410</c> 是民國 11 年 4 月 10 日，<c>114325</c> 是 114 年 3 月 25 日；<c>114102</c> 可以是 114/1/02 或 114/10/2，<c>34229</c> 可以是 34/2/29 或 342/2/9，都是格式錯誤）。</description></item>
+    /// （<c>99120</c> 是民國 99 年 1 月 20 日，<c>114325</c> 是 114 年 3 月 25 日；<c>114102</c> 可以是 114/1/02 或 114/10/2，<c>34229</c> 可以是 34/2/29 或 342/2/9，都是格式錯誤）。
+    /// 5 位數也讀得成年月 yyyMM（年 1–999、月 01–12）時是格式錯誤（<c>11410</c> 可以是民國 114 年 10 月）。</description></item>
     /// <item><description>補零的日期直接接時間：8 到 13 位數，偶數位時日期取 6 位、奇數取 7 位，剩下的是 HH、HHmm 或 HHmmss（<c>11410241430</c>）。</description></item>
     /// <item><description>補零的日期加一或兩位數的時，直接接「時」「點」或 <c>:</c>：只有一種拆法合法才收（<c>9901019時</c>、<c>11410249:30</c>）。</description></item>
     /// <item><description>時間接在空白後面；「日」後面可以直接相連；緊湊日期後面也可以隔一個 <c>-</c>，只有 <c>-</c> 沒有時間也可以。
@@ -418,6 +419,12 @@ partial struct RocDateTime
             {
                 return padded;
             }
+        }
+
+        if ((run.Length == 5) && (ToNumber(run, 0, 3) >= 1) && (ToNumber(run, 3, 2) is >= 1 and <= 12))
+        {
+            // 也讀得成年月 yyyMM（11410 可以是民國 114 年 10 月）
+            return null;
         }
 
         var found = default(DateParts?);

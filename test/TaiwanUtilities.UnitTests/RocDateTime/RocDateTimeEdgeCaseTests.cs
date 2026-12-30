@@ -418,6 +418,10 @@ public sealed class RocDateTimeEdgeCaseTests
     [InlineData("111131")]
     [InlineData("34229")]
     [InlineData("20631")]
+    // 5 位數也讀得成年月 yyyMM（年 1–999、月 01–12）：11410 可以是民國 114 年 10 月
+    [InlineData("11410")]
+    [InlineData("11001")]
+    [InlineData("11410 9")]
     // 無效字元
     [InlineData("114,10,24")]
     [InlineData("114/10/24\n")]
@@ -473,8 +477,7 @@ public sealed class RocDateTimeEdgeCaseTests
     // 合法的 6 位數一律讀成 yyMMdd：100110 是民國 10 年 1 月 10 日，不是 100 年 1 月 10 日
     [InlineData("100110", 10, 1, 10, 0, 0, 0)]
     [InlineData("100110 9", 10, 1, 10, 9, 0, 0)]
-    // D3 沒補零的緊湊日期：5 位數或讀不成 yyMMdd 的 6 位數，所有拆法裡只有一種合法
-    [InlineData("11410", 11, 4, 10, 0, 0, 0)]
+    // D3 沒補零的緊湊日期：5 位數或格式不像 yyMMdd 的 6 位數，所有拆法裡只有一種格式合法；5 位數也不能讀成年月
     [InlineData("114325", 114, 3, 25, 0, 0, 0)]
     [InlineData("99120", 99, 1, 20, 0, 0, 0)]
     // D2 直接接時間：8、10、12 位數是 6 位日期加 HH、HHmm、HHmmss，9、11、13 位數是 7 位日期加這些
