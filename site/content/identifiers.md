@@ -79,7 +79,7 @@ bool valid = validators["businessNumber"].Validate("12345675"); // true
 
 `Validate` 只看號碼本身：長度、每一碼能出現的字元，以及身分證字號與統一編號的檢查碼。它不會查號碼是否真的核發過、屬於誰或是否仍然有效，也不連網，所以回傳 `true` 只代表號碼符合規則。要確認號碼存在，得查政府機關的服務，見[跟其他做法比較](/identifiers#comparison)。
 
-輸入字串會原樣比對，不會先整理：
+輸入不會先去掉空白或轉成半形，英文字母大小寫的處理則依證號而定：
 
 - 前後的空白與換行不會自動去掉：`" Y190290172"` 與結尾多一個 `\n` 的號碼都回傳 `false`。
 - 全形數字不算數字：`Y19029017２` 回傳 `false`。
@@ -121,7 +121,7 @@ string again = TaiwanIdentifiers.UnifiedBusinessNumber.Generate(new Random(42));
 
 證號驗證最常出錯的地方，是把使用者的輸入直接丟進 `Validate`，或把通過驗證當成號碼真的存在。輸入要先去掉前後空白；通過驗證只代表格式與檢查碼正確；`Generate()` 的號碼只能當測試資料；要用舊規則時，不能透過 `TaiwanIdentifier` 呼叫。
 
-- **沒有先去掉前後空白**：從別處複製來的號碼可能帶著空白或換行，`Validate(" Y190290172")` 回傳 `false`，使用者會以為自己的號碼錯了。驗證前先 `Trim()`，全形數字也先轉成半形。
+- **沒有先去掉前後空白**：從別處複製來的號碼可能帶著空白或換行，`Validate(" Y190290172")` 回傳 `false`，使用者會以為自己的號碼錯了。驗證前先 `Trim()`；全形數字用 `Normalize(NormalizationForm.FormKC)` 轉成半形，`"Y19029017２"` 轉完就能通過。
 - **把通過驗證當成號碼存在**：格式與檢查碼都對的假號碼一樣回傳 `true`，例如 `Generate()` 產生的號碼。需要確認號碼存在、屬於某人或某家公司時，改查政府機關的服務，見[跟其他做法比較](/identifiers#comparison)。
 - **把 `Generate()` 的號碼當成正式資料**：產生的號碼可能剛好屬於真實的人或公司，寫進正式資料或公開的畫面，就可能用到別人的號碼。只在測試裡使用。
 - **透過 `TaiwanIdentifier` 驗證舊式號碼**：基底型別只有預設規則的 `Validate(string?)`，舊式統一證號 `AA00000009` 會回傳 `false`。需要舊規則時呼叫 `TaiwanIdentifiers.NationalIdentificationCardNumber.Validate(text, applyOldRules: true)`。
@@ -138,7 +138,7 @@ string again = TaiwanIdentifiers.UnifiedBusinessNumber.Generate(new Random(42));
 
 ## 還有哪些相關功能？ {#related}
 
-三種證號各有專頁：身分證頁有檢查碼的逐步算法，以及新式與舊式統一證號怎麼驗證；統一編號頁有 2023 年的新規則與第 7 碼是 7 的算法；手機條碼與捐贈碼頁有格式規則，以及到哪裡確認號碼存在。
+自然人憑證號碼以外的四種證號分在三個專頁，手機條碼與捐贈碼共用一頁。身分證頁有檢查碼的逐步算法，以及新式與舊式統一證號怎麼驗證；統一編號頁有 2023 年的新規則與第 7 碼是 7 的算法；手機條碼與捐贈碼頁有格式規則，以及到哪裡確認號碼存在。
 
 :::cards
 - [身分證字號與居留證號](/national-id) 檢查碼的逐步算法，新式與舊式統一證號怎麼驗證。 `NationalIdentificationCardNumber`

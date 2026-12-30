@@ -11,7 +11,7 @@ types: NationalIdentificationCardNumber
 
 ## 怎麼用 C# 驗證身分證字號？ {#quick-start}
 
-從 `TaiwanIdentifiers.NationalIdentificationCardNumber` 取得驗證器，呼叫 `Validate`。號碼是 10 碼、第 1 碼是大寫英文字母、檢查碼也正確時回傳 `true`，其餘情況回傳 `false`，不會丟例外。同一個方法也接受外來人口的新式統一證號，也就是一般說的居留證號。
+從 `TaiwanIdentifiers.NationalIdentificationCardNumber` 取得驗證器，呼叫 `Validate`。號碼是 10 碼、第 1 碼是大寫英文字母、第 2 碼是 1、2、8 或 9，而且檢查碼正確時回傳 `true`，其餘情況回傳 `false`，不會丟例外。同一個方法也接受外來人口的新式統一證號，也就是一般說的居留證號。
 
 ```shell 安裝指令
 dotnet add package TaiwanUtilities
@@ -89,14 +89,14 @@ bool oldAccepted = nationalId.Validate("AA00000009", applyOldRules: true);   // 
 bool stillAccepted = nationalId.Validate("Y190290172", applyOldRules: true); // true
 ```
 
-`applyOldRules: true` 只是多接受一種格式，身分證字號與新式統一證號照樣通過，所以同時收國人與外來人口號碼的表單，可以一律傳 `true`。
+`applyOldRules: true` 只是多接受一種格式，身分證字號與新式統一證號照樣通過。
 
 ## 要注意 {#pitfalls}
 
 身分證字號驗證的問題，多半出在大小寫、舊式統一證號與測試資料。英文字母必須是大寫；不傳 `applyOldRules` 時，舊式統一證號會驗證失敗；`Generate()` 只產生身分證字號，測不到居留證號的情況。前後空白與換行的處理，和其他證號相同。
 
 - **使用者輸入小寫字母**：`Validate("y190290172")` 回傳 `false`，雖然號碼本身是對的。驗證前先用 `ToUpperInvariant()` 轉成大寫。自然人憑證號碼與手機條碼不分大小寫，只有身分證要求大寫。
-- **不傳 `applyOldRules`**：持舊式統一證號的外來人口，例如 `AA00000009`，會被當成號碼錯誤。移民署公告舊號用到 2030 年 12 月 31 日，在那之前，收外來人口號碼的表單要傳 `applyOldRules: true`。
+- **不傳 `applyOldRules`**：持舊式統一證號的外來人口，例如 `AA00000009`，會被當成號碼錯誤，但舊號在停用前都還有效，停用日見[居留證號怎麼驗證](/national-id#resident-certificate)。收外來人口號碼的表單傳 `applyOldRules: true`；身分證字號與新式統一證號照樣通過，所以可以一律傳 `true`。
 - **用 `Generate()` 測居留證號的流程**：它只產生第 2 碼是 1 或 2 的身分證字號，測不到統一證號的分支。居留證號的測試資料自己準備固定值，例如新式的 `A800000014`、舊式的 `AA00000009`。
 - **前後空白與換行**：複製貼上帶進來的空白會讓驗證失敗，先 `Trim()`；其他輸入處理見[驗證會檢查什麼](/identifiers#what-is-checked)。
 
@@ -107,7 +107,7 @@ bool stillAccepted = nationalId.Validate("Y190290172", applyOldRules: true); // 
 - **只用正規表示式 `^[A-Z][12][0-9]{8}$`**：只檢查格式，檢查碼錯的 `Y190290173` 也會通過；第 2 碼只寫 1 或 2 時，新式統一證號 `A800000014` 反而不通過。
 - **自己寫檢查碼**：算法不長，但字母對照表不照字母順序（`X`、`Y`、`W`、`Z`、`I`、`O` 排在最後），容易抄錯，新式與舊式統一證號也要另外處理。
 - **只處理身分證的套件**：NuGet 上有這類套件。採用前確認它是否接受 2021 年起的新式統一證號，以及能不能接受舊式統一證號。
-- **內政部戶政司的[國民身分證領補換資料查詢作業](https://www.ris.gov.tw/apply-idCard/app/idcard/IDCardReissue/main)**：官方網頁，可以查一張身分證的領補換資料。要輸入身分證字號、發證日期，以及發證地點或領補換類別，再加上圖形驗證碼；資料從民國 94 年 12 月 21 日起，同一天輸入錯誤 2 次就不能再查。適合人工核對證件，不適合從程式批次呼叫。
+- **內政部戶政司的[國民身分證領補換資料查詢作業](https://www.ris.gov.tw/apply-idCard/app/idcard/IDCardReissue/main)**：官方網頁，可以查一張身分證的領補換資料。要輸入身分證字號、發證日期，以及發證地點或領補換類別，再加上圖形驗證碼；資料從 2005 年 12 月 21 日起，同一天輸入錯誤 2 次就不能再查。適合人工核對證件，不適合從程式批次呼叫。
 - **TaiwanUtilities 的 `NationalIdentificationCardNumber`**：離線、可以大量驗證，同時接受身分證字號與新舊式統一證號。只看格式與檢查碼，不確認號碼屬於誰，也不知道證件是否仍然有效。
 
 ## 還有哪些相關功能？ {#related}

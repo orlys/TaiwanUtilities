@@ -1,5 +1,6 @@
 namespace TaiwanUtilities.UnitTests;
 
+using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
@@ -336,6 +337,7 @@ public sealed class SiteSampleTests
         var businessNumberText = "12345675";
         var certificateText = "AB12345678901234";
         var oldResidentText = "AA00000009";
+        var fullWidthText = "Y19029017２";
 
         // Act
         var nationalId = TaiwanIdentifiers.NationalIdentificationCardNumber.Validate(nationalIdText);
@@ -345,7 +347,8 @@ public sealed class SiteSampleTests
         var donateCode = TaiwanIdentifiers.ElectronicInvoiceDonateCode.Validate("2134567");
         var withSpace = TaiwanIdentifiers.NationalIdentificationCardNumber.Validate(" " + nationalIdText);
         var withNewline = TaiwanIdentifiers.NationalIdentificationCardNumber.Validate(nationalIdText + "\n");
-        var fullWidth = TaiwanIdentifiers.NationalIdentificationCardNumber.Validate("Y19029017２");
+        var fullWidth = TaiwanIdentifiers.NationalIdentificationCardNumber.Validate(fullWidthText);
+        var normalized = TaiwanIdentifiers.NationalIdentificationCardNumber.Validate(fullWidthText.Normalize(NormalizationForm.FormKC));
         var fromNull = TaiwanIdentifiers.NationalIdentificationCardNumber.Validate(null);
         var fromEmpty = TaiwanIdentifiers.NationalIdentificationCardNumber.Validate(string.Empty);
         var fromBlank = TaiwanIdentifiers.NationalIdentificationCardNumber.Validate("   ");
@@ -378,6 +381,7 @@ public sealed class SiteSampleTests
         Assert.False(withSpace);
         Assert.False(withNewline);
         Assert.False(fullWidth);
+        Assert.True(normalized);
         Assert.False(fromNull);
         Assert.False(fromEmpty);
         Assert.False(fromBlank);
@@ -416,6 +420,7 @@ public sealed class SiteSampleTests
         var resident = TaiwanIdentifiers.NationalIdentificationCardNumber.Validate(newResidentText);
         var wrongCheck = TaiwanIdentifiers.NationalIdentificationCardNumber.Validate(wrongCheckText);
         var lowercase = TaiwanIdentifiers.NationalIdentificationCardNumber.Validate(lowercaseText);
+        var secondDigitThree = TaiwanIdentifiers.NationalIdentificationCardNumber.Validate("A300000005");
         var oldFormat = TaiwanIdentifiers.NationalIdentificationCardNumber.Validate(oldResidentText);
         var oldAccepted = TaiwanIdentifiers.NationalIdentificationCardNumber.Validate(oldResidentText, applyOldRules: true);
         var idWithOldRules = TaiwanIdentifiers.NationalIdentificationCardNumber.Validate(nationalIdText, applyOldRules: true);
@@ -431,6 +436,7 @@ public sealed class SiteSampleTests
         Assert.True(resident);
         Assert.False(wrongCheck);
         Assert.False(lowercase);
+        Assert.False(secondDigitThree);
         Assert.False(oldFormat);
         Assert.True(oldAccepted);
         Assert.True(idWithOldRules);
@@ -439,7 +445,7 @@ public sealed class SiteSampleTests
         // 「要注意」：先轉大寫；Generate() 只產生第 2 碼 1 或 2 的身分證字號
         Assert.True(upper);
         Assert.True(fakeValid);
-        Assert.Matches("^[A-Z][12][0-9]{8}$", fake);
+        Assert.Matches(formatOnlyPattern, fake);
 
         // 「跟其他做法比較」：只用正規表示式，檢查碼錯也通過，居留證號反而不通過
         Assert.True(regexWrongCheck);
@@ -512,7 +518,7 @@ public sealed class SiteSampleTests
         var donateTooLong = TaiwanIdentifiers.ElectronicInvoiceDonateCode.Validate("12345678");
         var letters = TaiwanIdentifiers.ElectronicInvoiceDonateCode.Validate("ab3456");
         var barcodeAsDonateCode = TaiwanIdentifiers.ElectronicInvoiceDonateCode.Validate(barcodeText);
-        var stored = lowercaseBarcodeText.ToUpperInvariant();
+        var stored = TaiwanIdentifiers.ElectronicInvoiceMobileBarCode.Validate(lowercaseBarcodeText.ToUpperInvariant());
         var regexNewline = Regex.IsMatch(barcodeText + "\n", formatOnlyPattern);
         var newline = TaiwanIdentifiers.ElectronicInvoiceMobileBarCode.Validate(barcodeText + "\n");
 
@@ -535,7 +541,7 @@ public sealed class SiteSampleTests
 
         // 「要注意」：開頭的 / 分辨兩種號碼；存檔前統一成大寫
         Assert.False(barcodeAsDonateCode);
-        Assert.Equal("/AB12345", stored);
+        Assert.True(stored);
 
         // 「跟其他做法比較」：.NET 的 $ 允許結尾多一個換行
         Assert.True(regexNewline);
