@@ -15,17 +15,16 @@ internal static class GitHubReleaseClient
     /// <summary>
     /// 查詢指定 tag 的 release，回傳發布時間和 asset 下載 URL
     /// </summary>
+    /// <param name="httpClient">送出請求用的用戶端</param>
     /// <param name="releaseTag">Release tag 名稱（如 "database-latest"）</param>
     /// <param name="assetFileName">要尋找的 asset 檔案名稱（如 "zipcode.db"）</param>
     /// <param name="ct">取消權杖</param>
     /// <returns>發布時間和下載 URL，若查詢失敗則回傳 null</returns>
     internal static async Task<(string publishedAt, string downloadUrl)?> GetReleaseInfoAsync(
-        string releaseTag, string assetFileName, CancellationToken ct)
+        HttpClient httpClient, string releaseTag, string assetFileName, CancellationToken ct)
     {
         try
         {
-            var httpClient = SharedHttpClient.Instance;
-
             var releaseUrl = $"https://api.github.com/repos/{GITHUB_REPOSITORY}/releases/tags/{releaseTag}";
             var response = await httpClient.GetAsync(releaseUrl, ct).ConfigureAwait(false);
 

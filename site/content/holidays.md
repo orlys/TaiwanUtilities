@@ -110,7 +110,7 @@ await RocHolidayDataSet.UpdateFromStreamAsync(stream);
 RocHolidayDataSet.Reload();
 ```
 
-CSV 的第一行是標題，之後每一行依序是日期（`yyyyMMdd`）、是否放假（`true` 或 `false`）、適用對象（`all`、`labor`、`soldier`、`teacher` 或 `none`）與說明，以逗號分隔，和本專案 `data/holidays/` 裡的檔案相同。`UpdateAsync` 是套件裡唯一會連網的方法，見常見問題的[執行期會讀檔或連網嗎](/faq#offline)。
+三個更新方法讀到的年份，都會整年換掉之前更新的資料，`Add` 與 `Remove` 的變更則不受影響。CSV 的第一行是標題，之後每一行依序是日期（`yyyyMMdd`）、是否放假（`true` 或 `false`）、適用對象（`all`、`labor`、`soldier`、`teacher` 或 `none`）與說明，以逗號分隔，和本專案 `data/holidays/` 裡的檔案相同。`UpdateAsync` 是套件裡唯一會連網的方法，見常見問題的[執行期會讀檔或連網嗎](/faq#offline)。
 
 ## 辦公日曆表沒有哪些資訊？ {#limits}
 

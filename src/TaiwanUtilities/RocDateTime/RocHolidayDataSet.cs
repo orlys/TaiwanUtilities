@@ -26,8 +26,6 @@ public static partial class RocHolidayDataSet
     private static readonly ConcurrentDictionary<DateTime, RocHoliday?> s_overrides = new();
     private static readonly ConcurrentDictionary<int, Dictionary<DateTime, RocHoliday>> s_cache = new();
 
-    private static HttpClient HttpClient => Internals.SharedHttpClient.Instance;
-
     /// <summary>
     /// 嵌入資料涵蓋的最早西元年份
     /// </summary>
@@ -124,29 +122,36 @@ public static partial class RocHolidayDataSet
     /// 從遠端更新假日資料
     /// </summary>
     /// <remarks>
-    /// 每次呼叫皆會嘗試下載最新資料，下載來源優先順序：
+    /// 每次呼叫皆會嘗試下載最新資料，下載到的年份整年取代先前執行期更新的資料（<see cref="Add"/>、<see cref="Remove"/> 仍優先）。下載來源優先順序：
     /// <list type="number">
     /// <item>TaiwanUtilities GitHub Release（合併 CSV，含所有已知年份）</item>
-    /// <item>行政院人事行政總處 data.gov.tw（補充當前年與下一年）</item>
+    /// <item>行政院人事行政總處 data.gov.tw（release 沒有的當前年與下一年，以 <see cref="RocDateTime.Today"/> 的臺北日期計算）</item>
     /// </list>
     /// </remarks>
-    public static async Task UpdateAsync(CancellationToken ct = default)
+    public static Task UpdateAsync(CancellationToken ct = default)
+    {
+        return UpdateAsync(Internals.SharedHttpClient.Instance, ct);
+    }
+
+    // 測試以假的 HttpMessageHandler 換掉網路
+    internal static async Task UpdateAsync(HttpClient httpClient, CancellationToken ct)
     {
         // Primary: GitHub Release（包含所有已知年份）
-        await TryDownloadFromReleaseAsync(ct).ConfigureAwait(false);
+        await TryDownloadFromReleaseAsync(httpClient, ct).ConfigureAwait(false);
 
-        // Fallback: 若當前年或下一年仍缺少資料，從 data.gov.tw 補充
-        var currentYear = DateTime.Today.Year;
+        // Fallback: 當前年或下一年不在內嵌資料、release 也沒有時，從 data.gov.tw 補充；
+        // 之前補過的年份照樣重抓，才拿得到政府更正後的版本
+        var currentYear = RocDateTime.Today.ToDateTime().Year;
         var neededYears = new[] { currentYear, currentYear + 1 };
 
         foreach (var year in neededYears)
         {
-            if (s_cache.ContainsKey(year) || (year >= EmbeddedMinYear && year <= EmbeddedMaxYear))
+            if (s_releaseYears.Contains(year) || (year >= EmbeddedMinYear && year <= EmbeddedMaxYear))
             {
                 continue;
             }
 
-            var holidays = await TryDownloadFromGovAsync(year, ct).ConfigureAwait(false);
+            var holidays = await TryDownloadFromGovAsync(httpClient, year, ct).ConfigureAwait(false);
             if (holidays.Count > 0)
             {
                 s_cache[year] = holidays;
@@ -172,7 +177,7 @@ public static partial class RocHolidayDataSet
 #else
         var content = await Task.Run(() => File.ReadAllText(csvPath), ct).ConfigureAwait(false);
 #endif
-        MergeCsvToCache(content);
+        _ = MergeCsvToCache(content);
     }
 
     /// <summary>
@@ -188,17 +193,19 @@ public static partial class RocHolidayDataSet
 #else
         var content = await reader.ReadToEndAsync().ConfigureAwait(false);
 #endif
-        MergeCsvToCache(content);
+        _ = MergeCsvToCache(content);
     }
 
     /// <summary>
-    /// 將 CSV 內容解析後合併到快取
+    /// 將 CSV 內容解析後合併到快取，CSV 裡出現的年份整年換成新資料
     /// </summary>
-    private static void MergeCsvToCache(string content)
+    /// <returns>CSV 涵蓋的西元年份</returns>
+    private static HashSet<int> MergeCsvToCache(string content)
     {
         var allData = new Dictionary<DateTime, RocHoliday>();
         ParseCsv(content, allData);
 
+        var years = new HashSet<int>();
         foreach (var group in allData.GroupBy(kv => kv.Key.Year))
         {
             var yearDict = new Dictionary<DateTime, RocHoliday>();
@@ -206,8 +213,13 @@ public static partial class RocHolidayDataSet
             {
                 yearDict[kv.Key] = kv.Value;
             }
+
+            // 整年換成新建好的字典：讀取端拿到的不是舊的就是新的，不會看到改到一半的資料
             s_cache[group.Key] = yearDict;
+            years.Add(group.Key);
         }
+
+        return years;
     }
 
     /// <summary>
@@ -217,6 +229,7 @@ public static partial class RocHolidayDataSet
     {
         s_overrides.Clear();
         s_cache.Clear();
+        s_releaseYears = [];
         s_lastPublishedAt = null;
     }
 
@@ -226,12 +239,15 @@ public static partial class RocHolidayDataSet
     private const string RELEASE_ASSET_NAME = "holidays.csv";
     private static string? s_lastPublishedAt;
 
-    private static async Task TryDownloadFromReleaseAsync(CancellationToken ct)
+    // 最近一次下載的 release 涵蓋的年份；這些年份不必再向 data.gov.tw 補
+    private static HashSet<int> s_releaseYears = [];
+
+    private static async Task TryDownloadFromReleaseAsync(HttpClient httpClient, CancellationToken ct)
     {
         try
         {
             var releaseInfo = await Internals.GitHubReleaseClient
-                .GetReleaseInfoAsync(RELEASE_TAG, RELEASE_ASSET_NAME, ct)
+                .GetReleaseInfoAsync(httpClient, RELEASE_TAG, RELEASE_ASSET_NAME, ct)
                 .ConfigureAwait(false);
 
             if (releaseInfo == null)
@@ -247,13 +263,7 @@ public static partial class RocHolidayDataSet
                 return;
             }
 
-            var client = HttpClient;
-
-#if NET8_0_OR_GREATER
-            var response = await client.GetAsync(downloadUrl, ct).ConfigureAwait(false);
-#else
-            var response = await client.GetAsync(downloadUrl, ct).ConfigureAwait(false);
-#endif
+            var response = await httpClient.GetAsync(downloadUrl, ct).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
             {
                 return;
@@ -265,19 +275,8 @@ public static partial class RocHolidayDataSet
             var content = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
 #endif
 
-            var allData = new Dictionary<DateTime, RocHoliday>();
-            ParseCsv(content, allData);
-
-            // 依年份分組寫入快取
-            foreach (var group in allData.GroupBy(kv => kv.Key.Year))
-            {
-                var yearDict = new Dictionary<DateTime, RocHoliday>();
-                foreach (var kv in group)
-                {
-                    yearDict[kv.Key] = kv.Value;
-                }
-                s_cache.TryAdd(group.Key, yearDict);
-            }
+            // 依年份寫入快取，已經有的年份換成新的 release 資料
+            s_releaseYears = MergeCsvToCache(content);
 
             // 更新版本標記
             s_lastPublishedAt = publishedAt;
@@ -342,25 +341,19 @@ public static partial class RocHolidayDataSet
         new RoleHolidayRule(9, 28, RocHolidayRole.All, 2025, "教師節"),
     ];
 
-    private static async Task<Dictionary<DateTime, RocHoliday>> TryDownloadFromGovAsync(int year, CancellationToken ct)
+    private static async Task<Dictionary<DateTime, RocHoliday>> TryDownloadFromGovAsync(HttpClient httpClient, int year, CancellationToken ct)
     {
         var result = new Dictionary<DateTime, RocHoliday>();
 
         try
         {
-            var csvUrl = await DiscoverGovCsvUrlAsync(year, ct).ConfigureAwait(false);
+            var csvUrl = await DiscoverGovCsvUrlAsync(httpClient, year, ct).ConfigureAwait(false);
             if (csvUrl == null)
             {
                 return result;
             }
 
-            var client = HttpClient;
-
-#if NET8_0_OR_GREATER
-            var response = await client.GetAsync(csvUrl, ct).ConfigureAwait(false);
-#else
-            var response = await client.GetAsync(csvUrl, ct).ConfigureAwait(false);
-#endif
+            var response = await httpClient.GetAsync(csvUrl, ct).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
             {
                 return result;
@@ -385,16 +378,9 @@ public static partial class RocHolidayDataSet
     /// <summary>
     /// 從 data.gov.tw 的 dataset metadata API 找到指定年份的 CSV 下載網址
     /// </summary>
-    private static async Task<string?> DiscoverGovCsvUrlAsync(int year, CancellationToken ct)
+    private static async Task<string?> DiscoverGovCsvUrlAsync(HttpClient httpClient, int year, CancellationToken ct)
     {
-        var client = HttpClient;
-        var rocYear = year - 1911;
-
-#if NET8_0_OR_GREATER
-        var response = await client.GetAsync(GOV_DATASET_API_URL, ct).ConfigureAwait(false);
-#else
-        var response = await client.GetAsync(GOV_DATASET_API_URL, ct).ConfigureAwait(false);
-#endif
+        var response = await httpClient.GetAsync(GOV_DATASET_API_URL, ct).ConfigureAwait(false);
         if (!response.IsSuccessStatusCode)
         {
             return null;
