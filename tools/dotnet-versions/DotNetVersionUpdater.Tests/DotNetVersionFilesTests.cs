@@ -101,7 +101,12 @@ public sealed class DotNetVersionFilesTests : IDisposable
     public void Update_PropertyMissing_Throws()
     {
         // Arrange
-        File.WriteAllText(_directoryBuildPropsPath, DIRECTORY_BUILD_PROPS.Replace("LatestNetTargetFramework", "Other", StringComparison.Ordinal));
+        File.WriteAllText(
+            path: _directoryBuildPropsPath,
+            contents: DIRECTORY_BUILD_PROPS.Replace(
+                oldValue: "LatestNetTargetFramework",
+                newValue: "Other",
+                comparisonType: StringComparison.Ordinal));
 
         // Act
         var exception = Assert.Throws<InvalidDataException>(delegate
@@ -117,7 +122,12 @@ public sealed class DotNetVersionFilesTests : IDisposable
     public void Update_GlobalJsonHasNoVersion_WritesNothing()
     {
         // Arrange
-        File.WriteAllText(_globalJsonPath, GLOBAL_JSON.Replace("\"version\"", "\"allowPrerelease\"", StringComparison.Ordinal));
+        File.WriteAllText(
+            path: _globalJsonPath,
+            contents: GLOBAL_JSON.Replace(
+                oldValue: "\"version\"",
+                newValue: "\"allowPrerelease\"",
+                comparisonType: StringComparison.Ordinal));
 
         // Act
         var exception = Assert.Throws<InvalidDataException>(delegate

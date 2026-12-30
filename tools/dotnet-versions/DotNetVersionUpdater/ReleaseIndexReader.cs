@@ -13,7 +13,7 @@ using System.Text.RegularExpressions;
 public static partial class ReleaseIndexReader
 {
     /// <summary>
-    /// 讀出仍受支援的 LTS 通道版本，新到舊
+    /// 讀出仍受支援的 LTS 通道版本，新到舊、不重複
     /// </summary>
     /// <param name="index"><c>releases-index.json</c> 的內容</param>
     /// <returns>至少一個版本，只有主、次版號，例如 <c>10.0</c></returns>
@@ -64,7 +64,7 @@ public static partial class ReleaseIndexReader
             throw new InvalidDataException($"releases-index.json: supported LTS older than .NET 5 is unexpected: {oldest}");
         }
 
-        return channels.OrderDescending().ToArray();
+        return channels.Distinct().OrderDescending().ToArray();
     }
 
     private static string? ReadString(JsonObject entry, string name)

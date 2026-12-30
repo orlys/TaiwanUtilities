@@ -44,16 +44,24 @@ public sealed class ReleaseIndexReaderTests
     }
 
     [Fact]
-    public void ReadSupportedLtsChannels_StsIsActive_IgnoresIt()
+    public void ReadSupportedLtsChannels_ChannelListedTwice_KeepsItOnce()
     {
         // Arrange
-        var index = Fixture.WithPhase(Fixture.Load(), channel: "11.0", supportPhase: "active");
+        var index = JsonNode.Parse("""
+            {
+                "releases-index": [
+                    {"channel-version": "10.0", "release-type": "lts", "support-phase": "active"},
+                    {"channel-version": "8.0", "release-type": "lts", "support-phase": "maintenance"},
+                    {"channel-version": "10.0", "release-type": "lts", "support-phase": "maintenance"}
+                ]
+            }
+            """);
 
         // Act
         var channels = ReleaseIndexReader.ReadSupportedLtsChannels(index);
 
         // Assert
-        Assert.DoesNotContain(new Version(11, 0), channels);
+        Assert.Equal([new Version(10, 0), new Version(8, 0)], channels);
     }
 
     [Fact]
