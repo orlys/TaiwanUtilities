@@ -2,6 +2,7 @@ namespace TaiwanUtilities.Builder;
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -22,6 +23,9 @@ internal static class OfficialAnswers
     private const string ResourceName = "OfficialAnswers.tsv";
 
     private const string Columns = "縣市、行政區、路名、範圍、郵遞區號、查過的門牌、rall1 候選郵遞區號";
+
+    /// <summary>表自己的範圍寫法（rall1 SCOOP 沒有）：這條路的每一條巷，含 N之k巷，連同巷裡的弄；路上的門牌和直接在路上的弄不收。</summary>
+    internal const string EveryLane = "各巷全";
 
     private static readonly Regex s_zipCode = new Regex("^[0-9]{6}$", RegexOptions.CultureInvariant);
 
@@ -152,9 +156,9 @@ internal static class OfficialAnswers
                 issues.Add($"{place}：郵遞區號 {answer.ZipCode} 的前 3 碼不是{answer.City}{answer.District}的");
             }
 
-            if (!ScopeText.TryParse(answer.Scope, out var scope))
+            if (!TryEncode(answer.Scope, out var rule))
             {
-                issues.Add($"{place}：範圍不合 SCOOP 文法");
+                issues.Add($"{place}：範圍不合 SCOOP 文法，也不是「{EveryLane}」");
                 continue;
             }
 
@@ -163,7 +167,6 @@ internal static class OfficialAnswers
                 issues.Add($"{place}：同一條路已經有這個範圍");
             }
 
-            var rule = Encode(scope);
             rules.Add((answer, rule));
             foreach (var door in answer.Doors.Where(d => !Covers(rule, d)))
             {
@@ -245,6 +248,30 @@ internal static class OfficialAnswers
         return rule;
     }
 
+    /// <summary>把表裡的範圍編成規則：rall1 SCOOP 的寫法照 <see cref="Encode(ScopeText)"/>，「各巷全」編成涵蓋每一條巷的規則。</summary>
+    internal static bool TryEncode(string text, [NotNullWhen(true)] out EncodedRule? rule)
+    {
+        rule = null;
+        if (Normalize(text) == EveryLane)
+        {
+            // 巷號 1 起，執行期 Verify 對一段巷號不比巷的附號；「全」涵蓋巷裡的弄。
+            // 迄點用 ushort.MaxValue 當不設上限：PostalData.LaneEnds 依最大值選型別，用 int.MaxValue 整個陣列會變成 int
+            ScopeText.TryParse("全", out var whole);
+            rule = ScopeRuleEncoder.Encode(whole!);
+            rule.LaneStart = 1;
+            rule.LaneEnd = ushort.MaxValue;
+            return true;
+        }
+
+        if (!ScopeText.TryParse(text, out var scope))
+        {
+            return false;
+        }
+
+        rule = Encode(scope);
+        return true;
+    }
+
     /// <summary>
     /// 把每一列編成規則，依 rall1 分組的鍵歸到它的路。收件單位與投遞局沿用同一條路的 rall1 列：
     /// 同一個 SCOOP、郵遞區號也相同的優先，其次是郵遞區號相同的列，再其次是同一個 SCOOP 的列（同一棟樓換了郵遞區號）；都沒有就留空。
@@ -257,7 +284,7 @@ internal static class OfficialAnswers
         var result = new Dictionary<string, List<(PostalRuleData Row, EncodedRule Rule)>>(StringComparer.Ordinal);
         foreach (var answer in answers)
         {
-            if (!ScopeText.TryParse(answer.Scope, out var scope))
+            if (!TryEncode(answer.Scope, out var rule))
             {
                 throw new InvalidDataException($"官方答案表第 {answer.Line} 行的範圍不合 SCOOP 文法：「{answer.Scope}」");
             }
@@ -286,7 +313,7 @@ internal static class OfficialAnswers
                 result[Key(answer)] = rules;
             }
 
-            rules.Add((row, Encode(scope)));
+            rules.Add((row, rule));
         }
 
         return result;
@@ -337,8 +364,8 @@ internal static class OfficialAnswers
     }
 
     /// <summary>
-    /// 兩條官方答案的規則有沒有同時收下的門牌。官方列只收自己那一層，重疊時第一個重疊的號碼一定是起點較大者或它的下一號，
-    /// 所以只查這兩號，附號、樓層、巷弄取兩條規則寫到的值。
+    /// 兩條官方答案的規則有沒有同時收下的門牌。官方列只收自己那一層（「各巷全」是巷那一層，連同巷裡的弄），重疊時第一個重疊的號碼一定是起點較大者或它的下一號，
+    /// 所以只查這兩號，附號、樓層、巷弄取兩條規則寫到的值（「各巷全」的巷號取起點 1，碰到別列的巷時取那一列的巷）。
     /// </summary>
     internal static bool Overlaps(EncodedRule a, EncodedRule b)
     {
@@ -384,17 +411,21 @@ internal static class OfficialAnswers
         return (zipCodes.Count == 0) ? "-" : string.Join("/", zipCodes);
     }
 
-    // 比官方答案這一列窄、郵遞區號不同的 rall1 列，它明寫的端點（「全」的列查那一層的第一個門牌）落在這一列的範圍裡
+    // 比官方答案這一列窄、郵遞區號不同的 rall1 列，它明寫的端點（「全」的列查那一層的第一個門牌）落在這一列的範圍裡。
+    // 「各巷全」只比路上不分單雙號的「全」窄（那幾列的平手由候選郵遞區號把關）：其他列收到的巷都算被它蓋掉
     private static IEnumerable<(PostalRuleData Row, RuleSelfCheck.Probe Probe)> FindShadowedDoors(
         OfficialAnswer answer,
         EncodedRule rule,
         IReadOnlyList<PostalRuleData> group,
         IReadOnlyDictionary<PostalRuleData, EncodedRule> encoded)
     {
+        var everyLane = rule.LaneEnd > rule.LaneStart;
         foreach (var row in group)
         {
             var rowRule = encoded[row];
-            var narrower = ScopeRuleEncoder.Compare(rowRule, rule) < 0;
+            var wholeRoad = !rowRule.LaneStart.HasValue && !rowRule.AlleyStart.HasValue && (rowRule.NumberStart == 0)
+                && (rowRule.NumberEnd == int.MaxValue) && (rowRule.Parity == 0) && !rowRule.FloorStart.HasValue;
+            var narrower = (ScopeRuleEncoder.Compare(rowRule, rule) < 0) || (everyLane && !wholeRoad);
             var sameScope = Normalize(row.Scope) == Normalize(answer.Scope);
             if (!narrower || sameScope || (row.ZipCode == answer.ZipCode) || rowRule.IsEndSubNumberPiece || !ScopeText.TryParse(row.Scope, out var rowScope))
             {
@@ -409,11 +440,21 @@ internal static class OfficialAnswers
                 points.Add(new ScopePoint { Number = (rowRule.Parity == 2) ? 2 : 1, SubNumber = 0, Unit = ScopeUnit.Number });
             }
 
+            // 路上涵蓋巷弄的列查它收的第一條巷：起點那一號的巷只勉強符合，往後找到它收的為止
+            var laneProbes = (everyLane && !rowRule.LaneStart.HasValue && !rowRule.AlleyStart.HasValue && rowRule.CoversSubstreets)
+                ? Enumerable.Range(Math.Max(1, rowRule.NumberStart), 3)
+                    .Select(n => new RuleSelfCheck.Probe($"{n}巷1號", 1, 0, n, 0, 0, 0, 0))
+                    .Where(p => Covers(rowRule, p))
+                    .Take(1)
+                : Enumerable.Empty<RuleSelfCheck.Probe>();
+
             // 單一門牌的列起迄是同一點，只報一次
             var probes = points
                 .Select(p => (Made: RuleSelfCheck.TryMakeProbe(rowRule, p, out var probe), Probe: probe))
-                .Where(p => p.Made && Covers(rule, p.Probe))
+                .Where(p => p.Made)
                 .Select(p => p.Probe)
+                .Concat(laneProbes)
+                .Where(p => Covers(rule, p))
                 .Distinct();
             foreach (var probe in probes)
             {

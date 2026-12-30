@@ -269,6 +269,89 @@ public sealed class OfficialAnswersTests
     }
 
     [Fact]
+    public void Validate_EveryLaneRowBesideDoorRows_HasNoIssues()
+    {
+        // Arrange
+        // 門牌列只收路上的門牌，「各巷全」只收巷裡的門牌，兩者不重疊；rall1 路上的兩列「全」就是表要蓋掉的平手
+        var (groups, encoded) = Rall1(Row("全", "830023"), Row("全", "830024"));
+        var answers = Table(
+            "高雄市\t鳳山區\t明昌街\t單65號以下\t830023\t1號\t830023/830024",
+            "高雄市\t鳳山區\t明昌街\t單67號以上\t830024\t67號\t830023/830024",
+            "高雄市\t鳳山區\t明昌街\t雙32號以下\t830023\t2號\t830023/830024",
+            "高雄市\t鳳山區\t明昌街\t雙34號以上\t830024\t34號\t830023/830024",
+            "高雄市\t鳳山區\t明昌街\t各巷全\t830024\t5巷1號、20巷1號、70巷1號、81巷1號\t830023/830024");
+
+        // Act
+        var issues = OfficialAnswers.Validate(answers, groups, encoded);
+
+        // Assert
+        Assert.Empty(issues);
+    }
+
+    [Fact]
+    public void Validate_EveryLaneRowAndALaneRow_ReportsTheOverlap()
+    {
+        // Arrange
+        var (groups, encoded) = Rall1(Row("全", "830023"), Row("全", "830024"));
+        var answers = Table(
+            "高雄市\t鳳山區\t明昌街\t各巷全\t830024\t20巷1號\t830023/830024",
+            "高雄市\t鳳山區\t明昌街\t5巷全\t830024\t5巷1號\t830023/830024");
+
+        // Act
+        var issues = OfficialAnswers.Validate(answers, groups, encoded);
+
+        // Assert
+        Assert.Contains("和第 1 行「各巷全」的範圍重疊", Assert.Single(issues), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Validate_Rall1ListsALaneTheEveryLaneRowWouldOverride_ReportsIt()
+    {
+        // Arrange
+        // rall1 改版另列沒查過的 33巷：查過的巷候選不變，要靠這項檢查擋下
+        var (groups, encoded) = Rall1(Row("全", "830023"), Row("全", "830024"), Row("33巷全", "830099"));
+        var answers = Table("高雄市\t鳳山區\t明昌街\t各巷全\t830024\t20巷1號\t830023/830024");
+
+        // Act
+        var issues = OfficialAnswers.Validate(answers, groups, encoded);
+
+        // Assert
+        Assert.Contains("會蓋掉 rall1 較窄的「33巷全」830099", Assert.Single(issues), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Validate_Rall1RoadRangeReachingIntoTheLanes_ReportsTheFirstLaneItCovers()
+    {
+        // Arrange
+        // 路上的門牌範圍也收範圍裡的巷（40巷 只在端點上勉強符合，41巷 單雙號不合）
+        var (groups, encoded) = Rall1(Row("全", "830023"), Row("全", "830024"), Row("雙  40號至  60號", "830099"));
+        var answers = Table("高雄市\t鳳山區\t明昌街\t各巷全\t830024\t20巷1號、70巷1號\t830023/830024");
+
+        // Act
+        var issues = OfficialAnswers.Validate(answers, groups, encoded);
+
+        // Assert
+        Assert.Contains("會蓋掉 rall1 較窄的「雙  40號至  60號」830099 的 42巷1號", Assert.Single(issues), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Validate_Rall1ChangesAtTheCheckedLanes_AsksToRecheckTheEveryLaneRow()
+    {
+        // Arrange
+        // rall1 改版後整條路只剩 830023：查過的巷的前提變了
+        var (groups, encoded) = Rall1(Row("全", "830023"));
+        var answers = Table("高雄市\t鳳山區\t明昌街\t各巷全\t830024\t5巷1號、20巷1號\t830023/830024");
+
+        // Act
+        var issues = OfficialAnswers.Validate(answers, groups, encoded);
+
+        // Assert
+        var issue = Assert.Single(issues);
+        Assert.Contains("從 830023/830024 變成 830023", issue, StringComparison.Ordinal);
+        Assert.Contains("官方答案要重新查證", issue, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Validate_NarrowerRall1RowWithAnotherZipCodeInsideTheScope_ReportsIt()
     {
         // Arrange
@@ -357,6 +440,31 @@ public sealed class OfficialAnswersTests
         Assert.False(OfficialAnswers.Covers(range, Door(1, lane: 5)));
         Assert.True(OfficialAnswers.Covers(lane, Door(1, lane: 5)));
         Assert.False(OfficialAnswers.Covers(lane, Door(1, lane: 5, alley: 3)));
+    }
+
+    [Fact]
+    public void TryEncode_EveryLane_CoversEveryLaneAndItsAlleysButNotTheRoad()
+    {
+        // Act
+        Assert.True(OfficialAnswers.TryEncode("各巷全", out var rule));
+
+        // Assert
+        Assert.True(OfficialAnswers.Covers(rule, Door(1, lane: 10)));
+        Assert.True(OfficialAnswers.Covers(rule, Door(1, lane: 20, alley: 3)));
+        Assert.True(OfficialAnswers.Covers(rule, new RuleSelfCheck.Probe("5之1巷1號", 1, 0, 5, 1, 0, 0, 0)));
+        Assert.False(OfficialAnswers.Covers(rule, Door(151)));
+        Assert.False(OfficialAnswers.Covers(rule, Door(1, alley: 3)));
+    }
+
+    [Fact]
+    public void TryEncode_TextOutsideTheSCOOPGrammar_ReturnsFalse()
+    {
+        // Act
+        var encoded = OfficialAnswers.TryEncode("每條巷", out var rule);
+
+        // Assert
+        Assert.False(encoded);
+        Assert.Null(rule);
     }
 
     [Fact]

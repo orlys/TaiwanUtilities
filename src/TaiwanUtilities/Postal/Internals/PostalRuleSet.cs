@@ -93,7 +93,8 @@ internal readonly struct PostalRuleSet
     /// <remarks>
     /// 先比這條路的官方答案（產生器從 tools/postal/Postal.Builder/OfficialAnswers.tsv 編入，接在所有路段的規則之後）：
     /// 中華郵政官方查詢的門牌層級答案，rall1 的投遞規則推不出來。完全符合、明寫這個門牌，或沒寫樓層時涵蓋 1 樓就用它，
-    /// 郵遞區號空白代表官方查不到 3+3。官方答案只收地址就在該列那一層的門牌，範圍裡的巷弄照 rall1。
+    /// 郵遞區號空白代表官方查不到 3+3。官方答案只收地址就在該列那一層的門牌，範圍裡的巷弄照 rall1；
+    /// 表自己的「各巷全」收這條路的每一條巷，連同巷裡的弄。
     /// </remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal bool TryMatch(int number, int subNumber, int lane, int laneSub, int alley, int alleySub, int floor, out int index)
@@ -230,7 +231,9 @@ internal readonly struct PostalRuleSet
         int belowSub;
         if ((flags & FlagLane) != 0)
         {
-            if (lane < laneStart || lane > laneEnd || laneSub != ruleLaneSub)
+            // rall1 的列只在一條巷裡；一段巷號是官方答案表的「各巷全」，每一條巷都收，含 N之k巷
+            var anySub = laneStart < laneEnd;
+            if (lane < laneStart || lane > laneEnd || ((laneSub != ruleLaneSub) && !anySub))
             {
                 return NoMatch;
             }
