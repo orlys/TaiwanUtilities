@@ -237,6 +237,8 @@ public sealed class PostalInputFormsTests
     [InlineData("中華民國110臺北市信義區市府路1號")]
     // 板橋區文化路一段：「單  21號以下」220052（開頭寫錯郵遞區號、用舊縣名也照地址查）
     [InlineData("220臺北縣板橋市文化路一段1號", "220052")]
+    [InlineData("臺灣省臺北縣板橋市文化路一段1號", "220052")]
+    [InlineData("中華民國台灣省台北縣板橋市文化路一段1號", "220052")]
     public void Find_LeadingPostcodeOrCountry_IsIgnored(string address, string expected = "110204")
     {
         // Act

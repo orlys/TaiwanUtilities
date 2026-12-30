@@ -78,10 +78,10 @@ internal class AddressTokenizer
         TimeSpan.FromSeconds(1));
 
     /// <summary>
-    /// 地址開頭的郵遞區號（3 碼或 3+3 共 6 碼，可加括號或連字號；3+3 中間的連字號已正規化成「之」）與國名；3+2 的五碼不處理
+    /// 地址開頭的郵遞區號（3 碼或 3+3 共 6 碼，可加括號或連字號；3+3 中間的連字號已正規化成「之」）與國名、「臺灣省」；3+2 的五碼不處理
     /// </summary>
     private static readonly Regex s_leadingPostcodeRegex = new Regex(
-        @"^(?:[（(]?(?<zip>\d{6}|\d{3}之\d{3}|\d{3})(?!\d)[)）]?之?|中華民國|臺灣|台灣)+",
+        @"^(?:[（(]?(?<zip>\d{6}|\d{3}之\d{3}|\d{3})(?!\d)[)）]?之?|中華民國|臺灣省?|台灣省?)+",
         RegexOptions.Compiled,
         TimeSpan.FromSeconds(1));
 
