@@ -35,7 +35,7 @@ string earlyText = early.ToString("D"); // "民前4年6月9日"
 
 ## 該用哪個型別與方法？ {#api-overview}
 
-民國日期的型別是 `RocDateTime`，它是不可變的結構，和 `DateTime`、`DateTimeOffset` 之間可以隱含轉換。解析用 `Parse` 或 `TryParse`，輸出用 `ToString`，格式字串的常數在 `RocDateTimeFormats`。當天是不是國定假日，讀 `Holiday` 屬性，回傳的 `RocHoliday` 寫出放假的原因。
+民國日期的型別是 `RocDateTime`，它是不可變的結構，和 `DateTime`、`DateTimeOffset` 之間可以隱含轉換。解析用 `Parse` 或 `TryParse`，格式固定時用 `ParseExact`，輸出用 `ToString`，格式字串的常數在 `RocDateTimeFormats`。當天是不是國定假日，讀 `Holiday` 屬性，回傳的 `RocHoliday` 寫出放假的原因。
 
 | 需求 | 呼叫 | 回傳 |
 |---|---|---|
@@ -46,6 +46,8 @@ string earlyText = early.ToString("D"); // "民前4年6月9日"
 | 用民國年月日建立 | [`new RocDateTime(int, int, int)`](/api/roc-date-time#roc-date-time-int-int-int) | `RocDateTime` |
 | 解析民國日期字串 | [`RocDateTime.Parse(string)`](/api/roc-date-time#parse-string) | `RocDateTime` |
 | 解析失敗時不丟例外 | [`RocDateTime.TryParse(string?, out RocDateTime)`](/api/roc-date-time#try-parse-string-roc-date-time) | `bool` |
+| 照固定的格式解析 | [`RocDateTime.ParseExact(string, string)`](/api/roc-date-time#parse-exact-string-string) | `RocDateTime` |
+| 照固定的格式解析，失敗時不丟例外 | [`RocDateTime.TryParseExact(string?, string, out RocDateTime)`](/api/roc-date-time#try-parse-exact-string-string-roc-date-time) | `bool` |
 | 輸出成指定格式 | [`RocDateTime.ToString(string?)`](/api/roc-date-time#to-string-string) | `string` |
 | 取得今天 | [`RocDateTime.Today`](/api/roc-date-time#today) | `RocDateTime` |
 | 查當天的國定假日 | [`RocDateTime.Holiday`](/api/roc-date-time#holiday) | [`RocHoliday`](/holidays) |
@@ -138,6 +140,28 @@ string chinese = date.ToString("民國日期");                     // "民國�
 ```
 
 `RocDateTime.SetDefaultFormat` 可以改掉 `ToString()` 的預設格式，但會影響整個行程裡所有未指定格式的呼叫。
+
+## 怎麼照固定的格式解析？ {#parse-exact}
+
+`RocDateTime.ParseExact` 用和 `ToString` 相同的格式字串解析，例如 `yyy/MM/dd`、`yyyMMdd` 或 `RocDateTimeFormats` 的常數，`ToString` 用某個格式寫出的字串，用同一個格式就讀得回來。字串與格式不符、日期不存在都丟 `FormatException`，`TryParseExact` 則回傳 `false`。
+
+```csharp 照固定的格式解析
+DateTime slash = RocDateTime.ParseExact("114/10/24", "yyy/MM/dd");            // 2025-10-24
+DateTime compact = RocDateTime.ParseExact("1141024", "yyyMMdd");              // 2025-10-24
+DateTime withTime = RocDateTime.ParseExact("114/10/24 14:30:00", "f");        // 2025-10-24 14:30
+DateTime chinese = RocDateTime.ParseExact("民國一百一十四年十月二十四日", "民國日期"); // 2025-10-24
+DateTime month = RocDateTime.ParseExact("114/10", "m");                       // 2025-10-01（沒寫到的日是 1）
+DateTime either = RocDateTime.ParseExact("1141024", "yyy/MM/dd", "yyyMMdd");  // 2025-10-24（第一個相符的格式）
+bool ok = RocDateTime.TryParseExact("114/1/24", "yyy/MM/dd", out _);         // false（MM 要兩位數）
+```
+
+資料的格式固定時用 `ParseExact`，只照指定的格式讀。比對的規則如下：
+
+- **數字**：`yyy` 是 1 到 3 位數的年，前面可以有 `^` 表示民前；`ToString` 寫 3 位，`114`、`99`、`001` 都收。`MM`、`dd`、`HH`、`mm`、`ss` 要兩位數。數字只收半形。
+- **具名與中文格式**：`d`、`D`、`f`、`民國日期` 這類格式照 `ToString` 的寫法比對，民前跟著格式寫成 `^` 或「民前」。中文數字要和 `ToString` 寫的相同：114 是「一百一十四」，0 是「〇」，「一一四」不收。`g`、`G` 只有日期、日期加時間兩種寫法都收。
+- **其他字元**：照字面比對，空白也是。但「年」「月」「日」在自訂格式裡本身就是格式（見[要注意](#pitfalls)），`yyy年MM月dd日` 讀不了「114年10月24日」；要讀「114年10月24日」「114年03月05日」這類寫法，格式用 `D`。
+- **沒寫到的欄位**：月與日是 1，時、分、秒是 0，所以 `m` 讀出當月 1 日。沒寫到年的格式，例如 `MM`、`t`、`時間`，讀不出日期，丟 `FormatException`。
+- **多個格式**：依序嘗試，第一個相符的格式勝出。
 
 ## 時區怎麼處理？ {#time-zone}
 

@@ -34,7 +34,7 @@ string earlyText = early.ToString("D"); // "民前4年6月9日"
 
 ## Which type and method should I use? {#api-overview}
 
-The ROC date type is `RocDateTime`, an immutable struct that converts implicitly to and from `DateTime` and `DateTimeOffset`. Parse with `Parse` or `TryParse`, format with `ToString`, and find constants for the format strings in `RocDateTimeFormats`. To find out whether a day is a public holiday, read the `Holiday` property; the `RocHoliday` it returns gives the reason.
+The ROC date type is `RocDateTime`, an immutable struct that converts implicitly to and from `DateTime` and `DateTimeOffset`. Parse with `Parse` or `TryParse` (`ParseExact` for a fixed format), format with `ToString`, and find constants for the format strings in `RocDateTimeFormats`. To find out whether a day is a public holiday, read the `Holiday` property; the `RocHoliday` it returns gives the reason.
 
 | Task | Call | Returns |
 |---|---|---|
@@ -45,6 +45,8 @@ The ROC date type is `RocDateTime`, an immutable struct that converts implicitly
 | Create from an ROC year, month and day | [`new RocDateTime(int, int, int)`](/api/roc-date-time#roc-date-time-int-int-int) (Chinese) | `RocDateTime` |
 | Parse an ROC date string | [`RocDateTime.Parse(string)`](/api/roc-date-time#parse-string) (Chinese) | `RocDateTime` |
 | Parse without throwing on failure | [`RocDateTime.TryParse(string?, out RocDateTime)`](/api/roc-date-time#try-parse-string-roc-date-time) (Chinese) | `bool` |
+| Parse with a fixed format | [`RocDateTime.ParseExact(string, string)`](/api/roc-date-time#parse-exact-string-string) (Chinese) | `RocDateTime` |
+| Parse with a fixed format without throwing on failure | [`RocDateTime.TryParseExact(string?, string, out RocDateTime)`](/api/roc-date-time#try-parse-exact-string-string-roc-date-time) (Chinese) | `bool` |
 | Format with a given format string | [`RocDateTime.ToString(string?)`](/api/roc-date-time#to-string-string) (Chinese) | `string` |
 | Get today's date | [`RocDateTime.Today`](/api/roc-date-time#today) (Chinese) | `RocDateTime` |
 | Look up the day's public holiday | [`RocDateTime.Holiday`](/api/roc-date-time#holiday) (Chinese) | [`RocHoliday`](/en/holidays) |
@@ -137,6 +139,28 @@ string chinese = date.ToString("民國日期");                     // "民國�
 ```
 
 `RocDateTime.SetDefaultFormat` changes the default format of `ToString()`, but it affects every call without a format anywhere in the process.
+
+## How do I parse with a fixed format? {#parse-exact}
+
+`RocDateTime.ParseExact` parses with the same format strings as `ToString`, such as `yyy/MM/dd`, `yyyMMdd` or a `RocDateTimeFormats` constant, so a string that `ToString` wrote with a format reads back with the same format. Text that doesn't match the format and dates that don't exist throw `FormatException`; `TryParseExact` returns `false` instead.
+
+```csharp Parse with a fixed format
+DateTime slash = RocDateTime.ParseExact("114/10/24", "yyy/MM/dd");            // 2025-10-24
+DateTime compact = RocDateTime.ParseExact("1141024", "yyyMMdd");              // 2025-10-24
+DateTime withTime = RocDateTime.ParseExact("114/10/24 14:30:00", "f");        // 2025-10-24 14:30
+DateTime chinese = RocDateTime.ParseExact("民國一百一十四年十月二十四日", "民國日期"); // 2025-10-24
+DateTime month = RocDateTime.ParseExact("114/10", "m");                       // 2025-10-01 (the missing day is 1)
+DateTime either = RocDateTime.ParseExact("1141024", "yyy/MM/dd", "yyyMMdd");  // 2025-10-24 (the first format that matches)
+bool ok = RocDateTime.TryParseExact("114/1/24", "yyy/MM/dd", out _);         // false (MM takes two digits)
+```
+
+When your data always uses one format, use `ParseExact`: it reads the text by that format alone. The rules:
+
+- **Digits**: `yyy` is a year of 1 to 3 digits, optionally preceded by `^` for a year before the era; `ToString` writes 3 digits, and `114`, `99` and `001` are all accepted. `MM`, `dd`, `HH`, `mm` and `ss` take two digits. Only ASCII digits are accepted.
+- **Named and Chinese formats**: formats such as `d`, `D`, `f` and `民國日期` are matched the way `ToString` writes them, with a year before the era written as `^` or 民前 depending on the format. Chinese numerals must be written the way `ToString` writes them: 114 is 一百一十四 and 0 is 〇, so 一一四 is rejected. `g` and `G` accept both the date alone and the date with a time.
+- **Other characters**: matched literally, whitespace included. But 年, 月 and 日 are formats themselves inside a custom format (see [Common pitfalls](#pitfalls)), so `yyy年MM月dd日` can't read 114年10月24日; to read forms such as 114年10月24日 or 114年03月05日, use the format `D`.
+- **Fields the format doesn't write**: the month and day are 1 and the time is 00:00:00, so `m` reads the first day of the month. A format without a year, such as `MM`, `t` or `時間`, can't produce a date and throws `FormatException`.
+- **Several formats**: tried in order; the first that matches wins.
 
 ## How are time zones handled? {#time-zone}
 

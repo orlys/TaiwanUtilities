@@ -191,6 +191,7 @@ public sealed class ReadmeSampleTests
         Assert.Equal("民前4年6月9日", b.ToString("D"));
         Assert.Equal("民國一百一十四年十月二十四日", a.ToString("民國日期"));
         Assert.Equal(new DateTime(2025, 10, 24), (DateTime)RocDateTime.Parse("民國114年10月24日"));
+        Assert.Equal(new RocDateTime(114, 10, 24), RocDateTime.ParseExact("1141024", "yyyMMdd"));
         Assert.True(holiday.IsHoliday);
         Assert.Equal("補假", holiday.Description);
     }
