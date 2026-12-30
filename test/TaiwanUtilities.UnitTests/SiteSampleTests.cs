@@ -1,6 +1,7 @@
 namespace TaiwanUtilities.UnitTests;
 
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 using TaiwanUtilities;
 
@@ -324,5 +325,220 @@ public sealed class SiteSampleTests
         Assert.Equal("5F.-3, No. 1, Sec. 1, Wenhua Rd., Banqiao Dist., New Taipei City", neighborhood);
         Assert.Equal("No. 1, Shifu Rd., Xinyi Dist., Taipei City", temporary);
         Assert.Equal("No. 200, Fuyang St., Xinyi Dist., Taipei City", outOfRange);
+    }
+
+    // site/content/identifiers.md
+    [Fact]
+    public void IdentifiersPage_Samples_MatchDocumentedResults()
+    {
+        // Arrange
+        var nationalIdText = "Y190290172";
+        var businessNumberText = "12345675";
+        var certificateText = "AB12345678901234";
+        var oldResidentText = "AA00000009";
+
+        // Act
+        var nationalId = TaiwanIdentifiers.NationalIdentificationCardNumber.Validate(nationalIdText);
+        var businessNumber = TaiwanIdentifiers.UnifiedBusinessNumber.Validate(businessNumberText);
+        var certificate = TaiwanIdentifiers.CitizenDigitalCertificateNumber.Validate(certificateText);
+        var barcode = TaiwanIdentifiers.ElectronicInvoiceMobileBarCode.Validate("/2134567");
+        var donateCode = TaiwanIdentifiers.ElectronicInvoiceDonateCode.Validate("2134567");
+        var withSpace = TaiwanIdentifiers.NationalIdentificationCardNumber.Validate(" " + nationalIdText);
+        var withNewline = TaiwanIdentifiers.NationalIdentificationCardNumber.Validate(nationalIdText + "\n");
+        var fullWidth = TaiwanIdentifiers.NationalIdentificationCardNumber.Validate("Y19029017２");
+        var fromNull = TaiwanIdentifiers.NationalIdentificationCardNumber.Validate(null);
+        var fromEmpty = TaiwanIdentifiers.NationalIdentificationCardNumber.Validate(string.Empty);
+        var fromBlank = TaiwanIdentifiers.NationalIdentificationCardNumber.Validate("   ");
+        var lowercaseId = TaiwanIdentifiers.NationalIdentificationCardNumber.Validate("y190290172");
+        var lowercaseCertificate = TaiwanIdentifiers.CitizenDigitalCertificateNumber.Validate("ab12345678901234");
+        var lowercaseBarcode = TaiwanIdentifiers.ElectronicInvoiceMobileBarCode.Validate("/ab12345");
+        var shortCertificate = TaiwanIdentifiers.CitizenDigitalCertificateNumber.Validate("AB1234567890123");
+        var digitFirstCertificate = TaiwanIdentifiers.CitizenDigitalCertificateNumber.Validate("A112345678901234");
+        var fakeId = TaiwanIdentifiers.NationalIdentificationCardNumber.Generate();
+        var fakeIdValid = TaiwanIdentifiers.NationalIdentificationCardNumber.Validate(fakeId);
+        var first = TaiwanIdentifiers.UnifiedBusinessNumber.Generate(new Random(42));
+        var again = TaiwanIdentifiers.UnifiedBusinessNumber.Generate(new Random(42));
+        var validators = new Dictionary<string, TaiwanIdentifier>
+        {
+            ["nationalId"] = TaiwanIdentifiers.NationalIdentificationCardNumber,
+            ["businessNumber"] = TaiwanIdentifiers.UnifiedBusinessNumber,
+        };
+        var byField = validators["businessNumber"].Validate(businessNumberText);
+        var oldResidentViaBase = validators["nationalId"].Validate(oldResidentText);
+        var oldResidentWithRule = TaiwanIdentifiers.NationalIdentificationCardNumber.Validate(oldResidentText, applyOldRules: true);
+
+        // Assert
+        Assert.True(nationalId);
+        Assert.True(businessNumber);
+        Assert.True(certificate);
+        Assert.True(barcode);
+        Assert.True(donateCode);
+
+        // 驗證會檢查什麼
+        Assert.False(withSpace);
+        Assert.False(withNewline);
+        Assert.False(fullWidth);
+        Assert.False(fromNull);
+        Assert.False(fromEmpty);
+        Assert.False(fromBlank);
+        Assert.False(lowercaseId);
+        Assert.True(lowercaseCertificate);
+        Assert.True(lowercaseBarcode);
+
+        // 自然人憑證號碼
+        Assert.False(shortCertificate);
+        Assert.False(digitFirstCertificate);
+
+        // 產生測試用的號碼
+        Assert.True(fakeIdValid);
+        Assert.Equal(first, again);
+
+        // 共用的基底型別，以及透過基底型別只能用預設規則
+        Assert.True(byField);
+        Assert.False(oldResidentViaBase);
+        Assert.True(oldResidentWithRule);
+    }
+
+    // site/content/national-id.md
+    [Fact]
+    public void NationalIdPage_Samples_MatchDocumentedResults()
+    {
+        // Arrange
+        var nationalIdText = "Y190290172";
+        var wrongCheckText = "Y190290173";
+        var newResidentText = "A800000014";
+        var oldResidentText = "AA00000009";
+        var lowercaseText = "y190290172";
+        var formatOnlyPattern = "^[A-Z][12][0-9]{8}$";
+
+        // Act
+        var valid = TaiwanIdentifiers.NationalIdentificationCardNumber.Validate(nationalIdText);
+        var resident = TaiwanIdentifiers.NationalIdentificationCardNumber.Validate(newResidentText);
+        var wrongCheck = TaiwanIdentifiers.NationalIdentificationCardNumber.Validate(wrongCheckText);
+        var lowercase = TaiwanIdentifiers.NationalIdentificationCardNumber.Validate(lowercaseText);
+        var oldFormat = TaiwanIdentifiers.NationalIdentificationCardNumber.Validate(oldResidentText);
+        var oldAccepted = TaiwanIdentifiers.NationalIdentificationCardNumber.Validate(oldResidentText, applyOldRules: true);
+        var idWithOldRules = TaiwanIdentifiers.NationalIdentificationCardNumber.Validate(nationalIdText, applyOldRules: true);
+        var residentWithOldRules = TaiwanIdentifiers.NationalIdentificationCardNumber.Validate(newResidentText, applyOldRules: true);
+        var upper = TaiwanIdentifiers.NationalIdentificationCardNumber.Validate(lowercaseText.ToUpperInvariant());
+        var fake = TaiwanIdentifiers.NationalIdentificationCardNumber.Generate();
+        var fakeValid = TaiwanIdentifiers.NationalIdentificationCardNumber.Validate(fake);
+        var regexWrongCheck = Regex.IsMatch(wrongCheckText, formatOnlyPattern);
+        var regexResident = Regex.IsMatch(newResidentText, formatOnlyPattern);
+
+        // Assert
+        Assert.True(valid);
+        Assert.True(resident);
+        Assert.False(wrongCheck);
+        Assert.False(lowercase);
+        Assert.False(oldFormat);
+        Assert.True(oldAccepted);
+        Assert.True(idWithOldRules);
+        Assert.True(residentWithOldRules);
+
+        // 「要注意」：先轉大寫；Generate() 只產生第 2 碼 1 或 2 的身分證字號
+        Assert.True(upper);
+        Assert.True(fakeValid);
+        Assert.Matches("^[A-Z][12][0-9]{8}$", fake);
+
+        // 「跟其他做法比較」：只用正規表示式，檢查碼錯也通過，居留證號反而不通過
+        Assert.True(regexWrongCheck);
+        Assert.False(regexResident);
+    }
+
+    // site/content/business-number.md
+    [Fact]
+    public void BusinessNumberPage_Samples_MatchDocumentedResults()
+    {
+        // Arrange
+        var validText = "12345675";
+        var newOnlyText = "00000011";
+        var formatOnlyPattern = @"^\d{8}$";
+
+        // Act
+        var valid = TaiwanIdentifiers.UnifiedBusinessNumber.Validate(validText);
+        var newOnly = TaiwanIdentifiers.UnifiedBusinessNumber.Validate(newOnlyText);
+        var tooShort = TaiwanIdentifiers.UnifiedBusinessNumber.Validate("1234567");
+        var newOnlyWithOldRule = TaiwanIdentifiers.UnifiedBusinessNumber.Validate(newOnlyText, applyOldRules: true);
+        var validWithOldRule = TaiwanIdentifiers.UnifiedBusinessNumber.Validate(validText, applyOldRules: true);
+        var leadingZerosLost = TaiwanIdentifiers.UnifiedBusinessNumber.Validate("11");
+        var fake = TaiwanIdentifiers.UnifiedBusinessNumber.Generate();
+        var fakeWithOldRule = TaiwanIdentifiers.UnifiedBusinessNumber.Validate(fake, applyOldRules: true);
+        var arbitrary = TaiwanIdentifiers.UnifiedBusinessNumber.Validate("12345678");
+        var regexArbitrary = Regex.IsMatch("12345678", formatOnlyPattern);
+        var regexFullWidth = Regex.IsMatch("１２３４５６７５", formatOnlyPattern);
+        var fullWidth = TaiwanIdentifiers.UnifiedBusinessNumber.Validate("１２３４５６７５");
+
+        // Assert
+        Assert.True(valid);
+        Assert.True(newOnly);
+        Assert.False(tooShort);
+        Assert.False(newOnlyWithOldRule);
+        Assert.True(validWithOldRule);
+
+        // 「要注意」：存成整數會丟掉開頭的 0
+        Assert.False(leadingZerosLost);
+
+        // Generate() 產生的號碼新舊規則都能通過
+        Assert.True(fakeWithOldRule);
+
+        // 「跟其他做法比較」：只用正規表示式
+        Assert.False(arbitrary);
+        Assert.True(regexArbitrary);
+        Assert.True(regexFullWidth);
+        Assert.False(fullWidth);
+    }
+
+    // site/content/einvoice.md
+    [Fact]
+    public void EinvoicePage_Samples_MatchDocumentedResults()
+    {
+        // Arrange
+        var barcodeText = "/2134567";
+        var donateCodeText = "2134567";
+        var lowercaseBarcodeText = "/ab12345";
+        var formatOnlyPattern = "^/[0-9A-Z.+-]{7}$";
+
+        // Act
+        var barcode = TaiwanIdentifiers.ElectronicInvoiceMobileBarCode.Validate(barcodeText);
+        var donateCode = TaiwanIdentifiers.ElectronicInvoiceDonateCode.Validate(donateCodeText);
+        var symbols = TaiwanIdentifiers.ElectronicInvoiceMobileBarCode.Validate("/AB.-+12");
+        var lowercase = TaiwanIdentifiers.ElectronicInvoiceMobileBarCode.Validate(lowercaseBarcodeText);
+        var noSlash = TaiwanIdentifiers.ElectronicInvoiceMobileBarCode.Validate(donateCodeText);
+        var barcodeTooLong = TaiwanIdentifiers.ElectronicInvoiceMobileBarCode.Validate("/ABCD1234");
+        var badSymbol = TaiwanIdentifiers.ElectronicInvoiceMobileBarCode.Validate("/ABCD$12");
+        var shortest = TaiwanIdentifiers.ElectronicInvoiceDonateCode.Validate("123");
+        var donateTooShort = TaiwanIdentifiers.ElectronicInvoiceDonateCode.Validate("00");
+        var donateTooLong = TaiwanIdentifiers.ElectronicInvoiceDonateCode.Validate("12345678");
+        var letters = TaiwanIdentifiers.ElectronicInvoiceDonateCode.Validate("ab3456");
+        var barcodeAsDonateCode = TaiwanIdentifiers.ElectronicInvoiceDonateCode.Validate(barcodeText);
+        var stored = lowercaseBarcodeText.ToUpperInvariant();
+        var regexNewline = Regex.IsMatch(barcodeText + "\n", formatOnlyPattern);
+        var newline = TaiwanIdentifiers.ElectronicInvoiceMobileBarCode.Validate(barcodeText + "\n");
+
+        // Assert
+        Assert.True(barcode);
+        Assert.True(donateCode);
+
+        // 手機條碼的格式
+        Assert.True(symbols);
+        Assert.True(lowercase);
+        Assert.False(noSlash);
+        Assert.False(barcodeTooLong);
+        Assert.False(badSymbol);
+
+        // 捐贈碼的格式
+        Assert.True(shortest);
+        Assert.False(donateTooShort);
+        Assert.False(donateTooLong);
+        Assert.False(letters);
+
+        // 「要注意」：開頭的 / 分辨兩種號碼；存檔前統一成大寫
+        Assert.False(barcodeAsDonateCode);
+        Assert.Equal("/AB12345", stored);
+
+        // 「跟其他做法比較」：.NET 的 $ 允許結尾多一個換行
+        Assert.True(regexNewline);
+        Assert.False(newline);
     }
 }
