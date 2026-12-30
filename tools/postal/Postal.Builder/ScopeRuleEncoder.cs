@@ -107,6 +107,13 @@ internal static class ScopeRuleEncoder
         return flags;
     }
 
+    /// <summary>把同一條路的列排成比對順序（先截掉碰到兄弟列附號起點的迄點，再排序）。</summary>
+    internal static void Order(List<PostalRuleData> group, IReadOnlyDictionary<PostalRuleData, EncodedRule> encoded)
+    {
+        TrimEndsBeforeSiblingStarts(group.ConvertAll(r => encoded[r]));
+        group.Sort((a, b) => Compare(encoded[a], encoded[b]));
+    }
+
     /// <summary>規則在同一路段內的比對順序：先比所在巷弄，再比範圍寬窄，窄的在前。</summary>
     /// <remarks>
     /// 寬範圍裡另列的門牌或一小段是例外（大樓、大宗戶、另一個投遞區），不論寬範圍的端點帶不帶附號、限不限單雙號都該先比；

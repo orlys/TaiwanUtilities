@@ -18,6 +18,8 @@ dotnet run --project tools/postal/Postal.Builder -- codegen temp/rall1.dbf src/T
 
 寫檔前會逐筆比對 rall1 的 SCOOP 和結構化欄位（LANE、NO_BGN、NO_END、EVEN、FLOOR 等）：SCOOP 不符已知文法，或 SCOOP 明寫的值（門牌、附號、巷弄、單雙號、樓層）和欄位對不上，就列出這些資料列並以結束碼 1 結束，不寫入輸出檔。郵局填的佔位值（以上的迄 9999、以下的起 1、含附號的 9999、樓層以上的 99）不比，換了寫法不影響更新。出現這種情況代表郵局資料有產生器不懂的新寫法，要先更新 `ScopeText`／`ScopeRuleEncoder` 再產生。
 
+排序後會做一次自我檢查並印出摘要（不擋產生）：用執行期的比對邏輯查每一列 SCOOP 明寫的端點，算出查回本列郵遞區號、讓給較窄或限定樓層的列、同一 SCOOP 重複列（同一門牌多個大宗戶）與可疑的數量，可疑的列出前 20 筆。可疑代表端點被同寬或較寬的列搶走或查不到，要檢查排序或編碼。
+
 CI（`update-postal-database.yml`）每月 2 日自動執行此命令；生成物只差產生日期時視為資料沒有變動，不 commit，有實質變動才 commit 並觸發發佈。
 
 ### 2. 檢查 DBF 結構 (inspect)

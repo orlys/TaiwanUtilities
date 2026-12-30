@@ -567,9 +567,10 @@ class Program
         // 每條路的規則依比對順序排好，第一條命中的就是答案
         foreach (var kvp in groups)
         {
-            ScopeRuleEncoder.TrimEndsBeforeSiblingStarts(kvp.Value.Select(r => encodedRules[r]).ToList());
-            kvp.Value.Sort((a, b) => ScopeRuleEncoder.Compare(encodedRules[a], encodedRules[b]));
+            ScopeRuleEncoder.Order(kvp.Value, encodedRules);
         }
+
+        PrintSelfCheck(RuleSelfCheck.Run(groups.Values, encodedRules));
 
         // 5. 階層排序（縣市 → 行政區 → 路名，各層 Ordinal，需與 PostalLookup 的二分搜尋一致）
         //    並攤平為階層索引 + 全域 SoA（primitive initializer → RVA blob，啟動零配置）
@@ -764,6 +765,18 @@ class Program
         Console.WriteLine($"路名別名: {supplement.RoadAliasOffsets.Count - 1:N0}");
 
         return 0;
+    }
+
+    // 只是摘要，不擋產生：可疑的端點多半是郵局資料本身重複或互相重疊
+    static void PrintSelfCheck(RuleSelfCheckResult result)
+    {
+        Console.WriteLine($"自我檢查（各列 SCOOP 明寫的端點）：本列郵遞區號 {result.Own:N0}、讓給較窄或限定樓層的列 {result.Claimed:N0}、同一 SCOOP 重複列 {result.Duplicates:N0}、可疑 {result.Suspects.Count:N0}");
+        foreach (var suspect in result.Suspects.Take(20))
+        {
+            var row = suspect.Row;
+            var winner = (suspect.Winner is { } w) ? $"{w.ZipCode}「{w.Scope?.Trim()}」" : "查不到";
+            Console.WriteLine($"  {row.City}{row.Area}{row.Road}「{row.Scope?.Trim()}」{row.ZipCode} 的 {suspect.Endpoint} → {winner}");
+        }
     }
 
     static string EscapeString(string s)
