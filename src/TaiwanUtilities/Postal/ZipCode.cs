@@ -251,8 +251,8 @@ public static class ZipCode
         return results;
     }
 
-    // 處理斷詞器切不出縣市／行政區／路名的特殊地區（南海諸島、釣魚臺），例如「南海諸東沙東沙」
-    // 只有串接後的鍵與正規化後的輸入完全相同才算命中
+    // 沒寫門牌的地址（如「高雄市旗津區東沙」）：串接後的鍵與正規化後的輸入完全相同才算命中，
+    // 而且整條路只有一個郵遞區號才回傳；有好幾個時要門牌才分得出來，算查不到
     private static ZipCodeFoundResult? FindByExactTextMatch(PostalAddress address)
     {
         var group = PostalLookup.FindGroupByFullText(address.NormalizedAddress);
@@ -261,8 +261,17 @@ public static class ZipCode
             return null;
         }
 
-        var zipCode = PostalData.ZipCodePool[PostalLookup.GetRuleSet(group).ZipCodeIndex(0)];
-        return ZipCodeResult.Found(address, zipCode, address.NormalizedAddress);
+        var ruleSet = PostalLookup.GetRuleSet(group);
+        var zipCodeIndex = ruleSet.ZipCodeIndex(0);
+        for (var i = 1; i < ruleSet.Count; i++)
+        {
+            if (ruleSet.ZipCodeIndex(i) != zipCodeIndex)
+            {
+                return null;
+            }
+        }
+
+        return ZipCodeResult.Found(address, PostalData.ZipCodePool[zipCodeIndex], address.NormalizedAddress);
     }
 
     private static PostalValidationResult Fail(PostalValidationFailureReason reason, string normalized, string message)

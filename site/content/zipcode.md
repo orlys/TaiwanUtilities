@@ -115,7 +115,7 @@ foreach (PostalAddressSuggestion suggestion in suggestions)
 使用 `ZipCode` 時，問題多半出在把查詢結果當成一定查得到，或地址寫得不夠完整就直接拿結果寄件。自動完成的候選只到路段，不能代替門牌查詢。寄件前要用模式比對處理查不到的情況，並確認地址寫到行政區與門牌。
 
 - **把結果直接轉型成 `ZipCodeFoundResult`**：`(ZipCodeFoundResult)ZipCode.Find(text)` 在查不到時丟出 `InvalidCastException`。改用 `is ZipCodeFoundResult found` 模式比對，查不到的分支另外處理。
-- **地址只寫到路名**：`ZipCode.Find("臺北市信義區市府路")` 仍然回傳 `ZipCodeFoundResult`，但它的 `110204` 只是市府路資料裡第一條投遞規則的郵遞區號，不一定是要寄的門牌。寄件前要求填門牌，或先用 `ValidateAddress` 檢查，沒有門牌會得到 `NumberRuleMismatch`。
+- **地址只寫到路名**：整條路只有一個郵遞區號時查得到，例如 `高雄市旗津區東沙` 是 `817001`；路依門牌分成好幾個郵遞區號時查不到，`ZipCode.Find("臺北市信義區市府路")` 會回傳 `ZipCodeNotFoundResult`。寄件前要求填門牌，或先用 `ValidateAddress` 檢查，沒有門牌會得到 `NumberRuleMismatch`。
 - **地址沒寫行政區**：`臺北市忠孝東路一段1號` 查不到，`ValidateAddress` 回報的是 `RoadNotFound`，不會指出缺了行政區。地址要寫到鄉鎮市區；表單可以先讓使用者選縣市與行政區。
 - **把候選的 `ZipCode` 直接拿來寄件**：`GetSuggestions("台北市信義區富陽")` 回傳的候選 `臺北市信義區富陽街` 帶的是 `110004`，但富陽街雙號的郵遞區號是 `110003`。等使用者補上門牌，再用 `Find` 查一次。
 - **從行政區或路名開始自動完成**：`GetSuggestions("信義區市府")` 回傳空清單，因為比對從縣市名稱開始。輸入框先讓使用者選縣市，或要求從縣市開始輸入。

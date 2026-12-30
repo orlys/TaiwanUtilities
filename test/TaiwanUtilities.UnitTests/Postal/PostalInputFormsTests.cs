@@ -298,4 +298,35 @@ public sealed class PostalInputFormsTests
         Assert.Equal(number, parsed.Number);
         Assert.Equal(subNumber, parsed.SubNumbers is { Count: > 0 } ? parsed.SubNumbers[0] : null);
     }
+
+    // 沒寫門牌：整條路只有一個郵遞區號才算查到，否則要門牌才分得出來
+    [Theory]
+    // 高雄市旗津區東沙：只有「全」817001
+    [InlineData("高雄市旗津區東沙", "817001")]
+    // 臺中市北屯區仁美十巷：只有「全」406034
+    [InlineData("臺中市北屯區仁美十巷", "406034")]
+    // 南海諸 東沙 東沙：只有「全」817001
+    [InlineData("南海諸東沙東沙", "817001")]
+    public void Find_RoadWithOneZipCodeAndNoHouseNumber_IsFound(string address, string expected)
+    {
+        // Act
+        var result = ZipCode.Find(address);
+
+        // Assert
+        Assert.Equal(expected, result.ShouldBeFound().ZipCode);
+    }
+
+    [Theory]
+    // 市府路：「1號」110204、「全」110051
+    [InlineData("臺北市信義區市府路")]
+    // 富陽街：單號 110004、雙號 110003
+    [InlineData("臺北市信義區富陽街")]
+    public void Find_RoadWithSeveralZipCodesAndNoHouseNumber_IsNotFound(string address)
+    {
+        // Act
+        var result = ZipCode.Find(address);
+
+        // Assert
+        Assert.IsType<ZipCodeNotFoundResult>(result);
+    }
 }

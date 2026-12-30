@@ -121,7 +121,8 @@ public sealed class SiteSampleTests
         Assert.Null(oddFound.Department);
 
         // 「要注意」：只寫到路名也查得到，但驗證會指出缺門牌
-        Assert.Equal("110204", Assert.IsType<ZipCodeFoundResult>(roadOnly).ZipCode);
+        Assert.IsType<ZipCodeNotFoundResult>(roadOnly);
+        Assert.Equal("817001", Assert.IsType<ZipCodeFoundResult>(ZipCode.Find("高雄市旗津區東沙")).ZipCode);
         Assert.Equal(PostalValidationFailureReason.NumberRuleMismatch, roadOnlyCheck.FailureReason);
         Assert.IsType<ZipCodeNotFoundResult>(noDistrict);
         Assert.Equal(PostalValidationFailureReason.RoadNotFound, noDistrictCheck.FailureReason);
