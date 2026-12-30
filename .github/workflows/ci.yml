@@ -42,6 +42,7 @@ jobs:
     - name: Build
       run: dotnet build --configuration Release --no-restore
 
+    # 跑方案裡所有的測試專案，包含 update-dotnet-versions.yml 用的 DotNetVersionUpdater.Tests
     - name: Test
       shell: bash
       run: |
@@ -57,17 +58,6 @@ jobs:
       with:
         name: test-results-${{ matrix.os }}
         path: '**/test-results.trx'
-
-  # update-dotnet-versions.yml 用的腳本：改了腳本，每次 push 與 PR 都會跑到它的單元測試
-  script-tests:
-    name: Test .NET version update script
-    runs-on: ubuntu-latest
-
-    steps:
-    - uses: actions/checkout@v4
-
-    - name: Test
-      run: python3 -m unittest discover -s tools/dotnet-versions
 
   # 只有「會改變已發佈 nupkg」的變動才發版。準則：進 nupkg 或直接定義套件內容/版號者觸發。
   #   觸發：src/（程式碼 + PostalData.g.cs）、data/（假日 CSV 經 T4 嵌入）、

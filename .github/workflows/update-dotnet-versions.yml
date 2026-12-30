@@ -22,18 +22,20 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
+      # 先用目前 global.json 的 SDK 測試並執行工具
+      - name: Setup .NET for the updater
+        uses: actions/setup-dotnet@v4
         with:
-          python-version: '3.12'
+          global-json-file: global.json
 
-      - name: Test the update script
-        run: python -m unittest discover -s tools/dotnet-versions
+      - name: Test the updater
+        run: dotnet test tools/dotnet-versions/DotNetVersionUpdater.Tests/ --configuration Release
 
       # 改寫 Directory.Build.props 的 SupportedNetTargetFrameworks、LatestNetTargetFramework 與 global.json 的 SDK 版本
       - name: Update target frameworks and SDK
         id: update
         run: |
-          python tools/dotnet-versions/update_dotnet_versions.py
+          dotnet run --project tools/dotnet-versions/DotNetVersionUpdater/ --configuration Release
           if git diff --quiet; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
@@ -42,7 +44,8 @@ jobs:
           fi
 
       # 以下步驟只在版本有變動時執行；建置或測試失敗就整個 job 失敗，不會推送
-      - name: Setup .NET
+      # global.json 可能剛換成新 LTS 的 SDK，再裝一次
+      - name: Setup .NET from the updated global.json
         if: steps.update.outputs.changed == 'true'
         uses: actions/setup-dotnet@v4
         with:
