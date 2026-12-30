@@ -44,12 +44,12 @@ public sealed class ZipCodeFoundResult : ZipCodeResult
     public string MatchedScope { get; }
 
     /// <summary>
-    /// 投遞單位；資料沒有記載時為 <see langword="null"/>
+    /// 大宗戶或大樓名稱，如「澄清醫院」「騰雲大樓」；只有專屬郵遞區號的機構或建築才有，其他地址為 <see langword="null"/>
     /// </summary>
     public string? Department { get; }
 
     /// <summary>
-    /// 負責的郵局；資料沒有記載時為 <see langword="null"/>
+    /// 投遞單位，即負責投遞的郵局投遞股與路線，如「臺北郵局中正投遞股-大宗8車」；資料沒有記載時為 <see langword="null"/>
     /// </summary>
     public string? Office { get; }
 

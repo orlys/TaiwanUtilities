@@ -106,8 +106,8 @@ public sealed class ZipCodeNotFoundResult : ZipCodeResult
 | `ZipCode` | `string` | 3+3 共 6 碼的郵遞區號 |
 | `ZipCode3` | `string` | 前 3 碼（行政區） |
 | `MatchedScope` | `string` | 比對到的投遞範圍 |
-| `Department` | `string?` | 投遞單位；資料沒有記載時為 `null` |
-| `Office` | `string?` | 負責的郵局；資料沒有記載時為 `null` |
+| `Department` | `string?` | 大宗戶或大樓名稱，如「澄清醫院」「騰雲大樓」；只有專屬郵遞區號的機構或建築才有，其他地址為 `null` |
+| `Office` | `string?` | 投遞單位，即負責投遞的郵局投遞股與路線，如「臺北郵局中正投遞股-大宗8車」；資料沒有記載時為 `null` |
 
 `ZipCodeNotFoundResult` 沒有額外的屬性。要知道為什麼查不到，改用 `ZipCode.ValidateAddress`。
 
