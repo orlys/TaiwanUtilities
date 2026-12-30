@@ -215,6 +215,41 @@ public sealed class RocHolidayDataSetUpdateTests
     }
 
     [Fact]
+    public async Task UpdateAsync_ReleaseAnswersButDataGovTwFails_ThrowsAndKeepsTheReleaseYears()
+    {
+        // Arrange：只登記 Release 的網址，data.gov.tw 回 404
+        var originalTimeProvider = RocDateTime.TimeProvider;
+        var handler = new FakeHttpMessageHandler();
+        using var httpClient = new HttpClient(handler);
+        handler.Respond(RELEASE_API_URL, ReleaseJson("2026-12-02T00:00:00Z"));
+        handler.Respond(RELEASE_CSV_URL, RELEASE_CSV_HEADER + "20980101,true,all,開國紀念日\n");
+
+        try
+        {
+            RocDateTime.SetTimeProvider(new FixedTimeProvider(s_futureYearNow));
+
+            // Act
+            var error = await Record.ExceptionAsync(delegate
+            {
+                return RocHolidayDataSet.UpdateAsync(httpClient, CancellationToken.None);
+            });
+            var releaseYear = RocHolidayDataSet.ContainsYear(2098);
+            var newYearsDay = new RocDateTime(187, 1, 1).Holiday;
+
+            // Assert
+            Assert.IsType<HttpRequestException>(error);
+            Assert.True(releaseYear);
+            Assert.True(newYearsDay.IsHoliday);
+            Assert.Equal("開國紀念日", newYearsDay.Description);
+        }
+        finally
+        {
+            RocDateTime.SetTimeProvider(originalTimeProvider);
+            RocHolidayDataSet.Reload();
+        }
+    }
+
+    [Fact]
     public async Task UpdateAsync_DataGovTwNotYetPublishedTheYear_CompletesNormally()
     {
         // Arrange
