@@ -41,7 +41,8 @@ partial struct RocDateTime
     /// <item><description>補零的日期加一或兩位數的時，直接接「時」「點」或 <c>:</c>：只有一種拆法合法才收（<c>9901019時</c>、<c>11410249:30</c>）。</description></item>
     /// <item><description>時間接在空白後面；「日」後面可以直接相連；緊湊日期後面也可以隔一個 <c>-</c>，只有 <c>-</c> 沒有時間也可以。
     /// 寫法是 <c>H:mm[:ss]</c>，「H時」或「H點」再接可有可無的「mm分」與「ss秒」（省略「分」時後面不能再接秒），或純數字 H、HH、HHmm、HHmmss
-    /// （<c>114/10/24 14:30</c>、<c>114年10月24日14時30分</c>、<c>1141024-1430</c>、<c>990101 9</c>）。時間後面不能再接別的字。</description></item>
+    /// （<c>114/10/24 14:30</c>、<c>114年10月24日14時30分</c>、<c>1141024-1430</c>、<c>990101 9</c>）。時間後面不能再接別的字。
+    /// 7 位數隔 <c>-</c> 接一或兩位數，而前 6 位也是日期時，也讀得成 6 位日期加一位數的時、<c>-</c> 後面是分，是格式錯誤（<c>9901019-15</c>）。</description></item>
     /// <item><description>時 0–23、分與秒 0–59，日期要存在；超出範圍是格式錯誤，不會改用別的拆法（<c>114/10/32</c>）。</description></item>
     /// </list>
     /// 西元日期是格式錯誤，看第一段數字判斷：
@@ -386,8 +387,19 @@ partial struct RocDateTime
         }
 
         var hyphen = Accept(text, ref position, Token.Hyphen);
+        var timeStart = position;
         if (ReadTime(text, ref position, !hyphen) is not { } time)
         {
+            return null;
+        }
+
+        if (hyphen &&
+            (run.Length == 7) &&
+            ((position - timeStart) is 1 or 2) &&
+            (PeekToken(text, position - 1) is Token.Digit) &&
+            IsValidDate(SplitDate(run, 6, sign, 2, 2)))
+        {
+            // 9901019-15 也讀得成 6 位日期加一位數的時、- 後面是分（099/01/01 09:15），有兩種讀法
             return null;
         }
 
