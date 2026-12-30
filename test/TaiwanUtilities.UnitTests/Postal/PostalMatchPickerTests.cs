@@ -157,14 +157,30 @@ public sealed class PostalMatchPickerTests
     }
 
     [Fact]
-    public void Offer_SubNumberedLaneRowThenAWeakRow_PicksTheWeakRow()
+    public void Offer_SubNumberedLaneRowThenARoadRow_StopsBeforeTheRoadRow()
     {
-        // Arrange
+        // Arrange（西屯路二段249巷1號：「249之  9巷全」在巷的層級，「單  39號至 255號」在路段層級）
+        var picker = new PostalMatchPicker();
+
+        // Act
+        var laneStops = picker.Offer(0, PostalRuleSet.SubNumberedLaneMatch, InALane);
+        var roadStops = picker.Offer(1, PostalRuleSet.ExactMatch, RoadLevel);
+
+        // Assert
+        Assert.False(laneStops);
+        Assert.True(roadStops);
+        Assert.Equal(0, picker.Result);
+    }
+
+    [Fact]
+    public void Offer_SubNumberedLaneRowThenARowForThatExactLane_PicksTheExactLaneRow()
+    {
+        // Arrange：只寫 N巷 時，明寫 N巷 的列比 N之k巷 的列優先
         var picker = new PostalMatchPicker();
 
         // Act
         picker.Offer(0, PostalRuleSet.SubNumberedLaneMatch, InALane);
-        picker.Offer(1, PostalRuleSet.WeakMatch, RoadLevel);
+        picker.Offer(1, PostalRuleSet.ExactMatch, InALane);
 
         // Assert
         Assert.Equal(1, picker.Result);

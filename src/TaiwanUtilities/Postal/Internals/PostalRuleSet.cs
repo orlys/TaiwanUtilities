@@ -46,7 +46,8 @@ internal readonly struct PostalRuleSet
     /// <summary><see cref="Verify"/> 的結果：地址在 N巷，這列是同一號的附號範圍（「N號至 N之k號」「N號含附號」）；N巷 歸涵蓋 N號 的路段範圍，沒有任何別列符合時才用這列。</summary>
     internal const int LaneOfADoorMatch = 5;
 
-    /// <summary><see cref="Verify"/> 的結果：地址寫 N巷，這列是「N之k巷」的列。rall1 的結構化欄位把它記成 LANE=N，官方查詢也當成 N巷；沒有勉強符合以上的列時才用，比 <see cref="LaneOfADoorMatch"/> 優先。</summary>
+    /// <summary><see cref="Verify"/> 的結果：地址寫 N巷，這列是「N之k巷」的列而且涵蓋這個門牌。rall1 的結構化欄位把它記成 LANE=N，官方查詢也當成 N巷：
+    /// 和巷裡的列一樣比涵蓋 N號 的路段範圍優先，只讓給同一層級明寫 N巷 的完全符合列（見 <see cref="PostalMatchPicker"/>）。</summary>
     internal const int SubNumberedLaneMatch = 6;
 
     /// <summary><see cref="Verify"/> 的結果：只在端點上、且單位不同（「N號」對上「N巷以上」），或規則限定樓層而地址沒寫或不在那些樓層；沒有更好的規則時才用。</summary>
@@ -198,7 +199,7 @@ internal readonly struct PostalRuleSet
                 flags, numberStart, numberEnd, laneStart, laneEnd, alleyStart, alleyEnd, subStart, subEnd,
                 floorStart, floorEnd, ruleLaneSub, ruleAlleySub,
                 number, subNumber, lane, ruleLaneSub, alley, alleySub, floor);
-            return (asThatLane == NoMatch) ? NoMatch : SubNumberedLaneMatch;
+            return ((asThatLane == ExactMatch) || (asThatLane == NamedMatch)) ? SubNumberedLaneMatch : asThatLane;
         }
 
         // 地址在規則所在層級之下的巷弄號與其附號；0 為門牌就在這一層
