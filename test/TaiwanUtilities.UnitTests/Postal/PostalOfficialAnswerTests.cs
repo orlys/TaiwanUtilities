@@ -238,7 +238,7 @@ public sealed class PostalOfficialAnswerTests
     [InlineData("高雄市鳳山區明昌街101號", "830024")]
     [InlineData("高雄市鳳山區明昌街150號", "830024")]
     [InlineData("高雄市鳳山區明昌街151號", "830024")]
-    // 官方答案表：明昌街查過的巷都是 830024（不依門牌分段）
+    // 官方答案表：明昌街查過的巷都是 830024（不依門牌分段），表用「各巷全」把每一條巷都歸 830024，沒查過的巷見 Find_MingchangStreetLaneNotChecked_FollowsTheCheckedLanes
     [InlineData("高雄市鳳山區明昌街5巷1號", "830024")]
     [InlineData("高雄市鳳山區明昌街20巷1號", "830024")]
     [InlineData("高雄市鳳山區明昌街70巷1號", "830024")]
@@ -303,6 +303,21 @@ public sealed class PostalOfficialAnswerTests
 
         // Assert
         Assert.Equal(expected, (result as ZipCodeFoundResult)?.ZipCode);
+    }
+
+    [Theory]
+    // 推論，沒有向官方查過：明昌街查過的 4 條巷（5巷、20巷、70巷、81巷）4 條都是 830024，
+    // 官方答案表用「各巷全」把每一條巷（含 N之k巷）連同巷裡的弄都歸 830024；rall1 兩列「全」平手會挑 830023
+    [InlineData("高雄市鳳山區明昌街10巷1號")]
+    [InlineData("高雄市鳳山區明昌街20巷3弄1號")]
+    [InlineData("高雄市鳳山區明昌街5之1巷1號")]
+    public void Find_MingchangStreetLaneNotChecked_FollowsTheCheckedLanes(string address)
+    {
+        // Act
+        var result = ZipCode.Find(address);
+
+        // Assert
+        Assert.Equal("830024", (result as ZipCodeFoundResult)?.ZipCode);
     }
 
     [Theory]
