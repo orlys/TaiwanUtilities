@@ -17,6 +17,11 @@ internal sealed class XmlDocs
     private static readonly Regex s_genericArguments = new(@"\{[^}]*\}", RegexOptions.CultureInvariant);
     private static readonly Regex s_extraBlankLines = new(@"\n{3,}", RegexOptions.CultureInvariant);
 
+    // 緊鄰全形標點的換行。兩個漢字之間的換行不算：本程式庫的註解常用換行分隔兩句話，直接接起來會變成「執行緒安全資料」
+    private static readonly Regex s_lineBreakAtFullWidthPunctuation = new(
+        @"(?<=[\p{IsCJKSymbolsandPunctuation}\p{IsHalfwidthandFullwidthForms}])\s*\n\s*|\s*\n\s*(?=[\p{IsCJKSymbolsandPunctuation}\p{IsHalfwidthandFullwidthForms}])",
+        RegexOptions.CultureInvariant);
+
     private readonly Assembly _assembly;
     private readonly Dictionary<string, Type> _exportedTypes;
     private readonly Dictionary<string, MemberDoc> _docs = [];
@@ -340,10 +345,13 @@ internal sealed class XmlDocs
         AppendText(output, $"`{code}`");
     }
 
-    // 一般文字壓縮空白；行首（含段落開頭）的空白丟掉
+    // 一般文字壓縮空白；行首（含段落開頭）的空白丟掉；全形標點旁的換行直接接起來，不補空白
     private static void AppendText(StringBuilder output, string value)
     {
-        var text = s_whitespace.Replace(value, " ");
+        // 接上已輸出的最後一個字元一起比對，文字節點開頭的換行也判斷得到；空白字元不接，免得被當成換行的一部分刪掉
+        var previous = output.Length > 0 && char.IsWhiteSpace(output[^1]) is false ? output[^1].ToString() : string.Empty;
+        var joined = s_lineBreakAtFullWidthPunctuation.Replace(previous + value, string.Empty)[previous.Length..];
+        var text = s_whitespace.Replace(joined, " ");
         if (output.Length is 0 || output[^1] is '\n' or ' ')
         {
             text = text.TrimStart();

@@ -70,6 +70,32 @@ public sealed class XmlDocsTests
     }
 
     [Fact]
+    public void Load_WithLineBreakNextToFullWidthPunctuation_JoinsWithoutSpace()
+    {
+        // Arrange
+        var xml = WrapMembers("<member name=\"T:A\"><summary>\n    內嵌資料從民國 87 年起，\n    CI 每天同步\n    （政府公告）\n    更新 ZipCode\n    資料。\n</summary></member>");
+
+        // Act
+        var summary = XmlDocs.Load(xml).Get("T:A")?.Summary;
+
+        // Assert
+        Assert.Equal("內嵌資料從民國 87 年起，CI 每天同步（政府公告）更新 ZipCode 資料。", summary);
+    }
+
+    [Fact]
+    public void Load_WithLineBreakBetweenTwoHanCharacters_KeepsSpace()
+    {
+        // Arrange
+        var xml = WrapMembers("<member name=\"T:A\"><remarks>\n    所有公開方法皆為執行緒安全\n    資料是整個行程共用的\n</remarks></member>");
+
+        // Act
+        var remarks = XmlDocs.Load(xml).Get("T:A")?.Remarks;
+
+        // Assert
+        Assert.Equal("所有公開方法皆為執行緒安全 資料是整個行程共用的", remarks);
+    }
+
+    [Fact]
     public void Load_WithList_ConvertsToBulletList()
     {
         // Arrange
