@@ -225,7 +225,7 @@ partial struct RocDateTime
             m = GetPattern().Match(normalized);
         }
 
-        if (!m.Success || IsGregorianDate(normalized))
+        if (!m.Success || IsGregorianDate(normalized, NormalizeNumerals(str.ToString().Trim())))
         {
             if (throwError)
             {
@@ -283,23 +283,36 @@ partial struct RocDateTime
         }
 
         // 年份寫成四位數的是西元日期，正規表示式會把 2025-10-24 拆成民國 202 年、20251024 拆成民國 2 年，這裡先擋下。
-        // 沒有分隔時看開頭八位是不是 1800–2099 年的 yyyyMMdd：民國的緊湊寫法再接時間（11410241430、99010114）湊不出這個範圍。
-        // shortcut: 2100 年以後的八位數西元日期仍會被拆成民國年，真的有人這樣寫再放寬上限；下限不能再低，民國 100–179 年的緊湊寫法開頭就是 1000–1799
-        static bool IsGregorianDate(string text)
+        // withoutSpaces 去掉了空白，withSpaces 保留空白；兩者的數字都已換成半形阿拉伯數字
+        static bool IsGregorianDate(string withoutSpaces, string withSpaces)
         {
-            if (Regex.IsMatch(text, @"^[0-9]{4,}[年\/\-][0-9]{1,2}[月\/\-][0-9]"))
+            // 恰好四位數的年份再接分隔；不寫成四位以上，否則 99010114-30-05 這類用連字號隔開時間的民國寫法也會被擋
+            if (Regex.IsMatch(withoutSpaces, @"^[0-9]{4}[年\/\-][0-9]{1,2}[月\/\-][0-9]"))
             {
                 return true;
             }
 
+            // 沒有分隔時，開頭的數字要整段讀得成 yyyyMMdd、yyyyMMddHH、yyyyMMddHHmm 或 yyyyMMddHHmmss，後面接結尾或空白，年份在 1800–2099。
+            // 民國三位數年份的緊湊寫法再接時間是奇數位；兩位數年份 yyMMdd 直接接時間時，只有民國 18–20 年湊得成西元日期（20010114），這時當成西元
             var digitCount = 0;
-            while ((digitCount < text.Length) && (text[digitCount] is >= '0' and <= '9'))
+            while ((digitCount < withSpaces.Length) && (withSpaces[digitCount] is >= '0' and <= '9'))
             {
                 digitCount++;
             }
 
-            return (digitCount >= 8) &&
-                DateTime.TryParseExact(text.Substring(0, 8), "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date) &&
+            if ((digitCount is not (8 or 10 or 12 or 14)) ||
+                ((digitCount < withSpaces.Length) && !char.IsWhiteSpace(withSpaces[digitCount])))
+            {
+                return false;
+            }
+
+            // shortcut: 2100 年以後與 1800 年以前的西元緊湊寫法仍照民國年解析；往下放寬會讓民國 10–17 年的 yyMMdd 接時間也被當成西元
+            return DateTime.TryParseExact(
+                    withSpaces.Substring(0, digitCount),
+                    ["yyyyMMdd", "yyyyMMddHH", "yyyyMMddHHmm", "yyyyMMddHHmmss"],
+                    CultureInfo.InvariantCulture,
+                    DateTimeStyles.None,
+                    out var date) &&
                 (date.Year is >= 1800 and <= 2099);
         }
     }

@@ -186,6 +186,9 @@ public sealed class RocDateTimeEdgeCaseTests
     [InlineData("19991231")]
     [InlineData("2025102414")]
     [InlineData("201010241430")]
+    // 也可以讀成民國 20 年 1 月 1 日 14 時（14 時 23 分），西元優先
+    [InlineData("20010114")]
+    [InlineData("2001011423")]
     public void Parse_GregorianDate_IsRejectedByEveryOverload(string input)
     {
         // Act
@@ -223,6 +226,13 @@ public sealed class RocDateTimeEdgeCaseTests
     [InlineData("99010114", 99, 1, 1, 14, 0, 0)]
     [InlineData("9901011430", 99, 1, 1, 14, 30, 0)]
     [InlineData("990101143005", 99, 1, 1, 14, 30, 5)]
+    [InlineData("990101 14-30-05", 99, 1, 1, 14, 30, 5)]
+    [InlineData("99010114-30-05", 99, 1, 1, 14, 30, 5)]
+    [InlineData("200101 14:30", 20, 1, 1, 14, 30, 0)]
+    [InlineData("190105 08:00", 19, 1, 5, 8, 0, 0)]
+    [InlineData("2001011430", 20, 1, 1, 14, 30, 0)]
+    [InlineData("20010114:30", 20, 1, 1, 14, 30, 0)]
+    [InlineData("20001011430", 200, 1, 1, 14, 30, 0)]
     [InlineData("114年10-24", 114, 10, 24, 0, 0, 0)]
     [InlineData("114/10-24", 114, 10, 24, 0, 0, 0)]
     [InlineData("11410/24", 114, 10, 24, 0, 0, 0)]

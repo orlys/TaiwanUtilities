@@ -140,7 +140,7 @@ DateTimeOffset offset = wallClock;         // 2025-10-24 20:00:00 +08:00
 
 `RocDateTime` 的問題多半出在輸入：西元字串交給 `Parse`、資料庫讀出的 UTC 時間沒有標記時區，或拿 `DateTime.MinValue` 這類預設值來轉換。輸出時則要留意自訂格式裡的「年月日」、照搬 `DateTime` 的格式字串，以及 JSON 的寫法。
 
-- **把西元日期字串交給 `RocDateTime.Parse`**：`Parse` 只認民國年，「2025/10/24」「2025-10-24」「20251024」都丟 `FormatException`。西元字串先用 `DateTime.Parse` 或 `DateTime.ParseExact` 解析，再指派給 `RocDateTime`。
+- **把西元日期字串交給 `RocDateTime.Parse`**：`Parse` 只認民國年，「2025/10/24」「2025-10-24」「20251024」都丟 `FormatException`。西元字串先用 `DateTime.Parse` 或 `DateTime.ParseExact` 解析，再指派給 `RocDateTime`。民國 18 到 20 年寫成六位數再直接接時間時，例如民國 20 年 1 月 1 日 14 時寫成「20010114」，會被當成西元 2001 年 1 月 14 日而丟例外；日期與時間之間加空白或分隔，寫成「200101 14:00」。
 - **資料庫讀出的 UTC 時間直接轉換**：從資料庫讀出的 `DateTime` 通常是 `Unspecified`，會被當成臺北時間，結果差 8 小時。資料存的是 UTC 時，先用 `DateTime.SpecifyKind(value, DateTimeKind.Utc)` 標記，或改存 `DateTimeOffset`。
 - **拿 `DateTime.MinValue` 表示「沒有日期」**：它不在支援的範圍內，轉換時丟 `ArgumentOutOfRangeException`；反過來，`default(RocDateTime)` 是民國 1 年 1 月 1 日，也不代表空值。沒有日期時用 `RocDateTime?`，`RocDateTime.From(DateTime?)` 收到 `null` 會回傳 `null`。
 - **在自訂格式裡直接寫「年」「月」「日」**：這三個字本身就是格式字串，`ToString("yyy年MM月dd日")` 會得到 `112一百一十二年03三月05五日`。要「112年3月5日」用 `D`；要補零的「112年03月05日」，用字串插值 `$"{date:yyy}年{date:MM}月{date:dd}日"`。
