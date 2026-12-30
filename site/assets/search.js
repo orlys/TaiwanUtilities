@@ -1,4 +1,4 @@
-// 站內搜尋：輸入框第一次取得焦點才下載索引；結果清單照 ARIA 1.2 的 combobox 模式，用方向鍵、Enter、Esc 操作
+// 站內搜尋：第一次取得焦點才下載索引；清單照 ARIA 1.2 的 combobox 模式
 (() => {
   const box = document.querySelector(".search");
 
@@ -62,7 +62,7 @@
       const link = document.createElement("a");
       const title = document.createElement("b");
 
-      // 選項就是連結本身，點按照常換頁；連結若放在 role="option" 的 li 裡，會變成選項裡的巢狀控制項
+      // 選項就是連結本身：放在 role="option" 的 li 裡會變成巢狀控制項
       item.setAttribute("role", "none");
       link.id = "search-result-" + position;
       link.setAttribute("role", "option");
@@ -100,7 +100,7 @@
   input.addEventListener("compositionend", search);
 
   input.addEventListener("keydown", (event) => {
-    // 注音、倉頡選字時的 Enter 與方向鍵屬於輸入法；Safari 確認選字的 keydown 是 isComposing false、keyCode 229
+    // 選字時的 Enter、方向鍵屬於輸入法；Safari 確認選字是 isComposing false、keyCode 229
     if (event.isComposing || event.keyCode === 229 || list.hidden) {
       return;
     }
@@ -113,6 +113,13 @@
       location.href = results[active].u;
     } else if (event.key === "Escape") {
       event.preventDefault();
+      toggle(false);
+    }
+  });
+
+  // 手機沒有 Esc：點按搜尋區塊外面就關閉；不用 blur，Safari 會點不到結果
+  document.addEventListener("pointerdown", (event) => {
+    if (!box.contains(event.target)) {
       toggle(false);
     }
   });

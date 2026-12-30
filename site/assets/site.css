@@ -162,12 +162,12 @@ header nav a[aria-current="page"] {
   color: var(--paper);
 }
 
-/* 搜尋：search.js 載入後才顯示；標籤與搜尋框一列，結果清單排在下方、把內文往下推，不蓋住內文 */
+/* 搜尋：search.js 載入後才顯示；標籤與搜尋框一列 */
 .search {
+  position: relative;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 10px 12px;
+  gap: 12px;
   margin-top: 14px;
 }
 
@@ -199,13 +199,19 @@ header nav a[aria-current="page"] {
   appearance: none;
 }
 
+/* 結果清單疊在內文上面：點按外面關閉清單時內文不會移動，手指下的連結就是點到的連結 */
 .search ul {
-  flex-basis: 100%;
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  left: 0;
+  z-index: 1;
   overflow: hidden;
   margin: 0;
   padding: 0;
   border: 2px solid var(--ink);
   border-radius: 14px;
+  background: var(--paper);
   list-style: none;
 }
 
