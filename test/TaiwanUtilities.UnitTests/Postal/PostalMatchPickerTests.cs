@@ -116,6 +116,33 @@ public sealed class PostalMatchPickerTests
     }
 
     [Fact]
+    public void Offer_LaneOfADoorRowThenAWeakRow_PicksTheWeakRow()
+    {
+        // Arrange（南京東路二段111巷：「111號至 111之 2號」較窄先比，「單 111號至 113號」的端點是 111號）
+        var picker = new PostalMatchPicker();
+
+        // Act
+        picker.Offer(0, PostalRuleSet.LaneOfADoorMatch, RoadLevel);
+        picker.Offer(1, PostalRuleSet.WeakMatch, RoadLevel);
+
+        // Assert
+        Assert.Equal(1, picker.Result);
+    }
+
+    [Fact]
+    public void Offer_LaneOfADoorRowOnly_PicksIt()
+    {
+        // Arrange（中華一路2巷：只有「2號至   2之  10號」涵蓋 2號）
+        var picker = new PostalMatchPicker();
+
+        // Act
+        picker.Offer(0, PostalRuleSet.LaneOfADoorMatch, RoadLevel);
+
+        // Assert
+        Assert.Equal(0, picker.Result);
+    }
+
+    [Fact]
     public void Result_NothingMatched_IsMinusOne()
     {
         // Arrange
