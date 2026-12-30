@@ -325,7 +325,7 @@ partial class PostalAddress
             {
                 if (!string.IsNullOrEmpty(no))
                 {
-                    components.Lane = no + "巷";
+                    components.Lane = no + subno + "巷";
                 }
                 else if (!string.IsNullOrEmpty(name))
                 {
@@ -346,7 +346,7 @@ partial class PostalAddress
             {
                 if (!string.IsNullOrEmpty(no))
                 {
-                    components.Alley = no + "弄";
+                    components.Alley = no + subno + "弄";
                 }
                 else if (!string.IsNullOrEmpty(name))
                 {

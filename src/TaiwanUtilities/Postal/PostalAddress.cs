@@ -87,8 +87,11 @@ public partial class PostalAddress
     public string? Section { get; set; }
 
     /// <summary>
-    /// 巷，含單位字（如 <c>96巷</c>），也可能是具名巷（如 <c>中一巷</c>）
+    /// 巷，含單位字（如 <c>96巷</c>），有附號時含附號（如 <c>439之17巷</c>），也可能是具名巷（如 <c>中一巷</c>）
     /// </summary>
+    /// <remarks>
+    /// <c>439之17巷</c> 是從 439之17號 岔出去的巷，和 <c>439巷</c> 是兩條巷，郵遞區號可能不同
+    /// </remarks>
     /// <seealso cref="LaneNumber"/>
     public string? Lane { get; set; }
 
@@ -96,7 +99,7 @@ public partial class PostalAddress
     /// 巷的號碼
     /// </summary>
     /// <remarks>
-    /// 由 <see cref="Lane"/> 開頭的數字得出；沒有巷或是具名巷時為 <see langword="null"/>
+    /// 由 <see cref="Lane"/> 開頭的數字得出（<c>439之17巷</c> 是 439）；沒有巷或是具名巷時為 <see langword="null"/>
     /// </remarks>
     public int? LaneNumber
     {
@@ -107,7 +110,7 @@ public partial class PostalAddress
     }
 
     /// <summary>
-    /// 弄，含單位字（如 <c>17弄</c>），也可能是具名弄
+    /// 弄，含單位字（如 <c>17弄</c>），有附號時含附號（如 <c>22之12弄</c>），也可能是具名弄
     /// </summary>
     /// <seealso cref="AlleyNumber"/>
     public string? Alley { get; set; }
@@ -127,6 +130,19 @@ public partial class PostalAddress
     }
 
     // 「96巷」→ 96；沒有開頭數字（空值或具名巷弄）時為 null
+    /// <summary>巷弄的附號（「439之17巷」的 17）；沒有附號時為 0</summary>
+    internal static int GetSubNumber(string? field)
+    {
+        var length = (field ?? string.Empty).Length;
+        var end = 0;
+        while ((end < length) && (field![end] >= '0') && (field[end] <= '9'))
+        {
+            end++;
+        }
+
+        return ((end > 0) && (end < length) && (field![end] == '之')) ? PostalRulesEngine.ParseNumericPrefix(field.Substring(end + 1)) : 0;
+    }
+
     private static int? ParseLeadingNumber(string? field)
     {
         var number = PostalRulesEngine.ParseNumericPrefix(field);
@@ -403,7 +419,7 @@ public partial class PostalAddress
             }
 
             // 與 ZipCode.Find 用同一個比對，兩邊對同一地址的結論才會一致
-            if (ruleSet.TryMatch(address.Number.Value, subNumber ?? 0, laneNumber ?? 0, alleyNumber ?? 0, address.GetFloorNumber(), out var matched))
+            if (ruleSet.TryMatch(address.Number.Value, subNumber ?? 0, laneNumber ?? 0, GetSubNumber(address.Lane), alleyNumber ?? 0, GetSubNumber(address.Alley), address.GetFloorNumber(), out var matched))
             {
                 validation.IsValidLane = true;
                 validation.IsValidAlley = true;

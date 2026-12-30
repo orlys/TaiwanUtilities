@@ -217,9 +217,9 @@ var addr = PostalAddress.Parse("臺北市大安區忠孝東路三段217巷3弄1�
 | `Neighborhood` | `string?` | 鄰 |
 | `Road` | `string?` | 路、街；錯字回傳正名 |
 | `Section` | `string?` | 段，含單位字（`三段`） |
-| `Lane` | `string?` | 巷，含單位字（`96巷`），也可能是有名字的巷（`中一巷`） |
-| `LaneNumber` | `int?` | 巷的號碼；沒有巷或巷有名字時為 `null` |
-| `Alley` | `string?` | 弄，含單位字（`17弄`） |
+| `Lane` | `string?` | 巷，含單位字（`96巷`）；有附號時含附號（`439之17巷`，和 `439巷` 是兩條巷）；也可能是有名字的巷（`中一巷`） |
+| `LaneNumber` | `int?` | 巷的號碼（`439之17巷` 是 `439`）；沒有巷或巷有名字時為 `null` |
+| `Alley` | `string?` | 弄，含單位字（`17弄`）；有附號時含附號（`22之12弄`） |
 | `AlleyNumber` | `int?` | 弄的號碼；沒有弄或弄有名字時為 `null` |
 | `SubAlley` | `string?` | 衖，弄的下一級（`48衖`） |
 | `Number` | `int?` | 門牌號 |

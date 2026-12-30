@@ -599,6 +599,9 @@ class Program
         var zi  = new List<int>(total); var di  = new List<int>(total);
         var oi  = new List<int>(total); var sci = new List<int>(total);
 
+        // 有附號的前綴巷弄（「439之17巷」）很少，另存稀疏表：全域規則索引（遞增）與巷、弄的附號
+        var subRules = new List<int>(); var laneSubs = new List<int>(); var alleySubs = new List<int>();
+
         foreach (var cityGroup in flatGroups.GroupBy(e => e.city))
         {
             cityNames.Add(cityGroup.Key);
@@ -621,6 +624,13 @@ class Program
                         var e = encodedRules[r];
                         ns.Add(e.NumberStart);
                         ne.Add(e.NumberEnd);
+
+                        if ((e.LaneSub > 0) || (e.AlleySub > 0))
+                        {
+                            subRules.Add(ns.Count - 1);
+                            laneSubs.Add(e.LaneSub);
+                            alleySubs.Add(e.AlleySub);
+                        }
 
                         if (e.LaneStart.HasValue)
                         {
@@ -731,6 +741,9 @@ class Program
         WriteNumericArray(sw, PickType(di),  "DeptIdx", di);
         WriteNumericArray(sw, PickType(oi),  "OfficeIdx", oi);
         WriteNumericArray(sw, PickType(sci), "ScopeIdx", sci);
+        WriteNumericArray(sw, "int", "SubstreetSubRules", subRules);
+        WriteNumericArray(sw, "ushort", "LaneSubs", laneSubs);
+        WriteNumericArray(sw, "ushort", "AlleySubs", alleySubs);
 
         sw.WriteLine("}");
 

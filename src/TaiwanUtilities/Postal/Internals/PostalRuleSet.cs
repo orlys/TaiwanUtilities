@@ -77,10 +77,11 @@ internal readonly struct PostalRuleSet
     [MethodImpl(MethodImplOptions.AggressiveInlining)] public int  ScopeIndex(int i)   => PostalData.ScopeIdx[Offset + i];
 
     /// <summary>依比對順序找出涵蓋此門牌的規則，挑法見 <see cref="PostalMatchPicker"/>。</summary>
+    /// <param name="laneSub">巷的附號（「439之17巷」的 17），沒有附號時為 0；<paramref name="alleySub"/> 同理。</param>
     /// <param name="floor">樓層，地下為負；沒寫樓層時為 0。</param>
     /// <param name="index">命中規則在此規則組內的位置；找不到時為 -1。</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal bool TryMatch(int number, int subNumber, int lane, int alley, int floor, out int index)
+    internal bool TryMatch(int number, int subNumber, int lane, int laneSub, int alley, int alleySub, int floor, out int index)
     {
         int count = Count;
         int i = 0;
@@ -103,7 +104,7 @@ internal readonly struct PostalRuleSet
                 {
                     int bit = BitOperations.TrailingZeroCount(mask);
                     int idx = i + bit;
-                    if (picker.Offer(idx, ScalarVerify(idx, number, subNumber, lane, alley, floor), PostalData.RuleFlags[Offset + idx]))
+                    if (picker.Offer(idx, ScalarVerify(idx, number, subNumber, lane, laneSub, alley, alleySub, floor), PostalData.RuleFlags[Offset + idx]))
                     {
                         index = picker.Result;
                         return true;
@@ -117,7 +118,7 @@ internal readonly struct PostalRuleSet
 
         for (; i < count; i++)
         {
-            if (picker.Offer(i, ScalarVerify(i, number, subNumber, lane, alley, floor), PostalData.RuleFlags[Offset + i]))
+            if (picker.Offer(i, ScalarVerify(i, number, subNumber, lane, laneSub, alley, alleySub, floor), PostalData.RuleFlags[Offset + i]))
             {
                 index = picker.Result;
                 return true;
@@ -129,13 +130,34 @@ internal readonly struct PostalRuleSet
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private int ScalarVerify(int i, int number, int subNumber, int lane, int alley, int floor)
+    private int ScalarVerify(int i, int number, int subNumber, int lane, int laneSub, int alley, int alleySub, int floor)
     {
+        var flags = PostalData.RuleFlags[Offset + i];
+        GetPrefixSubs(flags, Offset + i, out var ruleLaneSub, out var ruleAlleySub);
         return Verify(
-            PostalData.RuleFlags[Offset + i],
+            flags,
             NumberStart(i), NumberEnd(i), LaneStart(i), LaneEnd(i), AlleyStart(i), AlleyEnd(i),
-            SubStart(i), SubEnd(i), FloorStart(i), FloorEnd(i),
-            number, subNumber, lane, alley, floor);
+            SubStart(i), SubEnd(i), FloorStart(i), FloorEnd(i), ruleLaneSub, ruleAlleySub,
+            number, subNumber, lane, laneSub, alley, alleySub, floor);
+    }
+
+    /// <summary>前綴巷弄的附號（「439之17巷」的 17）；全台只有十幾列，存在依全域索引排序的稀疏表。</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void GetPrefixSubs(int flags, int ruleIndex, out int laneSub, out int alleySub)
+    {
+        laneSub = 0;
+        alleySub = 0;
+        if ((flags & (FlagLane | FlagAlley)) == 0)
+        {
+            return;
+        }
+
+        var k = System.Array.BinarySearch(PostalData.SubstreetSubRules, ruleIndex);
+        if (k >= 0)
+        {
+            laneSub = PostalData.LaneSubs[k];
+            alleySub = PostalData.AlleySubs[k];
+        }
     }
 
     /// <summary>一條規則是否涵蓋此門牌；產生器也用它檢查編出來的規則。</summary>
@@ -148,53 +170,61 @@ internal readonly struct PostalRuleSet
     /// 所以端點單位和地址不同時只算勉強符合，同號另有單位相同的規則就讓給它。
     /// 限定樓層的列（「83號 1樓」）在地址不在那些樓層時只算勉強符合，讓不限樓層的列先收；
     /// 地址沒寫樓層時，含 1 樓的列算 <see cref="GroundFloorMatch"/>，其他樓層的列算勉強符合。
+    /// 有附號的巷弄（「439之17巷」）和同號的巷弄（「439巷」）是兩條巷：前綴巷弄的附號要相同，
+    /// 巷弄落在端點上時也比附號（「單 5之1巷以上」不收 5巷，「5之5號至 26號」不收 5弄）。
     /// </remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static int Verify(
         int flags,
         int numberStart, int numberEnd, int laneStart, int laneEnd, int alleyStart, int alleyEnd, int subStart, int subEnd,
-        int floorStart, int floorEnd,
-        int number, int subNumber, int lane, int alley, int floor)
+        int floorStart, int floorEnd, int ruleLaneSub, int ruleAlleySub,
+        int number, int subNumber, int lane, int laneSub, int alley, int alleySub, int floor)
     {
-        // 地址在規則所在層級之下的巷弄號；0 為門牌就在這一層
+        // 地址在規則所在層級之下的巷弄號與其附號；0 為門牌就在這一層
         int below;
+        int belowSub;
         if ((flags & FlagLane) != 0)
         {
-            if (lane < laneStart || lane > laneEnd)
+            if (lane < laneStart || lane > laneEnd || laneSub != ruleLaneSub)
             {
                 return NoMatch;
             }
 
             if ((flags & FlagAlley) != 0)
             {
-                if (alley < alleyStart || alley > alleyEnd)
+                if (alley < alleyStart || alley > alleyEnd || alleySub != ruleAlleySub)
                 {
                     return NoMatch;
                 }
 
                 below = 0;
+                belowSub = 0;
             }
             else
             {
                 below = alley;
+                belowSub = alleySub;
             }
         }
         else if ((flags & FlagAlley) != 0)
         {
             // 前綴只有弄（路名本身是巷，如 中港路中慶巷 27弄）
-            if (lane != 0 || alley < alleyStart || alley > alleyEnd)
+            if (lane != 0 || alley < alleyStart || alley > alleyEnd || alleySub != ruleAlleySub)
             {
                 return NoMatch;
             }
 
             below = 0;
+            belowSub = 0;
         }
         else
         {
             below = (lane != 0) ? lane : alley;
+            belowSub = (lane != 0) ? laneSub : alleySub;
         }
 
         int position = number;
+        int positionSub = subNumber;
         if (below != 0)
         {
             if ((flags & FlagCoversSubstreets) == 0)
@@ -203,6 +233,7 @@ internal readonly struct PostalRuleSet
             }
 
             position = below;
+            positionSub = belowSub;
         }
 
         if (position < numberStart || position > numberEnd)
@@ -211,17 +242,14 @@ internal readonly struct PostalRuleSet
         }
 
         // 附號只在端點上有意義：「143之1號至 401號」不收 143號，但收 145號
-        if (below == 0)
+        if (position == numberStart && positionSub < subStart)
         {
-            if (position == numberStart && subNumber < subStart)
-            {
-                return NoMatch;
-            }
+            return NoMatch;
+        }
 
-            if (position == numberEnd && subNumber > subEnd)
-            {
-                return NoMatch;
-            }
+        if (position == numberEnd && positionSub > subEnd)
+        {
+            return NoMatch;
         }
 
         int eo = (flags >> EvenOddShift) & EvenOddMask;

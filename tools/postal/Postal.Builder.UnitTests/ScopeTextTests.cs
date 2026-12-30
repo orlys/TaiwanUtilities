@@ -109,4 +109,21 @@ public sealed class ScopeTextTests
         Assert.False(parsed);
         Assert.Null(scope);
     }
+
+    [Theory]
+    // rall1：北屯路「439之 17巷全」、永和巷「22之12弄全」
+    [InlineData("439之 17巷全", 439, 17, null, 0)]
+    [InlineData("22之12弄全", null, 0, 22, 12)]
+    [InlineData("297之  8巷  12弄雙  10號至  20號", 297, 8, 12, 0)]
+    public void TryParse_SubNumberedLaneOrAlleyPrefix_KeepsTheSubNumber(string text, int? lane, int laneSub, int? alley, int alleySub)
+    {
+        // Act
+        ScopeText.TryParse(text, out var scope);
+
+        // Assert
+        Assert.Equal(lane, scope!.Lane);
+        Assert.Equal(laneSub, scope.LaneSub);
+        Assert.Equal(alley, scope.Alley);
+        Assert.Equal(alleySub, scope.AlleySub);
+    }
 }

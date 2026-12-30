@@ -16,6 +16,12 @@ internal sealed record EncodedRule
 
     public required int? AlleyEnd { get; set; }
 
+    /// <summary>前綴巷的附號（「439之17巷」的 17）；沒有附號時為 0。</summary>
+    public int LaneSub { get; set; }
+
+    /// <summary>前綴弄的附號（「22之12弄」的 12）；沒有附號時為 0。</summary>
+    public int AlleySub { get; set; }
+
     public required int NumberStart { get; set; }
 
     public required int SubStart { get; set; }
@@ -60,6 +66,8 @@ internal static class ScopeRuleEncoder
             LaneEnd = scope.Lane,
             AlleyStart = scope.Alley,
             AlleyEnd = scope.Alley,
+            LaneSub = scope.LaneSub,
+            AlleySub = scope.AlleySub,
             NumberStart = 0,
             SubStart = 0,
             NumberEnd = int.MaxValue,
@@ -74,16 +82,16 @@ internal static class ScopeRuleEncoder
 
         if (scope.Start is { } start)
         {
-            // 巷弄端點從該巷弄的開頭算起
+            // 巷弄端點從該巷弄的開頭算起；有附號的巷弄（「5之1巷以上」）從那個附號起
             rule.NumberStart = start.Number;
-            rule.SubStart = start.Unit is ScopeUnit.Number ? start.SubNumber : 0;
+            rule.SubStart = start.SubNumber;
         }
 
         if (scope.End is { } end)
         {
             // 「318號」連同其附號、「62巷」連同整條巷；只有寫明附號的迄點才截在該附號
             rule.NumberEnd = end.Number;
-            rule.SubEnd = ((end.Unit is ScopeUnit.Number) && (end.SubNumber > 0)) ? end.SubNumber : int.MaxValue;
+            rule.SubEnd = (end.SubNumber > 0) ? end.SubNumber : int.MaxValue;
         }
 
         return rule;
@@ -157,6 +165,7 @@ internal static class ScopeRuleEncoder
             foreach (var sibling in group)
             {
                 var sameLevel = (sibling.LaneStart == rule.LaneStart) && (sibling.AlleyStart == rule.AlleyStart)
+                    && (sibling.LaneSub == rule.LaneSub) && (sibling.AlleySub == rule.AlleySub)
                     && !sibling.FloorStart.HasValue && !rule.FloorStart.HasValue;
                 var startsInsideTheEnd = (sibling.NumberStart == rule.NumberEnd) && (sibling.SubStart > 0);
                 var spansPastTheNumber = (sibling.NumberEnd > sibling.NumberStart) || (sibling.SubEnd == int.MaxValue);

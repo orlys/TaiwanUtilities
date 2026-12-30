@@ -84,7 +84,7 @@ internal static class RuleSelfCheck
         {
             var sub = (point.SubNumber == ScopeText.AllSubNumbers) ? 0 : point.SubNumber;
             var label = ((sub > 0) ? $"{point.Number}之{sub}號" : $"{point.Number}號") + floorLabel;
-            probe = new Probe(label, point.Number, sub, rule.LaneStart ?? 0, rule.AlleyStart ?? 0, floor);
+            probe = new Probe(label, point.Number, sub, rule.LaneStart ?? 0, rule.LaneSub, rule.AlleyStart ?? 0, rule.AlleySub, floor);
             return true;
         }
 
@@ -98,8 +98,11 @@ internal static class RuleSelfCheck
         }
 
         var lane = rule.LaneStart ?? ((point.Unit is ScopeUnit.Lane) ? point.Number : 0);
+        var laneSub = rule.LaneStart.HasValue ? rule.LaneSub : ((point.Unit is ScopeUnit.Lane) ? point.SubNumber : 0);
         var alley = (rule.LaneStart.HasValue || (point.Unit is ScopeUnit.Alley)) ? point.Number : 0;
-        probe = new Probe($"{point.Number}{unit}", 1, 0, lane, alley, floor);
+        var alleySub = (alley != 0) ? point.SubNumber : 0;
+        var substreetLabel = (point.SubNumber > 0) ? $"{point.Number}之{point.SubNumber}{unit}" : $"{point.Number}{unit}";
+        probe = new Probe(substreetLabel, 1, 0, lane, laneSub, alley, alleySub, floor);
         return true;
     }
 
@@ -115,8 +118,8 @@ internal static class RuleSelfCheck
                 flags,
                 rule.NumberStart, rule.NumberEnd,
                 rule.LaneStart ?? 0, rule.LaneEnd ?? 0, rule.AlleyStart ?? 0, rule.AlleyEnd ?? 0,
-                rule.SubStart, rule.SubEnd, rule.FloorStart ?? 0, rule.FloorEnd ?? 0,
-                probe.Number, probe.SubNumber, probe.Lane, probe.Alley, probe.Floor);
+                rule.SubStart, rule.SubEnd, rule.FloorStart ?? 0, rule.FloorEnd ?? 0, rule.LaneSub, rule.AlleySub,
+                probe.Number, probe.SubNumber, probe.Lane, probe.LaneSub, probe.Alley, probe.AlleySub, probe.Floor);
             if (picker.Offer(i, match, flags))
             {
                 break;
@@ -145,5 +148,5 @@ internal static class RuleSelfCheck
         return winner.FloorStart.HasValue && !rule.FloorStart.HasValue;
     }
 
-    private readonly record struct Probe(string Label, int Number, int SubNumber, int Lane, int Alley, int Floor);
+    private readonly record struct Probe(string Label, int Number, int SubNumber, int Lane, int LaneSub, int Alley, int AlleySub, int Floor);
 }

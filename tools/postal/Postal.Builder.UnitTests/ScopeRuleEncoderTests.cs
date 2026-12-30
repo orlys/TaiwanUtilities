@@ -330,4 +330,30 @@ public sealed class ScopeRuleEncoderTests
         // Assert
         Assert.True(order < 0);
     }
+
+    [Fact]
+    public void Encode_SubNumberedLanePrefix_KeepsTheLaneSubNumber()
+    {
+        // Act（rall1：北屯路「439之 17巷全」）
+        var rule = Encode("439之 17巷全");
+
+        // Assert
+        Assert.Equal(439, rule.LaneStart);
+        Assert.Equal(17, rule.LaneSub);
+        Assert.Equal(0, rule.AlleySub);
+    }
+
+    [Fact]
+    public void Encode_FromSubNumberedLane_StartsAtThatSubNumber()
+    {
+        // Act（rall1：經建路「單   5之  1巷以上」）
+        var rule = Encode("單   5之  1巷以上");
+
+        // Assert
+        Assert.Null(rule.LaneStart);
+        Assert.Equal(0, rule.LaneSub);
+        Assert.Equal(5, rule.NumberStart);
+        Assert.Equal(1, rule.SubStart);
+        Assert.True(rule.StartsAtSubstreet);
+    }
 }

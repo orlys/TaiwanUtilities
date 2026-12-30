@@ -54,8 +54,8 @@ internal sealed record ScopeText
     internal const int AllSubNumbers = int.MaxValue;
 
     private static readonly Regex s_grammar = new Regex(
-        "^(?:(?<lane>[0-9]+)(?:之[0-9]+)?巷)?" +
-        "(?:(?<alley>[0-9]+)(?:之[0-9]+)?弄)?" +
+        "^(?:(?<lane>[0-9]+)(?:之(?<laneSub>[0-9]+))?巷)?" +
+        "(?:(?<alley>[0-9]+)(?:之(?<alleySub>[0-9]+))?弄)?" +
         "(?<parity>[單雙連])?" +
         "(?:(?<whole>全)" +
         "|(?<subOnly>[0-9]+)附號" +
@@ -68,11 +68,17 @@ internal sealed record ScopeText
         "(?:(?<floorDirection>以上|以下)|至(?<floorEndBasement>地下)?(?<floorEnd>[0-9]+)樓)?)?$",
         RegexOptions.CultureInvariant);
 
-    /// <summary>前綴巷（規則所在的巷）；「439之17巷」只留 439，DBF 的 LANE 欄同樣存不下巷的附號。</summary>
+    /// <summary>前綴巷（規則所在的巷）；「439之17巷」為 439，附號另存在 <see cref="LaneSub"/>（DBF 的 LANE 欄存不下）。</summary>
     public required int? Lane { get; set; }
+
+    /// <summary>前綴巷的附號（「439之17巷」的 17）；沒有附號時為 0。</summary>
+    public int LaneSub { get; set; }
 
     /// <summary>前綴弄（規則所在的弄）。</summary>
     public required int? Alley { get; set; }
+
+    /// <summary>前綴弄的附號（「22之12弄」的 12）；沒有附號時為 0。</summary>
+    public int AlleySub { get; set; }
 
     /// <summary>0 為不限（含「連」）、1 為單號、2 為雙號，與 DBF 的 EVEN 欄同義。</summary>
     public required int Parity { get; set; }
@@ -168,7 +174,9 @@ internal sealed record ScopeText
         scope = new ScopeText
         {
             Lane = OptionalInt(match, "lane"),
+            LaneSub = OptionalInt(match, "laneSub") ?? 0,
             Alley = OptionalInt(match, "alley"),
+            AlleySub = OptionalInt(match, "alleySub") ?? 0,
             Parity = match.Groups["parity"].Value switch
             {
                 "單" => 1,

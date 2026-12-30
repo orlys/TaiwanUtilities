@@ -259,4 +259,84 @@ public sealed class PostalScopeEncodingTests
         Assert.True(validation.IsValidNumber);
         Assert.Equal("100053", validation.MatchedRule?.ZipCode);
     }
+
+    // 有附號的巷弄（「439之17巷」）和同號的巷弄（「439巷」）是兩條巷：從 439之17號 岔出去的才是前者
+    [Theory]
+    // 北屯路：「439之 17巷全」406501、「單 301號至 445號」406024
+    [InlineData("臺中市北屯區北屯路439之17巷1號", "406501")]
+    [InlineData("臺中市北屯區北屯路439巷1號", "406024")]
+    // 大慶街二段：「6之 16巷連  32號以上」402309、「全」402026
+    [InlineData("臺中市南區大慶街二段6之16巷40號", "402309")]
+    [InlineData("臺中市南區大慶街二段6巷40號", "402026")]
+    // 安林路：「3之 22巷全」407675、「全」407007
+    [InlineData("臺中市西屯區安林路3之22巷1號", "407675")]
+    [InlineData("臺中市西屯區安林路3巷1號", "407007")]
+    // 西屯路二段：「249之  9巷全」407422、「單  39號至 255號」407042
+    [InlineData("臺中市西屯區西屯路二段249之9巷1號", "407422")]
+    [InlineData("臺中市西屯區西屯路二段249巷1號", "407042")]
+    // 西屯路二段：「297之  8巷   3號」407775、「單 259號以上」407043
+    [InlineData("臺中市西屯區西屯路二段297之8巷3號", "407775")]
+    [InlineData("臺中市西屯區西屯路二段297巷3號", "407043")]
+    // 西屯路三段：「179之 12巷全」407002、「單 171號至 179號」407001
+    [InlineData("臺中市西屯區西屯路三段179之12巷1號", "407002")]
+    [InlineData("臺中市西屯區西屯路三段179巷1號", "407001")]
+    // 西屯路三段：「150之 41巷全」407007、「雙  94號至 150之  30號」407009
+    [InlineData("臺中市西屯區西屯路三段150之41巷1號", "407007")]
+    [InlineData("臺中市西屯區西屯路三段150巷1號", "407009")]
+    // 西屯路三段：「159之 11巷單全」407121、「159之 11巷雙全」407120
+    [InlineData("臺中市西屯區西屯路三段159之11巷1號", "407121")]
+    [InlineData("臺中市西屯區西屯路三段159之11巷2號", "407120")]
+    // 樹孝路：「6之  1巷全」411042、「雙   6號以下」411629
+    [InlineData("臺中市太平區樹孝路6之1巷1號", "411042")]
+    [InlineData("臺中市太平區樹孝路6巷1號", "411629")]
+    // 永和巷：「22之12弄全」406050、「連  22之  12號以下」406027
+    [InlineData("臺中市北屯區永和巷22之12弄1號", "406050")]
+    [InlineData("臺中市北屯區永和巷22弄1號", "406027")]
+    // 五權路：「2之192巷雙   6號以下」403613
+    [InlineData("臺中市西區五權路2之192巷2號", "403613")]
+    // 枋坪巷：「5之 1弄全」557002
+    [InlineData("南投縣竹山鎮枋坪巷5之1弄1號", "557002")]
+    // 經建路：「單   5之  1巷以上」811020
+    [InlineData("高雄市楠梓區經建路5之1巷1號", "811020")]
+    [InlineData("高雄市楠梓區經建路7巷1號", "811020")]
+    public void Find_SubNumberedLane_IsADifferentLaneFromTheBareOne(string address, string expected)
+    {
+        // Act
+        var result = ZipCode.Find(address);
+
+        // Assert
+        Assert.Equal(expected, result.ShouldBeFound().ZipCode);
+    }
+
+    [Theory]
+    // 五權路：只有「2之192巷」，2巷 沒有列；「2號至 2之   2號」不跨號、不含巷
+    [InlineData("臺中市西區五權路2巷2號")]
+    // 西屯路三段：只有「159之 11巷」；「159號至 159之   2號」不含巷
+    [InlineData("臺中市西屯區西屯路三段159巷1號")]
+    // 枋坪巷：只有「5之 1弄」；「連   5之   5號至  26號」從 5之5號 起，5弄 在它之前
+    [InlineData("南投縣竹山鎮枋坪巷5弄1號")]
+    // 經建路：「單   5之  1巷以上」從 5之1巷 起，5巷 在它之前
+    [InlineData("高雄市楠梓區經建路5巷1號")]
+    public void Find_BareLaneWithOnlyASubNumberedRow_IsNotFound(string address)
+    {
+        // Act
+        var result = ZipCode.Find(address);
+
+        // Assert
+        Assert.IsType<ZipCodeNotFoundResult>(result);
+    }
+
+    [Fact]
+    public void Parse_SubNumberedLane_KeepsTheSubNumber()
+    {
+        // Act
+        var address = PostalAddress.Parse("臺中市西屯區西屯路二段297之8巷12弄10號");
+
+        // Assert
+        Assert.Equal("297之8巷", address.Lane);
+        Assert.Equal(297, address.LaneNumber);
+        Assert.Equal("12弄", address.Alley);
+        Assert.Equal("臺中市西屯區西屯路二段297之8巷12弄10號", address.ToAddressString());
+        Assert.Equal("No. 10, Aly. 12, Ln. 297-8, Sec. 2, Xitun Rd., Xitun Dist., Taichung City", address.ToEnglish());
+    }
 }

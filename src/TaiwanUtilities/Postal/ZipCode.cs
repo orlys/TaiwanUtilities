@@ -128,7 +128,7 @@ public static class ZipCode
         int subNumber = (addr.SubNumbers != null && addr.SubNumbers.Count > 0)
                         ? addr.SubNumbers[0] : 0;
 
-        if (!ruleSet.TryMatch(addr.Number.Value, subNumber, lane, alley, addr.GetFloorNumber(), out int matched))
+        if (!ruleSet.TryMatch(addr.Number.Value, subNumber, lane, PostalAddress.GetSubNumber(addr.Lane), alley, PostalAddress.GetSubNumber(addr.Alley), addr.GetFloorNumber(), out int matched))
         {
             return Fail(PostalValidationFailureReason.NumberOutOfRange, normalized, "門牌號碼不在任何投遞規則範圍內");
         }

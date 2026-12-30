@@ -81,9 +81,9 @@ PostalAddress address = PostalAddress.Parse("臺北市大安區忠孝東路三�
 | `Neighborhood` | `string?` | 鄰，例如 `3鄰` |
 | `Road` | `string?` | 路、街；郵局資料收錄的錯字回傳正名 |
 | `Section` | `string?` | 段，含單位字，例如 `三段` |
-| `Lane` | `string?` | 巷，含單位字，例如 `217巷`；也可能是有名字的巷，例如 `中一巷` |
-| `LaneNumber` | `int?` | 巷的號碼，由 `Lane` 算出；沒有巷或巷有名字時是 `null` |
-| `Alley` | `string?` | 弄，含單位字，例如 `3弄` |
+| `Lane` | `string?` | 巷，含單位字，例如 `217巷`；有附號時含附號，例如 `439之17巷`；也可能是有名字的巷，例如 `中一巷` |
+| `LaneNumber` | `int?` | 巷的號碼，由 `Lane` 算出，`439之17巷` 是 `439`；沒有巷或巷有名字時是 `null` |
+| `Alley` | `string?` | 弄，含單位字，例如 `3弄`；有附號時含附號，例如 `22之12弄` |
 | `AlleyNumber` | `int?` | 弄的號碼，由 `Alley` 算出；沒有弄或弄有名字時是 `null` |
 | `SubAlley` | `string?` | 衖，弄的下一層，例如 `48衖` |
 | `Number` | `int?` | 門牌號 |
