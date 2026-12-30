@@ -155,6 +155,7 @@ RocDateTime b = new DateTime(1908, 6, 9);    // 民前4年6月9日
 RocDateTime c = RocDateTime.Parse("民國114年10月24日");
 DateTime gregorian = c; // 2025-10-24
 // 西元字串（"2025-10-24"、"20251024"）丟 FormatException，先用 DateTime.Parse 再指派
+RocDateTime d = RocDateTime.ParseExact("1141024", "yyyMMdd"); // 照固定的格式解析，格式字串與 ToString 相同
 
 // 格式化
 string s1 = a.ToString("D");        // 114年10月24日

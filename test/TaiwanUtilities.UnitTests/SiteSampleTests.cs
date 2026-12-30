@@ -674,6 +674,25 @@ public sealed class SiteSampleTests
         ];
         var sampleDefault = sample.ToString();
 
+        // 照固定的格式解析
+        DateTime exactSlash = RocDateTime.ParseExact("114/10/24", "yyy/MM/dd");
+        DateTime exactCompact = RocDateTime.ParseExact("1141024", "yyyMMdd");
+        DateTime exactWithTime = RocDateTime.ParseExact("114/10/24 14:30:00", "f");
+        DateTime exactChinese = RocDateTime.ParseExact("民國一百一十四年十月二十四日", "民國日期");
+        DateTime exactMonth = RocDateTime.ParseExact("114/10", "m");
+        DateTime exactEither = RocDateTime.ParseExact("1141024", "yyy/MM/dd", "yyyMMdd");
+        var exactUnpadded = RocDateTime.TryParseExact("114/1/24", "yyy/MM/dd", out _);
+        var exactPaddedYear = RocDateTime.ParseExact("099/12/01", "yyy/MM/dd");
+        var exactTwoDigitYear = RocDateTime.ParseExact("99/12/01", "yyy/MM/dd");
+        var exactBeforeEra = RocDateTime.ParseExact("^4/06/09", "d");
+        var exactBeforeEraLong = RocDateTime.ParseExact("民前4年6月9日", "D");
+        var exactRedundantChinese = RocDateTime.TryParseExact("一一四年", "年", out _);
+        var exactZero = RocDateTime.ParseExact("一百一十四年十月二十四日〇時〇分〇秒", "日期時間");
+        var exactLongGeneralDateOnly = RocDateTime.ParseExact("114年10月24日", "G");
+        var exactLongGeneralWithTime = RocDateTime.ParseExact("114年10月24日 14時30分0秒", "G");
+        var exactWhitespace = RocDateTime.TryParseExact("114/10/24  14:30:00", "f", out _);
+        var exactNoYear = Record.Exception(() => RocDateTime.ParseExact("10/24", "MM/dd"));
+
         // 時區
         RocDateTime fromUtc = utcEvening;
         var fromUtcText = fromUtc.ToString("G");
@@ -747,6 +766,25 @@ public sealed class SiteSampleTests
         Assert.Equal(expectedFormats, formatted);
         Assert.Equal(expectedConstants, constants);
         Assert.Equal("112年3月5日 14時30分45秒", sampleDefault);
+
+        // 照固定的格式解析
+        Assert.Equal(gregorianDate, exactSlash);
+        Assert.Equal(gregorianDate, exactCompact);
+        Assert.Equal(expectedAfternoon, exactWithTime);
+        Assert.Equal(gregorianDate, exactChinese);
+        Assert.Equal(new DateTime(2025, 10, 1), exactMonth);
+        Assert.Equal(gregorianDate, exactEither);
+        Assert.False(exactUnpadded);
+        Assert.Equal(new RocDateTime(99, 12, 1), exactPaddedYear);
+        Assert.Equal(new RocDateTime(99, 12, 1), exactTwoDigitYear);
+        Assert.Equal(built, exactBeforeEra);
+        Assert.Equal(built, exactBeforeEraLong);
+        Assert.False(exactRedundantChinese);
+        Assert.Equal(new RocDateTime(114, 10, 24), exactZero);
+        Assert.Equal(new RocDateTime(114, 10, 24), exactLongGeneralDateOnly);
+        Assert.Equal(new RocDateTime(114, 10, 24, 14, 30, 0), exactLongGeneralWithTime);
+        Assert.False(exactWhitespace);
+        Assert.IsType<FormatException>(exactNoYear);
 
         // 時區
         Assert.Equal("114年10月25日 4時0分0秒", fromUtcText);
