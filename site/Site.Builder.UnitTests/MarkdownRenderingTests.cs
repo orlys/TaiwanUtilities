@@ -165,13 +165,14 @@ public sealed class MarkdownRenderingTests
     }
 
     [Fact]
-    public void Render_WithTable_WrapsInLabelledScrollRegion()
+    public void Render_WithTable_WrapsInLabelledScrollGroup()
     {
         // Act
         var actual = Render("| 需求 | 呼叫 |\n|---|---|\n| 查郵遞區號 | `ZipCode.Find(string)` |");
 
         // Assert
-        Assert.Matches(@"<div class=""table-scroll"" tabindex=""0"" role=""region"" aria-label=""表格 1"">\s*<table>[\s\S]*</table>\s*</div>", actual.Html);
+        Assert.Matches(@"<div class=""table-scroll"" tabindex=""0"" role=""group"" aria-label=""表格 1"">\s*<table>[\s\S]*</table>\s*</div>", actual.Html);
+        Assert.DoesNotContain("role=\"region\"", actual.Html);
         Assert.Empty(actual.Errors);
     }
 
@@ -182,7 +183,7 @@ public sealed class MarkdownRenderingTests
         var actual = Render("| Need | Call |\n|---|---|\n| Find | `ZipCode.Find(string)` |", "en");
 
         // Assert
-        Assert.Contains("role=\"region\" aria-label=\"Table 1\">", actual.Html);
+        Assert.Contains("role=\"group\" aria-label=\"Table 1\">", actual.Html);
     }
 
     [Fact]
