@@ -114,10 +114,11 @@ partial struct RocDateTime
                  '贰','参',         '陆'
     ]);
 
+    private const string CHINESE_NUMERALS = "〇零一二三四五六七八九十百壹貳參肆伍陸柒捌玖拾佰贰参陆";
+
     // 把全形數字轉成半形，並把連續的中文數字整段換成阿拉伯數字（一百一十 → 110）
     private static string NormalizeNumerals(string text)
     {
-        const string CHINESE_NUMERALS = "〇零一二三四五六七八九十百壹貳參肆伍陸柒捌玖拾佰贰参陆";
         var builder = new System.Text.StringBuilder(text.Length);
         var index = 0;
         while (index < text.Length)
@@ -213,13 +214,13 @@ partial struct RocDateTime
             return false;
         }
 
-        // 移除空白
         var text = str.ToString();
-        // 緊湊日期與時間之間的連字號（1141024-1430）和空白一樣拿掉：正規表示式在日與時之間不收分隔，留著會把日期的末位拆成時
-        var emptyRemoved = Regex.Replace(Regex.Replace(text, @"\s", string.Empty), @"^([0-9０-９]{6,7})-(?=[0-9０-９])", "$1");
-        var normalized = NormalizeNumerals(emptyRemoved);
+        var emptyRemoved = RemoveSpaces(text);
+        // 先換數字再去空白；先去空白會把「二十四 十四」併成一段，換成 64
+        var normalized = RemoveSpaces(NormalizeNumerals(text));
 
-        var m = GetPattern().Match(emptyRemoved);
+        // 空白隔開的兩段中文數字，原樣去掉空白就黏成一段（二 十四 → 二十四），只比對換過數字的字串
+        var m = Regex.IsMatch(text, $"[{CHINESE_NUMERALS}]\\s+[{CHINESE_NUMERALS}]") ? Match.Empty : GetPattern().Match(emptyRemoved);
         if (!m.Success)
         {
             // 原樣比對不到時，把全形數字與中文數字（一百一十、十二）換成阿拉伯數字再試一次；
@@ -262,6 +263,12 @@ partial struct RocDateTime
         }
 
         return true;
+
+        // 移除空白；緊湊日期與時間之間的連字號（1141024-1430）也和空白一樣拿掉：正規表示式在日與時之間不收分隔，留著會把日期的末位拆成時
+        static string RemoveSpaces(string value)
+        {
+            return Regex.Replace(Regex.Replace(value, @"\s", string.Empty), @"^([0-9０-９]{6,7})-(?=[0-9０-９])", "$1");
+        }
 
         static int ParseNumeric(Match match, string groupName, bool throwError, int defaultValue)
         {

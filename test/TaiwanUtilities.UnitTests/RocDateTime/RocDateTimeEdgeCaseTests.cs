@@ -371,6 +371,12 @@ public sealed class RocDateTimeEdgeCaseTests
     [InlineData("二〇〇一〇一十四時", 20, 1, 1, 14, 0, 0)]
     [InlineData("二〇〇一〇一十四", 200, 10, 14, 0, 0, 0)]
     [InlineData("一一四一〇二四", 114, 10, 24, 0, 0, 0)]
+    // 空白隔開的中文數字是兩段，不會併成一段（二十四 十四 不是 64）
+    [InlineData("一一四/十/二十四 十四:三十", 114, 10, 24, 14, 30, 0)]
+    [InlineData("一一四/十/二十四 十四:三十五", 114, 10, 24, 14, 35, 0)]
+    [InlineData("一一四/十/二十四 十四", 114, 10, 24, 14, 0, 0)]
+    [InlineData("一一四/十/二 十四", 114, 10, 2, 14, 0, 0)]
+    [InlineData("一一四/十/二 十四:三十", 114, 10, 2, 14, 30, 0)]
     public void TryParse_RocDate_ReturnsTheWrittenValue(
         string input,
         int year,
