@@ -666,7 +666,8 @@ public sealed class SiteSampleTests
 
         // 要注意
         var gregorianSlash = Record.Exception(() => RocDateTime.Parse("2025/10/24"));
-        var gregorianDash = RocDateTime.Parse("2025-10-24").ToString("D");
+        var gregorianDash = Record.Exception(() => RocDateTime.Parse("2025-10-24"));
+        var gregorianCompact = Record.Exception(() => RocDateTime.Parse("20251024"));
         var minValue = Record.Exception(() => (RocDateTime)DateTime.MinValue);
         var defaultValue = default(RocDateTime).ToString("D");
         var fromNull = RocDateTime.From((DateTime?)null);
@@ -737,7 +738,8 @@ public sealed class SiteSampleTests
 
         // 要注意
         Assert.IsType<FormatException>(gregorianSlash);
-        Assert.Equal("202年5月1日", gregorianDash);
+        Assert.IsType<FormatException>(gregorianDash);
+        Assert.IsType<FormatException>(gregorianCompact);
         Assert.IsType<ArgumentOutOfRangeException>(minValue);
         Assert.Equal("1年1月1日", defaultValue);
         Assert.Null(fromNull);

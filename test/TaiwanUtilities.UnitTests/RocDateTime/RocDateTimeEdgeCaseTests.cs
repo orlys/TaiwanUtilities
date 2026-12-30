@@ -175,6 +175,75 @@ public sealed class RocDateTimeEdgeCaseTests
     }
 
     [Theory]
+    [InlineData("2025-10-24")]
+    [InlineData("2025-10-5")]
+    [InlineData("1999-12-31")]
+    [InlineData("2025-10-24 14:30")]
+    [InlineData("20251024")]
+    [InlineData("20101024")]
+    [InlineData("201010241430")]
+    public void Parse_GregorianDate_IsRejectedByEveryOverload(string input)
+    {
+        // Act
+        var parseError = Record.Exception(delegate
+        {
+            RocDateTime.Parse(input);
+        });
+        var spanParseError = Record.Exception(delegate
+        {
+            RocDateTime.Parse(input.AsSpan(), null);
+        });
+        var parsed = RocDateTime.TryParse(input, out _);
+        var spanParsed = RocDateTime.TryParse(input.AsSpan(), null, out _);
+
+        // Assert
+        Assert.IsType<FormatException>(parseError);
+        Assert.IsType<FormatException>(spanParseError);
+        Assert.False(parsed);
+        Assert.False(spanParsed);
+    }
+
+    [Theory]
+    [InlineData("114年10-24")]
+    [InlineData("114/10-24")]
+    [InlineData("11410/24")]
+    [InlineData("114-1024")]
+    [InlineData("990101")]
+    public void TryParse_MixedSeparatorsOrUnpaddedCompactDate_ReturnsFalse(string input)
+    {
+        // Act
+        var parsed = RocDateTime.TryParse(input, out _);
+
+        // Assert
+        Assert.False(parsed);
+    }
+
+    [Theory]
+    [InlineData("114-10-24 14:30", 114, 10, 24, 14, 30, 0)]
+    [InlineData("1141024", 114, 10, 24, 0, 0, 0)]
+    [InlineData("0990101", 99, 1, 1, 0, 0, 0)]
+    [InlineData("11410241430", 114, 10, 24, 14, 30, 0)]
+    [InlineData("1141024143005", 114, 10, 24, 14, 30, 5)]
+    [InlineData("1141024 14:30", 114, 10, 24, 14, 30, 0)]
+    [InlineData("^0040609", -4, 6, 9, 0, 0, 0)]
+    public void TryParse_PairedSeparatorsOrPaddedCompactDate_ReturnsTheWrittenValue(
+        string input,
+        int year,
+        int month,
+        int day,
+        int hour,
+        int minute,
+        int second)
+    {
+        // Act
+        var parsed = RocDateTime.TryParse(input, out var value);
+
+        // Assert
+        Assert.True(parsed);
+        Assert.Equal(new RocDateTime(year, month, day, hour, minute, second), value);
+    }
+
+    [Theory]
     [InlineData("Q")]
     [InlineData("xyz")]
     [InlineData("!")]

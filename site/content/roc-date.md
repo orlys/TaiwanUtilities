@@ -70,7 +70,7 @@ string chinese = built.ToString("民國日期"); // "民國前四年六月九日
 
 ## 怎麼解析民國日期字串？ {#parse}
 
-`RocDateTime.Parse` 認得用斜線或連字號分隔的「114/10/24」、沒有分隔的「1141024」、「民國114年10月24日」「民前4年6月9日」，以及中文數字與全形數字的寫法，後面還可以接時間。認不得的字串或不存在的日期丟 `FormatException`，不想處理例外就用 `TryParse`；但西元的「2025-10-24」會被當成民國年解析，不丟例外。
+`RocDateTime.Parse` 認得用斜線或連字號分隔的「114/10/24」、沒有分隔的「1141024」、「民國114年10月24日」「民前4年6月9日」，以及中文數字與全形數字的寫法，後面還可以接時間。認不得的字串、西元日期與不存在的日期都丟 `FormatException`，不想處理例外就用 `TryParse`。
 
 ```csharp 解析民國日期
 DateTime slash = RocDateTime.Parse("114/10/24");                   // 2025-10-24
@@ -83,7 +83,7 @@ DateTime withTime = RocDateTime.Parse("114/10/24 14:30");          // 2025-10-24
 bool ok = RocDateTime.TryParse("88/02/29", out _);                 // false（民國 88 年沒有 2 月 29 日）
 ```
 
-字串裡的空白會先去掉，`Parse` 的 `IFormatProvider` 參數與執行環境的文化設定都不影響結果。西元的日期字串不要交給 `Parse`，原因見[要注意](#pitfalls)。
+年月日之間的分隔要一致，沒有分隔時照 `yyyMMdd` 寫滿七位，民國 99 年寫成「0990101」。字串裡的空白會先去掉，`Parse` 的 `IFormatProvider` 參數與執行環境的文化設定都不影響結果。西元的日期字串怎麼轉，見[要注意](#pitfalls)。
 
 ## 有哪些格式字串？ {#formats}
 
@@ -138,9 +138,9 @@ DateTimeOffset offset = wallClock;         // 2025-10-24 20:00:00 +08:00
 
 ## 要注意 {#pitfalls}
 
-`RocDateTime` 的問題多半出在輸入：西元字串被當成民國年解析、資料庫讀出的 UTC 時間沒有標記時區，或拿 `DateTime.MinValue` 這類預設值來轉換。輸出時則要留意自訂格式裡的「年月日」、照搬 `DateTime` 的格式字串，以及 JSON 的寫法。
+`RocDateTime` 的問題多半出在輸入：西元字串交給 `Parse`、資料庫讀出的 UTC 時間沒有標記時區，或拿 `DateTime.MinValue` 這類預設值來轉換。輸出時則要留意自訂格式裡的「年月日」、照搬 `DateTime` 的格式字串，以及 JSON 的寫法。
 
-- **把西元日期字串交給 `RocDateTime.Parse`**：`Parse("2025/10/24")` 丟 `FormatException`，`Parse("2025-10-24")` 卻不會丟例外，而是解析成民國 202 年 5 月 1 日。西元字串先用 `DateTime.Parse` 或 `DateTime.ParseExact` 解析，再指派給 `RocDateTime`。
+- **把西元日期字串交給 `RocDateTime.Parse`**：`Parse` 只認民國年，「2025/10/24」「2025-10-24」「20251024」都丟 `FormatException`。西元字串先用 `DateTime.Parse` 或 `DateTime.ParseExact` 解析，再指派給 `RocDateTime`。
 - **資料庫讀出的 UTC 時間直接轉換**：從資料庫讀出的 `DateTime` 通常是 `Unspecified`，會被當成臺北時間，結果差 8 小時。資料存的是 UTC 時，先用 `DateTime.SpecifyKind(value, DateTimeKind.Utc)` 標記，或改存 `DateTimeOffset`。
 - **拿 `DateTime.MinValue` 表示「沒有日期」**：它不在支援的範圍內，轉換時丟 `ArgumentOutOfRangeException`；反過來，`default(RocDateTime)` 是民國 1 年 1 月 1 日，也不代表空值。沒有日期時用 `RocDateTime?`，`RocDateTime.From(DateTime?)` 收到 `null` 會回傳 `null`。
 - **在自訂格式裡直接寫「年」「月」「日」**：這三個字本身就是格式字串，`ToString("yyy年MM月dd日")` 會得到 `112一百一十二年03三月05五日`。要「112年3月5日」用 `D`；要補零的「112年03月05日」，用字串插值 `$"{date:yyy}年{date:MM}月{date:dd}日"`。
