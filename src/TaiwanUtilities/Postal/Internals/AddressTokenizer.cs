@@ -186,6 +186,11 @@ internal class AddressTokenizer
     /// </summary>
     private static readonly char[] s_chineseMultipliers = ['十', '百', '千', '拾', '佰', '仟'];
 
+    // 下面幾個字元都沒有時，對應的那一道正規表達式不可能命中，直接略過以省下每次查詢的成本
+    private static readonly char[] s_subNoSeparators = ['之', '-', '~'];
+    private static readonly char[] s_floorShorthandLetters = ['F', 'f', 'Ｆ', 'ｆ'];
+    private static readonly char[] s_chineseNumerals = "〇零一二三四五六七八九十廿卅壹貳參叁肆伍陸柒捌玖拾佰仟百千".ToCharArray();
+
     /// <summary>
     /// 正規化地址字串：統一格式、轉換數字等
     /// </summary>
@@ -215,7 +220,11 @@ internal class AddressTokenizer
             s = s[..MAX_ADDRESS_LENGTH];
         }
 
-        s = s_subNoBeforeMoreTextRegex.Replace(s, "$1$2號");
+        if (s.IndexOfAny(s_subNoSeparators) >= 0)
+        {
+            s = s_subNoBeforeMoreTextRegex.Replace(s, "$1$2號");
+        }
+
         return s_toReplaceRegex.Replace(s, static m => s_toReplaceMap.TryGetValue(m.Value, out var replacement) ? replacement : string.Empty);
     }
 
@@ -337,7 +346,11 @@ internal class AddressTokenizer
         matchedRoadKey = null;
         var text = StripLeadingPostcode(NormalizeCharacters(addrStr), out writtenZipCode);
         text = s_southChinaSeaIslandsRegex.Replace(text, "南海諸$1");
-        text = s_floorShorthandRegex.Replace(text, static m => (m.Groups[1].Success ? "地下" : string.Empty) + m.Groups[2].Value + "樓");
+        if (text.IndexOfAny(s_floorShorthandLetters) >= 0)
+        {
+            text = s_floorShorthandRegex.Replace(text, static m => (m.Groups[1].Success ? "地下" : string.Empty) + m.Groups[2].Value + "樓");
+        }
+
         var normalized = ConvertNumbers(text);
         var tokens = new List<string[]>();
 
@@ -445,7 +458,11 @@ internal class AddressTokenizer
                     AddRoadTokens(tokens, cityName, district, matchedRoad);
 
                     // 路名尾巴的中文數字（百三）黏著中文門牌時整串轉不成數字，切掉路名後再轉一次
-                    remainingAddress = ConvertNumbers(remainingAddress[roadLen..]);
+                    remainingAddress = remainingAddress[roadLen..];
+                    if (remainingAddress.IndexOfAny(s_chineseNumerals) >= 0)
+                    {
+                        remainingAddress = ConvertNumbers(remainingAddress);
+                    }
                 }
                 else if (TryMatchUnconvertedRoad(cityName, district, text, normalized, remainingAddress, out matchedRoad, out var rest))
                 {
