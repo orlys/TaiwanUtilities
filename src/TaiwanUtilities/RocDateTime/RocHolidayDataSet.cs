@@ -3,7 +3,6 @@ namespace TaiwanUtilities;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
@@ -127,7 +126,11 @@ public static partial class RocHolidayDataSet
     /// <item>TaiwanUtilities GitHub Release（合併 CSV，含所有已知年份）</item>
     /// <item>行政院人事行政總處 data.gov.tw（release 沒有的當前年與下一年，以 <see cref="RocDateTime.Today"/> 的臺北日期計算）</item>
     /// </list>
+    /// 一個來源失敗時仍會試另一個，最後才丟例外；已經下載到的資料保留，內嵌資料不受影響。
     /// </remarks>
+    /// <param name="ct">取消權杖</param>
+    /// <exception cref="HttpRequestException">有來源連不上、逾時、回應錯誤，或回應的格式認不得</exception>
+    /// <exception cref="OperationCanceledException"><paramref name="ct"/> 已要求取消</exception>
     public static Task UpdateAsync(CancellationToken ct = default)
     {
         return UpdateAsync(Internals.SharedHttpClient.Instance, ct);
@@ -136,8 +139,18 @@ public static partial class RocHolidayDataSet
     // 測試以假的 HttpMessageHandler 換掉網路
     internal static async Task UpdateAsync(HttpClient httpClient, CancellationToken ct)
     {
+        var failures = new List<Exception>();
+
         // Primary: GitHub Release（包含所有已知年份）
-        await TryDownloadFromReleaseAsync(httpClient, ct).ConfigureAwait(false);
+        try
+        {
+            await DownloadFromReleaseAsync(httpClient, ct).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (IsSourceFailure(exception, ct))
+        {
+            // release 失敗仍向 data.gov.tw 補當前年與下一年，最後一起回報
+            failures.Add(exception);
+        }
 
         // Fallback: 當前年或下一年不在內嵌資料、release 也沒有時，從 data.gov.tw 補充；
         // 之前補過的年份照樣重抓，才拿得到政府更正後的版本
@@ -151,12 +164,38 @@ public static partial class RocHolidayDataSet
                 continue;
             }
 
-            var holidays = await TryDownloadFromGovAsync(httpClient, year, ct).ConfigureAwait(false);
-            if (holidays.Count > 0)
+            try
             {
-                s_cache[year] = holidays;
+                var holidays = await DownloadFromGovAsync(httpClient, year, ct).ConfigureAwait(false);
+                if (holidays.Count > 0)
+                {
+                    s_cache[year] = holidays;
+                }
+            }
+            catch (Exception exception) when (IsSourceFailure(exception, ct))
+            {
+                failures.Add(exception);
             }
         }
+
+        if (failures.Count > 0)
+        {
+            // 有來源失敗：其他來源已下載的資料保留，例外讓呼叫端知道這次沒有完整更新
+            throw new HttpRequestException(
+                "Failed to update holiday data from GitHub Release or data.gov.tw.",
+                (failures.Count is 1) ? failures[0] : new AggregateException(failures));
+        }
+    }
+
+    // 連不上、逾時、回應錯誤或格式認不得都算來源失敗；呼叫端要求的取消不算，直接往外拋
+    private static bool IsSourceFailure(Exception exception, CancellationToken ct)
+    {
+        return exception switch
+        {
+            OperationCanceledException => !ct.IsCancellationRequested,
+            HttpRequestException or JsonException or KeyNotFoundException or InvalidOperationException or FormatException => true,
+            _ => false,
+        };
     }
 
     /// <summary>
@@ -242,49 +281,32 @@ public static partial class RocHolidayDataSet
     // 最近一次下載的 release 涵蓋的年份；這些年份不必再向 data.gov.tw 補
     private static HashSet<int> s_releaseYears = [];
 
-    private static async Task TryDownloadFromReleaseAsync(HttpClient httpClient, CancellationToken ct)
+    private static async Task DownloadFromReleaseAsync(HttpClient httpClient, CancellationToken ct)
     {
-        try
+        var (publishedAt, downloadUrl) = await Internals.GitHubReleaseClient
+            .GetReleaseInfoAsync(httpClient, RELEASE_TAG, RELEASE_ASSET_NAME, ct)
+            .ConfigureAwait(false);
+
+        // 版本相同則跳過下載
+        if (s_lastPublishedAt == publishedAt)
         {
-            var releaseInfo = await Internals.GitHubReleaseClient
-                .GetReleaseInfoAsync(httpClient, RELEASE_TAG, RELEASE_ASSET_NAME, ct)
-                .ConfigureAwait(false);
+            return;
+        }
 
-            if (releaseInfo == null)
-            {
-                return;
-            }
-
-            var (publishedAt, downloadUrl) = releaseInfo.Value;
-
-            // 版本相同則跳過下載
-            if (s_lastPublishedAt != null && s_lastPublishedAt == publishedAt)
-            {
-                return;
-            }
-
-            var response = await httpClient.GetAsync(downloadUrl, ct).ConfigureAwait(false);
-            if (!response.IsSuccessStatusCode)
-            {
-                return;
-            }
+        using var response = await httpClient.GetAsync(downloadUrl, ct).ConfigureAwait(false);
+        response.EnsureSuccessStatusCode();
 
 #if NET8_0_OR_GREATER
-            var content = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+        var content = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
 #else
-            var content = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+        var content = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
 #endif
 
-            // 依年份寫入快取，已經有的年份換成新的 release 資料
-            s_releaseYears = MergeCsvToCache(content);
+        // 依年份寫入快取，已經有的年份換成新的 release 資料
+        s_releaseYears = MergeCsvToCache(content);
 
-            // 更新版本標記
-            s_lastPublishedAt = publishedAt;
-        }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or OperationCanceledException)
-        {
-            Debug.WriteLine($"Failed to download holidays from GitHub Release: {ex.Message}");
-        }
+        // 更新版本標記
+        s_lastPublishedAt = publishedAt;
     }
 
     #endregion
@@ -341,37 +363,27 @@ public static partial class RocHolidayDataSet
         new RoleHolidayRule(9, 28, RocHolidayRole.All, 2025, "教師節"),
     ];
 
-    private static async Task<Dictionary<DateTime, RocHoliday>> TryDownloadFromGovAsync(HttpClient httpClient, int year, CancellationToken ct)
+    private static async Task<Dictionary<DateTime, RocHoliday>> DownloadFromGovAsync(HttpClient httpClient, int year, CancellationToken ct)
     {
         var result = new Dictionary<DateTime, RocHoliday>();
 
-        try
+        var csvUrl = await DiscoverGovCsvUrlAsync(httpClient, year, ct).ConfigureAwait(false);
+        if (csvUrl == null)
         {
-            var csvUrl = await DiscoverGovCsvUrlAsync(httpClient, year, ct).ConfigureAwait(false);
-            if (csvUrl == null)
-            {
-                return result;
-            }
+            // 政府還沒公告這一年的行事曆，不算失敗
+            return result;
+        }
 
-            var response = await httpClient.GetAsync(csvUrl, ct).ConfigureAwait(false);
-            if (!response.IsSuccessStatusCode)
-            {
-                return result;
-            }
+        using var response = await httpClient.GetAsync(csvUrl, ct).ConfigureAwait(false);
+        response.EnsureSuccessStatusCode();
 
 #if NET8_0_OR_GREATER
-            var content = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+        var content = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
 #else
-            var content = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+        var content = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
 #endif
 
-            ParseGovCsv(content, result);
-        }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or OperationCanceledException or JsonException)
-        {
-            Debug.WriteLine($"Failed to download holidays from data.gov.tw for {year}: {ex.Message}");
-        }
-
+        ParseGovCsv(content, result);
         return result;
     }
 
@@ -380,11 +392,8 @@ public static partial class RocHolidayDataSet
     /// </summary>
     private static async Task<string?> DiscoverGovCsvUrlAsync(HttpClient httpClient, int year, CancellationToken ct)
     {
-        var response = await httpClient.GetAsync(GOV_DATASET_API_URL, ct).ConfigureAwait(false);
-        if (!response.IsSuccessStatusCode)
-        {
-            return null;
-        }
+        using var response = await httpClient.GetAsync(GOV_DATASET_API_URL, ct).ConfigureAwait(false);
+        response.EnsureSuccessStatusCode();
 
 #if NET8_0_OR_GREATER
         var json = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
