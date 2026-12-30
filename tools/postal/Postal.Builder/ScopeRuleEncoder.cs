@@ -125,7 +125,7 @@ internal static class ScopeRuleEncoder
         TrimEndsBeforeSiblingStarts(group.ConvertAll(r => encoded[r]));
         group.Sort(CompareRows);
 
-        // 同一個 SCOOP 有兩個郵遞區號（同一門牌的不同大宗戶）時郵遞區號小的在前，和中華郵政官方查詢多數的答案一致；
+        // 同一個 SCOOP 有兩個郵遞區號（同一門牌的不同大宗戶）時郵遞區號小的在前；官方答案不是它的門牌記在官方答案表（OfficialAnswers.tsv），查詢時先比；
         // 其他比不出先後的列也因此有固定順序（List.Sort 不穩定）
         int CompareRows(PostalRuleData a, PostalRuleData b)
         {

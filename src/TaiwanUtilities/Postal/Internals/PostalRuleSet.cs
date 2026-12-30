@@ -89,10 +89,29 @@ internal readonly struct PostalRuleSet
     /// <summary>依比對順序找出涵蓋此門牌的規則，挑法見 <see cref="PostalMatchPicker"/>。</summary>
     /// <param name="laneSub">巷的附號（「439之17巷」的 17），沒有附號時為 0；<paramref name="alleySub"/> 同理。</param>
     /// <param name="floor">樓層，地下為負；沒寫樓層時為 0。</param>
-    /// <param name="index">命中規則在此規則組內的位置；找不到時為 -1。</param>
+    /// <param name="index">命中規則在此規則組內的位置（官方答案的列在組外，位置大於 <see cref="Count"/>）；找不到時為 -1。</param>
+    /// <remarks>
+    /// 先比這條路的官方答案（產生器從 tools/postal/Postal.Builder/OfficialAnswers.tsv 編入，接在所有路段的規則之後）：
+    /// 中華郵政官方查詢的門牌層級答案，rall1 的投遞規則推不出來；完全符合或明寫這個門牌就用它，郵遞區號空白代表官方查不到 3+3。
+    /// </remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal bool TryMatch(int number, int subNumber, int lane, int laneSub, int alley, int alleySub, int floor, out int index)
     {
+        var official = System.Array.BinarySearch(PostalData.OfficialAnswerRuleSets, Offset);
+        if (official >= 0)
+        {
+            for (var k = PostalData.OfficialAnswerRuleOffsets[official]; k < PostalData.OfficialAnswerRuleOffsets[official + 1]; k++)
+            {
+                var match = ScalarVerify(k - Offset, number, subNumber, lane, laneSub, alley, alleySub, floor);
+                if ((match == ExactMatch) || (match == NamedMatch))
+                {
+                    var hasZipCode = PostalData.ZipCodePool[ZipCodeIndex(k - Offset)].Length > 0;
+                    index = hasZipCode ? (k - Offset) : -1;
+                    return hasZipCode;
+                }
+            }
+        }
+
         int count = Count;
         int i = 0;
         var picker = new PostalMatchPicker();
