@@ -1,6 +1,6 @@
 ---
 title: Taiwan Address to English in C#: Chunghwa Post Format
-description: Romanize Taiwan addresses in C# in Chunghwa Post's English format with official road names, e.g. 5F., No. 1, Sec. 1, Zhongxiao E. Rd. Offline; null if unknown.
+description: Convert Taiwan addresses to English (official romanization) in C# in Chunghwa Post format, with official road names. Works offline; returns null if unknown.
 path: /en/address-english
 order: 21
 ---

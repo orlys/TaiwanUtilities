@@ -1,6 +1,6 @@
 ---
 title: Taiwan ID Validation in C#: Five Identifiers, One API
-description: Validate five Taiwan identifiers in C#: national ID and resident numbers, business numbers, certificate numbers, e-invoice barcodes and donation codes.
+description: Validate Taiwan national ID and resident certificate numbers, business numbers, citizen digital certificate numbers, mobile barcodes and donation codes in C#.
 path: /en/identifiers
 order: 30
 nav: Identifiers

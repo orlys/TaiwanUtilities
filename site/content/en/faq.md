@@ -13,7 +13,7 @@ Questions about TaiwanUtilities' .NET version support, offline use, licensing, d
 
 TaiwanUtilities supports every .NET LTS release that Microsoft still supports, plus .NET Standard 2.0 and .NET Framework 4.7.2. Once a month the package is checked against Microsoft's support list: new LTS releases are added and releases that have reached end of support are removed automatically, without waiting for anyone to update it by hand.
 
-The current target frameworks are listed on the [NuGet page](https://www.nuget.org/packages/TaiwanUtilities). The LTS assemblies have no third-party run-time dependencies; .NET Standard 2.0 and .NET Framework 4.7.2 bring in compatibility packages such as System.Text.Json, Microsoft.Bcl.TimeProvider, System.Collections.Immutable and Microsoft.Bcl.HashCode, and .NET Framework 4.7.2 also brings in Lib.Harmony and System.Net.Http.
+The current target frameworks are listed on the [NuGet page](https://www.nuget.org/packages/TaiwanUtilities) (Chinese). The LTS assemblies have no third-party run-time dependencies; .NET Standard 2.0 and .NET Framework 4.7.2 bring in compatibility packages such as System.Text.Json, Microsoft.Bcl.TimeProvider, System.Collections.Immutable and Microsoft.Bcl.HashCode, and .NET Framework 4.7.2 also brings in Lib.Harmony and System.Net.Http.
 
 Other versions get the closest assembly NuGet can find: non-LTS releases newer than the current LTS (such as .NET 11) use the latest LTS assembly, and releases past end of support (such as .NET 8, .NET 9 and .NET 6) use the .NET Standard 2.0 assembly.
 
@@ -31,7 +31,7 @@ Updated data lives only in memory and is shared by the whole process; `RocHolida
 
 ## Can I use it commercially? {#commercial-use}
 
-Yes, but the code and the data are licensed separately. The code is under the MIT License: keep the copyright and license notice and you can use it commercially and modify it, with no obligation to publish your source. The office calendar from ROC year 106 (2017) onward is under the Open Government Data License, version 1.0 (OGDL-Taiwan-1.0), which allows commercial use with attribution. The zip code data is used under Chunghwa Post's open license statement for 3+3 zip codes, which is free of charge and non-exclusive but comes with conditions.
+Yes, but the code and the data are licensed separately. The code is under the MIT License, so you can use it commercially and modify it as long as you keep the copyright and license notice, with no obligation to publish your source; the office calendar from ROC year 106 (2017) onward is under the Open Government Data License, version 1.0 (OGDL-Taiwan-1.0), which allows commercial use with attribution; and the zip code data is used under Chunghwa Post's open license statement for 3+3 zip codes, which is free of charge and non-exclusive but comes with conditions.
 
 The conditions in the zip code statement are that you must not violate Chunghwa Post's related software terms of use or the laws of any country, and must not infringe the lawful rights of Chunghwa Post or third parties. This project doesn't interpret anything the statement leaves unsaid; read the full statement yourself before commercial use.
 
