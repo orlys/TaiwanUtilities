@@ -369,6 +369,9 @@ public sealed class RocDateTimeEdgeCaseTests
     [InlineData("20010114:00")]
     [InlineData("01010110時9分")]
     [InlineData("99010114時")]
+    // 拆法只看格式合法：03102310時 可以是 3/10/23 10 時，也可以是 31/02/31 0 時（不存在的日期也算一種讀法）
+    [InlineData("03102310時")]
+    [InlineData("05011319時")]
     // 7 位數後面接 - 與一或兩位數，前 6 位也是日期時，可以是 990/10/19 15 時或 99/01/01 9 時 15 分
     [InlineData("9901019-15")]
     [InlineData("9901019-5")]
@@ -500,6 +503,7 @@ public sealed class RocDateTimeEdgeCaseTests
     [InlineData("99120", 99, 1, 20, 0, 0, 0)]
     // D2 直接接時間：8、10、12 位數是 6 位日期加 HH、HHmm、HHmmss，9、11、13 位數是 7 位日期加這些
     [InlineData("99010114", 99, 1, 1, 14, 0, 0)]
+    [InlineData("03102310", 3, 10, 23, 10, 0, 0)]
     [InlineData("9901011430", 99, 1, 1, 14, 30, 0)]
     [InlineData("990101143005", 99, 1, 1, 14, 30, 5)]
     [InlineData("11410241430", 114, 10, 24, 14, 30, 0)]

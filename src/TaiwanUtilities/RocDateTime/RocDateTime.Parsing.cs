@@ -40,7 +40,7 @@ partial struct RocDateTime
     /// （<c>99120</c> 是民國 99 年 1 月 20 日，<c>114325</c> 是 114 年 3 月 25 日；<c>114102</c> 可以是 114/1/02 或 114/10/2，<c>34229</c> 可以是 34/2/29 或 342/2/9，都是格式錯誤）。
     /// 5 位數也讀得成年月 yyyMM（年 1–999、月 01–12）時是格式錯誤（<c>11410</c> 可以是民國 114 年 10 月）。</description></item>
     /// <item><description>補零的日期直接接時間：8 到 13 位數，偶數位時日期取 6 位、奇數取 7 位，剩下的是 HH、HHmm 或 HHmmss（<c>11410241430</c>）。</description></item>
-    /// <item><description>7 到 9 位數直接接「時」「點」或 <c>:</c>：是補零的日期（6 或 7 位數）加一或兩位數的時，只有一種拆法合法才收（<c>9901019時</c>、<c>11410249:30</c>）。
+    /// <item><description>7 到 9 位數直接接「時」「點」或 <c>:</c>：是補零的日期（6 或 7 位數）加一或兩位數的時，只有一種拆法的月在 1–12、日在 1–31、時在 0–23 才收，那一種的日期不存在也是格式錯誤（<c>9901019時</c>、<c>11410249:30</c>；<c>03102310時</c> 也可以是 31/02/31 0 時，是格式錯誤）。
     /// <c>99010114時</c> 可以是 99/01/01 14 時或 990/10/11 4 時，是格式錯誤；不接「時」的 <c>99010114</c> 是 99/01/01 14 時。</description></item>
     /// <item><description>時間接在空白後面；「日」後面可以直接相連；緊湊日期後面也可以隔一個 <c>-</c>，只有 <c>-</c> 沒有時間也可以。
     /// 寫法是 <c>H:mm[:ss]</c>，「H時」或「H點」再接可有可無的「mm分」與「ss秒」（省略「分」時後面不能再接秒），或純數字 H、HH、HHmm、HHmmss
@@ -460,7 +460,8 @@ partial struct RocDateTime
         return found;
     }
 
-    // 7 到 9 位數直接接「時」「點」或「:」：補零的日期（6 或 7 位數）加一或兩位數的時，只有一種拆法合法才收
+    // 7 到 9 位數直接接「時」「點」或「:」：補零的日期（6 或 7 位數）加一或兩位數的時，只有一種拆法格式合法才收；
+    // 日期存不存在由建構式檢查，不存在的日期也算一種讀法
     private static DateTimeParts? ReadCompactDateWithHour(string text, ref int position, int sign, string run)
     {
         var found = default((DateParts Date, int Hour)?);
@@ -468,7 +469,7 @@ partial struct RocDateTime
         {
             var hourLength = run.Length - dateLength;
             if ((hourLength is < 1 or > 2) ||
-                !IsValidDate(SplitDate(run, dateLength, sign, dateLength - 4, 2)) ||
+                !IsWellFormedDate(SplitDate(run, dateLength, sign, dateLength - 4, 2)) ||
                 (ToNumber(run, dateLength, hourLength) > 23))
             {
                 continue;
