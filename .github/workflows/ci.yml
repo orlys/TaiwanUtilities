@@ -53,6 +53,11 @@ jobs:
           --verbosity normal \
           --logger "trx;LogFilePrefix=test-results"
 
+    # update-holidays.yml 用的 Python 腳本（只用標準函式庫，runner 內建的 Python 即可）
+    - name: Test CI scripts
+      if: runner.os == 'Linux'
+      run: python3 -m unittest discover -s tools/holidays -v
+
     - name: Upload test results
       uses: actions/upload-artifact@v4
       if: always()

@@ -14,7 +14,7 @@
 
 ### 建置與測試（build-and-test）
 - **平台**: Ubuntu、Windows、macOS
-- **步驟**: 依 `global.json` 安裝 SDK → 安裝 dotnet-t4 → 還原 → 以 T4 產生假日資料 → 建置（Release）→ 測試 → 上傳測試結果
+- **步驟**: 依 `global.json` 安裝 SDK → 安裝 dotnet-t4 → 還原 → 以 T4 產生假日資料 → 建置（Release）→ 測試 → 在 Linux 上跑 `tools/holidays/` 的 Python 單元測試 → 上傳測試結果
 - 測試跑方案裡所有的測試專案：`TaiwanUtilities.UnitTests` 與 `DotNetVersionUpdater.Tests`
 
 ### 發佈（changes、pack-and-publish）
@@ -37,10 +37,11 @@
 - **手動觸發**: workflow_dispatch
 
 ### 執行步驟
-1. 從行政院人事行政總處 API 取得最新辦公日曆表
-2. 解析 CSV 資料，分類假日類型（一般、勞動節、軍人節）
-3. 寫入 `data/holidays/<年份>.csv`
-4. 如有變更，合併所有年份並建立 GitHub Release
+1. 跑 `tools/holidays/` 的單元測試，再執行 `tools/holidays/sync_holidays.py`
+2. 從行政院人事行政總處 API 取得最新辦公日曆表；同一年有多個檔案時取檔名日期最新的版本，不取 Google 行事曆專用檔
+3. 解析 CSV 資料，分類假日類型（一般、勞動節、軍人節）
+4. 寫入 `data/holidays/<年份>.csv`
+5. 如有變更，合併所有年份並建立 GitHub Release
 
 另有一個 keepalive job 每天重新啟用 `update-holidays.yml`、`update-postal-database.yml` 與 `update-dotnet-versions.yml`：
 公開 repo 60 天沒有活動時，GitHub 會停用排程。
