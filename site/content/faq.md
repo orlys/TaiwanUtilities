@@ -11,7 +11,7 @@ nav: 常見問題
 
 ## 支援哪些 .NET 版本？ {#dotnet-versions}
 
-TaiwanUtilities 支援 .NET 10、.NET 8、.NET Standard 2.0 與 .NET Framework 4.7.2，NuGet 套件裡有這四個目標框架的組件。.NET 10 與 8 沒有執行期的第三方相依；較舊的框架會帶入 Polyfill、System.Text.Json 等相容套件，提供相同的方法。
+TaiwanUtilities 支援 .NET 10、.NET 8、.NET Standard 2.0 與 .NET Framework 4.7.2，NuGet 套件裡有這四個目標框架的組件。.NET 10 與 8 沒有執行期的第三方相依；.NET Standard 2.0 與 .NET Framework 4.7.2 會帶入 System.Text.Json、Microsoft.Bcl.TimeProvider、System.Collections.Immutable、Microsoft.Bcl.HashCode 等相容套件，.NET Framework 4.7.2 另外帶入 Lib.Harmony 與 System.Net.Http。
 
 沒有列出的版本由 NuGet 挑最接近的組件，例如 .NET 9 用 net8.0 的組件，.NET 6 用 netstandard2.0 的組件。
 
@@ -29,7 +29,7 @@ TaiwanUtilities 支援 .NET 10、.NET 8、.NET Standard 2.0 與 .NET Framework 4
 
 ## 可以商用嗎？ {#commercial-use}
 
-可以，但程式碼與資料的授權要分開看。程式碼採 MIT License，可以商用、修改，也不必公開原始碼；辦公日曆表資料採政府資料開放授權條款第 1 版（OGDL-Taiwan-1.0），允許商用但要標示來源；郵遞區號資料依中華郵政「3+3 郵遞區號」公開授權聲明，無償、非專屬，但附有條件。
+可以，但程式碼與資料的授權要分開看。程式碼採 MIT License，保留著作權與授權聲明即可商用、修改，也不必公開原始碼；辦公日曆表資料採政府資料開放授權條款第 1 版（OGDL-Taiwan-1.0），允許商用但要標示來源；郵遞區號資料依中華郵政「3+3 郵遞區號」公開授權聲明，無償、非專屬，但附有條件。
 
 郵遞區號聲明的條件是：不得違反中華郵政的相關軟體使用條款與各國法律，也不得侵害中華郵政或第三人的合法權益。聲明沒有寫的事，本專案不代為認定，商用前請自行閱讀聲明全文。
 

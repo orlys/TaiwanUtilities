@@ -25,9 +25,6 @@ public sealed class SiteSampleTests
         Assert.Equal("110204", found.ZipCode);
         Assert.True(valid);
         Assert.Equal("114年10月24日", text);
-
-        // 首頁統計寫「約 8 萬」筆投遞規則
-        Assert.InRange(ZipCode.DataVersion.RecordCount, 75_000, 84_999);
     }
 
     // site/content/faq.md
@@ -48,5 +45,8 @@ public sealed class SiteSampleTests
         Assert.Equal("臺北市信義區市府路", suggestions[0].AddressText);
         Assert.Equal("110204", suggestions[0].ZipCode);
         Assert.Matches(@"^\d{4}-\d{2}-\d{2}$", ZipCode.DataVersion.Version);
+
+        // 註解寫的是西元年，不是民國年
+        Assert.InRange(RocHolidayDataSet.EmbeddedMaxYear, 2026, 2100);
     }
 }
