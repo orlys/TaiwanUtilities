@@ -2,7 +2,7 @@ namespace Site.Builder;
 
 internal static class Program
 {
-    private const string Usage = "用法：Site.Builder <repo 根目錄> <輸出目錄>（輸出目錄必須在 repo 根目錄底下）";
+    private const string Usage = "用法：Site.Builder <repo 根目錄> <輸出目錄>（輸出目錄必須在 <repo 根目錄>/artifacts/ 底下）";
 
     private static int Main(string[] arguments)
     {
@@ -16,8 +16,8 @@ internal static class Program
         var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(arguments[0]));
         var output = Path.TrimEndingDirectorySeparator(Path.GetFullPath(arguments[1]));
 
-        // 輸出目錄會被清空，所以必須嚴格在 repo 根目錄底下
-        if (output.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.Ordinal) is false)
+        // 輸出目錄會被清空，所以必須嚴格在 <repo 根目錄>/artifacts/ 底下
+        if (SiteBuild.IsSafeOutputDirectory(root, output) is false)
         {
             Console.Error.WriteLine(Usage);
 

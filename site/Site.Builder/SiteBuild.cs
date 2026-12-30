@@ -17,6 +17,14 @@ internal static class SiteBuild
     /// </summary>
     public static int Run(string repositoryRoot, string outputDirectory, TextWriter log, TimeProvider timeProvider)
     {
+        // 清空輸出目錄之前先擋下不安全的位置
+        if (IsSafeOutputDirectory(repositoryRoot, outputDirectory) is false)
+        {
+            log.WriteLine($"錯誤：輸出目錄必須在 {Path.Combine(repositoryRoot, "artifacts")} 底下：{outputDirectory}");
+
+            return 2;
+        }
+
         var siteRoot = Path.Combine(repositoryRoot, "site");
         var contentRoot = Path.Combine(siteRoot, "content");
         var today = DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime);
@@ -99,6 +107,18 @@ internal static class SiteBuild
         log.WriteLine($"完成：{pages.Count} 頁");
 
         return 0;
+    }
+
+    /// <summary>
+    /// 輸出目錄是否嚴格在 <c>&lt;repo 根目錄&gt;/artifacts/</c> 底下（不含 artifacts 本身）；只做字串比對。
+    /// </summary>
+    public static bool IsSafeOutputDirectory(string repositoryRoot, string outputDirectory)
+    {
+        var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(repositoryRoot));
+        var output = Path.TrimEndingDirectorySeparator(Path.GetFullPath(outputDirectory));
+        var artifacts = Path.Combine(root, "artifacts") + Path.DirectorySeparatorChar;
+
+        return output.StartsWith(artifacts, StringComparison.Ordinal) && output.Length > artifacts.Length;
     }
 
     private static int Fail(IEnumerable<string> errors, TextWriter log)
