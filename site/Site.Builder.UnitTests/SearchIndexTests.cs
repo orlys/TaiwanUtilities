@@ -29,7 +29,7 @@ public sealed class SearchIndexTests
     }
 
     [Fact]
-    public void Create_ForApiPage_AddsOneEntryPerMember()
+    public void Create_ForApiPage_AddsPageEntryThenOneEntryPerMember()
     {
         // Arrange
         var pages = new[] { Entry("/api/zip-code", PageKind.Api, "## 成員 {#members}\n\n### Parse(String) {#parse}\n\n解析。\n\n### Format {#format}\n\n格式化。") };
@@ -39,10 +39,14 @@ public sealed class SearchIndexTests
 
         // Assert
         var entries = actual.RootElement.EnumerateArray().ToList();
-        Assert.Equal(2, entries.Count);
-        Assert.Equal("Parse(String)", entries[0].GetProperty("h").GetString());
-        Assert.Equal("/TaiwanUtilities/api/zip-code#parse", entries[0].GetProperty("u").GetString());
-        Assert.Equal("解析。", entries[0].GetProperty("x").GetString());
+        Assert.Equal(3, entries.Count);
+        Assert.Equal(string.Empty, entries[0].GetProperty("h").GetString());
+        Assert.Equal("/TaiwanUtilities/api/zip-code", entries[0].GetProperty("u").GetString());
+        Assert.Equal("D", entries[0].GetProperty("x").GetString());
+        Assert.Equal("Parse(String)", entries[1].GetProperty("h").GetString());
+        Assert.Equal("/TaiwanUtilities/api/zip-code#parse", entries[1].GetProperty("u").GetString());
+        Assert.Equal("解析。", entries[1].GetProperty("x").GetString());
+        Assert.Equal("Format", entries[2].GetProperty("h").GetString());
     }
 
     [Fact]

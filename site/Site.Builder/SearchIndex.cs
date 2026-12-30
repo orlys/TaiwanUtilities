@@ -16,7 +16,7 @@ internal static class SearchIndex
     };
 
     /// <summary>
-    /// 建立索引。指南頁一筆頁面本身加每個 <c>##</c> 段落一筆；API 頁每個 <c>###</c> 成員一筆。
+    /// 建立索引。指南頁與 API 頁都是一筆頁面本身（內文是頁面說明），再加指南頁每個 <c>##</c> 段落、API 頁每個 <c>###</c> 成員各一筆。
     /// </summary>
     public static string Create(IReadOnlyList<(ContentPage Page, RenderedPage Rendered)> pages)
     {
@@ -24,19 +24,15 @@ internal static class SearchIndex
 
         foreach (var (page, rendered) in pages)
         {
-            var href = SiteUrls.ToHref(page.SitePath);
-
-            switch (page.Kind)
+            if (page.Kind is not (PageKind.Guide or PageKind.Api))
             {
-                case PageKind.Guide:
-                    entries.Add(new Entry(page.Title, string.Empty, href, page.Description));
-                    entries.AddRange(ToEntries(page, href, rendered, 2));
-                    break;
-
-                case PageKind.Api:
-                    entries.AddRange(ToEntries(page, href, rendered, 3));
-                    break;
+                continue;
             }
+
+            // 頁面本身排在段落前面，查型別名稱時型別頁會是第一筆
+            var href = SiteUrls.ToHref(page.SitePath);
+            entries.Add(new Entry(page.Title, string.Empty, href, page.Description));
+            entries.AddRange(ToEntries(page, href, rendered, page.Kind is PageKind.Guide ? 2 : 3));
         }
 
         return JsonSerializer.Serialize(entries, s_options);
