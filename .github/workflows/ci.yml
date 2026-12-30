@@ -42,7 +42,7 @@ jobs:
     - name: Build
       run: dotnet build --configuration Release --no-restore
 
-    # 跑方案裡所有的測試專案，包含 update-dotnet-versions.yml 用的 DotNetVersionUpdater.Tests
+    # 跑方案裡所有的測試專案，包含 DotNetVersionUpdater.Tests、ReleaseVersion.Tests（版號計算，需要完整歷史，故 checkout 為 fetch-depth: 0）
     - name: Test
       shell: bash
       run: |
@@ -122,23 +122,13 @@ jobs:
 
     # 版號 = <VersionPrefix>.<yyyyMMdd><NN>
     #   major.minor: 取自 Directory.Build.props 的 VersionPrefix（人為控管）
-    #   patch: 台北日期 yyyyMMdd × 100 + 當日第 NN 次發佈（NN 兩位 00-99）
+    #   patch: 台北日期 yyyyMMdd × 100 + NN；NN = 當日 main 的 first-parent 提交數 − 1（合併 PR 算一次）
+    #   NN 超過 99 時此步驟失敗（不截斷，避免同版號被 --skip-duplicate 靜默跳過）；邏輯與測試在 tools/release-version
     #   整數運算避免字串串接亂序；yyyyMMdd*100+99 撐到 2148 年不溢位 Int32
     - name: Compute version
       id: version
       shell: bash
-      run: |
-        MAJOR_MINOR=$(sed -n 's|.*<VersionPrefix>\(.*\)</VersionPrefix>.*|\1|p' Directory.Build.props | head -1)
-        DAY=$(TZ='Asia/Taipei' date +%Y%m%d)
-        SINCE="$(TZ='Asia/Taipei' date +%Y-%m-%d)T00:00:00+08:00"
-        COUNT=$(git log "$GITHUB_SHA" --since="$SINCE" --pretty=oneline | wc -l | tr -d ' ')
-        NN=$((COUNT - 1))
-        if [ "$NN" -lt 0 ]; then NN=0; fi
-        if [ "$NN" -gt 99 ]; then NN=99; fi
-        PATCH=$((10#$DAY * 100 + NN))
-        VERSION="${MAJOR_MINOR}.${PATCH}"
-        echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-        echo "Computed version: $VERSION (day=$DAY, todays commits=$COUNT, NN=$NN)"
+      run: dotnet run --project tools/release-version/ReleaseVersion --configuration Release --verbosity quiet -- . "$GITHUB_SHA" Directory.Build.props
 
     # 只覆寫 PackageVersion（NuGet 版號允許 Int32 patch）；AssemblyVersion/FileVersion
     # 維持 VersionPrefix 衍生的 2.0.0.0（各段 UInt16 上限 65535，日期數字會溢位，故不能動）

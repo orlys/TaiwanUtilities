@@ -15,12 +15,12 @@
 ### 建置與測試（build-and-test）
 - **平台**: Ubuntu、Windows、macOS
 - **步驟**: 依 `global.json` 安裝 SDK → 安裝 dotnet-t4 → 還原 → 以 T4 產生假日資料 → 建置（Release）→ 測試 → 上傳測試結果
-- 測試跑方案裡所有的測試專案：`TaiwanUtilities.UnitTests` 與 `DotNetVersionUpdater.Tests`
+- 測試跑方案裡所有的測試專案：`TaiwanUtilities.UnitTests`、`DotNetVersionUpdater.Tests` 與 `ReleaseVersion.Tests`（版號計算）
 
 ### 發佈（changes、pack-and-publish）
 - **發佈條件**: `src/`、`data/`、`Directory.Build.props`、`README.md`、`LICENSE` 有變動，或推送前的 commit 無法解析（首次推送、強制推送）；手動觸發一律發佈。
   只改 `docs/`、`test/`、`tools/`、`.github/`、`global.json` 不發佈
-- **版號**: `<VersionPrefix>.<yyyyMMdd><NN>`，`VersionPrefix` 取自 `Directory.Build.props`，日期為台北日期，NN 為當日第幾次（00–99）
+- **版號**: `<VersionPrefix>.<yyyyMMdd><NN>`，`VersionPrefix` 取自 `Directory.Build.props`，日期為台北日期，NN 為當日合併或推送到 main 的次數減 1（只數 first-parent，合併 PR 算一次；00–99）。超過 99 時發佈失敗，不會截斷成重複版號。計算在 `tools/release-version`，有單元測試
 - **步驟**: 打包 → 以 Trusted Publishing（OIDC）取得臨時 API 金鑰 → 推送到 nuget.org → 取消列出所有舊版本 → 更新滾動式的 `package-latest` GitHub Release
 
 ### 程式碼掃描（codeql）
