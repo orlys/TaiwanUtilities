@@ -1,5 +1,6 @@
 namespace TaiwanUtilities.UnitTests;
 
+using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -546,5 +547,509 @@ public sealed class SiteSampleTests
         // 「跟其他做法比較」：.NET 的 $ 允許結尾多一個換行
         Assert.True(regexNewline);
         Assert.False(newline);
+    }
+
+    // site/content/roc-date.md
+    [Fact]
+    public void RocDatePage_Samples_MatchDocumentedResults()
+    {
+        // Arrange
+        var gregorianDate = new DateTime(2025, 10, 24);
+        var earlyDate = new DateTime(1908, 6, 9);
+        var lastDayBeforeEra = new DateTime(1911, 12, 31);
+        var leapDay = new DateTime(2024, 2, 29);
+        var utcEvening = new DateTime(2025, 10, 24, 20, 0, 0, DateTimeKind.Utc);
+        var wallClockEvening = new DateTime(2025, 10, 24, 20, 0, 0);
+        var expectedAfternoon = new DateTime(2025, 10, 24, 14, 30, 0);
+        var expectedPaddedDate = new DateTime(2010, 1, 1);
+        var expectedOffset = new DateTimeOffset(2025, 10, 24, 20, 0, 0, TimeSpan.FromHours(8));
+        var expectedFormats = new Dictionary<string, string>
+        {
+            ["d"] = "112/03/05",
+            ["D"] = "112年3月5日",
+            ["t"] = "14:30:45",
+            ["T"] = "14時30分45秒",
+            ["f"] = "112/03/05 14:30:45",
+            ["F"] = "112年3月5日14時30分45秒",
+            ["g"] = "112/03/05 14:30:45",
+            ["G"] = "112年3月5日 14時30分45秒",
+            ["m"] = "112/03",
+            ["M"] = "112年03月",
+            ["民國日期"] = "民國一百一十二年三月五日",
+            ["日期"] = "一百一十二年三月五日",
+            ["時間"] = "十四時三十分四十五秒",
+            ["民國年"] = "民國一百一十二年",
+            ["年"] = "一百一十二年",
+            ["月"] = "三月",
+            ["日"] = "五日",
+            ["時"] = "十四時",
+            ["分"] = "三十分",
+            ["秒"] = "四十五秒",
+            ["yyy"] = "112",
+            ["MM"] = "03",
+            ["dd"] = "05",
+            ["HH"] = "14",
+            ["mm"] = "30",
+            ["ss"] = "45",
+            ["yyy/MM/dd"] = "112/03/05",
+        };
+        string[] expectedConstants =
+        [
+            "d", "D", "t", "T", "f", "F", "g", "G", "m", "M",
+            "民國日期", "日期", "時間", "民國年", "年", "月", "日", "時", "分", "秒",
+        ];
+
+        // Act
+        RocDateTime date = gregorianDate;
+        var year = date.Year;
+        var text = date.ToString("D");
+        DateTime gregorian = date;
+        RocDateTime early = earlyDate;
+        var earlyYear = early.Year;
+        var earlyText = early.ToString("D");
+        var shortGeneral = date.ToString("g");
+        var defaultText = date.ToString();
+        var eraDate = date.ToString("民國日期");
+
+        // 民國年怎麼換算
+        RocDateTime lastYearBeforeEra = lastDayBeforeEra;
+        var lastYear = lastYearBeforeEra.Year;
+        var built = new RocDateTime(-4, 6, 9);
+        DateTime builtGregorian = built;
+        var builtShort = built.ToString("d");
+        var builtChinese = built.ToString("民國日期");
+        var yearZero = Record.Exception(() => new RocDateTime(0, 1, 1));
+        var minText = RocDateTime.MinValue.ToString("D");
+        var maxText = RocDateTime.MaxValue.ToString("D");
+
+        // 解析
+        DateTime slash = RocDateTime.Parse("114/10/24");
+        DateTime full = RocDateTime.Parse("民國114年10月24日");
+        DateTime chinese = RocDateTime.Parse("民國一百一十四年十月二十四日");
+        DateTime beforeEra = RocDateTime.Parse("民前4年6月9日");
+        DateTime withTime = RocDateTime.Parse("114/10/24 14:30");
+        DateTime compact = RocDateTime.Parse("1141024");
+        DateTime compactWithZero = RocDateTime.Parse("0990101");
+        DateTime dashed = RocDateTime.Parse("114-10-24");
+        DateTime fullWidthDigits = RocDateTime.Parse("１１４年１０月２４日");
+        DateTime withSpaces = RocDateTime.Parse("114 年 10 月 24 日");
+        var notLeapYear = RocDateTime.TryParse("88/02/29", out _);
+
+        // 格式字串
+        var sample = new RocDateTime(112, 3, 5, 14, 30, 45);
+        var formatted = expectedFormats.Keys.ToDictionary(format => format, format => sample.ToString(format));
+        string[] constants =
+        [
+            RocDateTimeFormats.ShortDate, RocDateTimeFormats.LongDate, RocDateTimeFormats.ShortTime, RocDateTimeFormats.LongTime,
+            RocDateTimeFormats.ShortFull, RocDateTimeFormats.LongFull, RocDateTimeFormats.ShortGeneral, RocDateTimeFormats.LongGeneral,
+            RocDateTimeFormats.ShortYearMonth, RocDateTimeFormats.LongYearMonth, RocDateTimeFormats.EraDate, RocDateTimeFormats.Date,
+            RocDateTimeFormats.Time, RocDateTimeFormats.EraYear, RocDateTimeFormats.Year, RocDateTimeFormats.Month,
+            RocDateTimeFormats.Day, RocDateTimeFormats.Hour, RocDateTimeFormats.Minute, RocDateTimeFormats.Second,
+        ];
+        var sampleDefault = sample.ToString();
+
+        // 時區
+        RocDateTime fromUtc = utcEvening;
+        var fromUtcText = fromUtc.ToString("G");
+        RocDateTime wallClock = wallClockEvening;
+        var wallClockText = wallClock.ToString("G");
+        DateTimeOffset offset = wallClock;
+        DateTime backToDateTime = date;
+
+        // 要注意
+        var gregorianSlash = Record.Exception(() => RocDateTime.Parse("2025/10/24"));
+        var gregorianDash = RocDateTime.Parse("2025-10-24").ToString("D");
+        var minValue = Record.Exception(() => (RocDateTime)DateTime.MinValue);
+        var defaultValue = default(RocDateTime).ToString("D");
+        var fromNull = RocDateTime.From((DateTime?)null);
+        var literalUnits = sample.ToString("yyy年MM月dd日");
+        var fourDigitYear = sample.ToString("yyyy");
+        var interpolated = $"{sample:yyy}年{sample:MM}月{sample:dd}日";
+        var json = JsonSerializer.Serialize(new { Date = date });
+
+        // 跟其他做法比較
+        var calendar = new TaiwanCalendar();
+        var calendarYear = calendar.GetYear(gregorianDate);
+        var calendarEarly = Record.Exception(() => calendar.GetYear(earlyDate));
+        var shifted = leapDay.AddYears(-1911).ToString("yyy/MM/dd", CultureInfo.InvariantCulture);
+        RocDateTime rocLeapDay = leapDay;
+        var rocLeapDayText = rocLeapDay.ToString("d");
+        var subtracted = earlyDate.Year - 1911;
+        var gregorianDayOfWeek = gregorianDate.DayOfWeek;
+        var shiftedDayOfWeek = gregorianDate.AddYears(-1911).DayOfWeek;
+        var taiwanCulture = (CultureInfo)CultureInfo.GetCultureInfo("zh-TW").Clone();
+        var defaultCultureText = gregorianDate.ToString("yyy/MM/dd", taiwanCulture);
+        taiwanCulture.DateTimeFormat.Calendar = new TaiwanCalendar();
+        var taiwanCultureText = gregorianDate.ToString("yyy/MM/dd", taiwanCulture);
+
+        // Assert
+        Assert.Equal(114, year);
+        Assert.Equal("114年10月24日", text);
+        Assert.Equal(gregorianDate, gregorian);
+        Assert.Equal(-4, earlyYear);
+        Assert.Equal("民前4年6月9日", earlyText);
+        Assert.Equal("114/10/24", shortGeneral);
+        Assert.Equal("114年10月24日", defaultText);
+        Assert.Equal("民國一百一十四年十月二十四日", eraDate);
+
+        // 民國年怎麼換算
+        Assert.Equal(-1, lastYear);
+        Assert.Equal(earlyDate, builtGregorian);
+        Assert.Equal("^4/06/09", builtShort);
+        Assert.Equal("民國前四年六月九日", builtChinese);
+        Assert.IsType<ArgumentOutOfRangeException>(yearZero);
+        Assert.Equal("民前999年1月1日", minText);
+        Assert.Equal("999年12月31日", maxText);
+
+        // 解析
+        Assert.Equal(gregorianDate, slash);
+        Assert.Equal(gregorianDate, full);
+        Assert.Equal(gregorianDate, chinese);
+        Assert.Equal(earlyDate, beforeEra);
+        Assert.Equal(expectedAfternoon, withTime);
+        Assert.Equal(gregorianDate, compact);
+        Assert.Equal(expectedPaddedDate, compactWithZero);
+        Assert.Equal(gregorianDate, dashed);
+        Assert.Equal(gregorianDate, fullWidthDigits);
+        Assert.Equal(gregorianDate, withSpaces);
+        Assert.False(notLeapYear);
+
+        // 格式字串
+        Assert.Equal(expectedFormats, formatted);
+        Assert.Equal(expectedConstants, constants);
+        Assert.Equal("112年3月5日 14時30分45秒", sampleDefault);
+
+        // 時區
+        Assert.Equal("114年10月25日 4時0分0秒", fromUtcText);
+        Assert.Equal("114年10月24日 20時0分0秒", wallClockText);
+        Assert.Equal(expectedOffset, offset);
+        Assert.Equal(DateTimeKind.Unspecified, backToDateTime.Kind);
+
+        // 要注意
+        Assert.IsType<FormatException>(gregorianSlash);
+        Assert.Equal("202年5月1日", gregorianDash);
+        Assert.IsType<ArgumentOutOfRangeException>(minValue);
+        Assert.Equal("1年1月1日", defaultValue);
+        Assert.Null(fromNull);
+        Assert.Equal("112一百一十二年03三月05五日", literalUnits);
+        Assert.Equal("112年03月05日", interpolated);
+        Assert.Equal("112y", fourDigitYear);
+        Assert.Equal("{\"Date\":\"114\\u5E7410\\u670824\\u65E5\"}", json);
+
+        // 跟其他做法比較
+        Assert.Equal(114, calendarYear);
+        Assert.IsType<ArgumentOutOfRangeException>(calendarEarly);
+        Assert.Equal("113/02/28", shifted);
+        Assert.Equal("113/02/29", rocLeapDayText);
+        Assert.Equal(-3, subtracted);
+        Assert.Equal(DayOfWeek.Friday, gregorianDayOfWeek);
+        Assert.Equal(DayOfWeek.Wednesday, shiftedDayOfWeek);
+        Assert.Equal("2025/10/24", defaultCultureText);
+        Assert.Equal("114/10/24", taiwanCultureText);
+    }
+
+    // site/content/holidays.md
+    [Fact]
+    public void HolidaysPage_Samples_MatchDocumentedResults()
+    {
+        // Arrange
+        var bridgeDay = new DateTime(2025, 10, 24);
+        var expectedArmedForcesDay = new RocHoliday(true, RocHolidayRole.Soldier, "軍人節");
+        var expectedLaborDay2024 = new RocHoliday(true, RocHolidayRole.Labor, "勞動節");
+        var expectedLaborDay2025 = new RocHoliday(true, RocHolidayRole.All, "勞動節");
+        var expectedSaturday = new RocHoliday(true, RocHolidayRole.All, "週六");
+        var expectedSunday = new RocHoliday(true, RocHolidayRole.All, "週日");
+        var expectedWeekday = new RocHoliday(false, RocHolidayRole.None, "工作日");
+
+        // Act
+        var nationalDay = new RocDateTime(114, 10, 10).Holiday;
+        RocDateTime bridgeDate = bridgeDay;
+        var bridge = bridgeDate.Holiday;
+        var makeUpDate = new RocDateTime(114, 2, 8);
+        var makeUpDay = makeUpDate.Holiday;
+        var armedForcesDay = new RocDateTime(114, 9, 3).Holiday;
+        var laborDay2024 = new RocDateTime(113, 5, 1).Holiday;
+        var laborDay2025 = new RocDateTime(114, 5, 1).Holiday;
+        var saturday = new RocDateTime(114, 10, 11).Holiday;
+        var sunday = new RocDateTime(114, 10, 12).Holiday;
+        var weekday = new RocDateTime(114, 10, 15).Holiday;
+        var firstYear = RocHolidayDataSet.EmbeddedMinYear;
+        var covered1997 = RocHolidayDataSet.ContainsYear(1997);
+        var coveredRocYear = RocHolidayDataSet.ContainsYear(114);
+        var covered2025 = RocHolidayDataSet.ContainsYear(2025);
+        var oldNationalDay = new RocDateTime(86, 10, 10).Holiday;
+        var oldSaturday = new RocDateTime(86, 10, 11).Holiday;
+        var none = RocHoliday.None;
+        var nationalDayForLabor = nationalDay.IsHoliday && nationalDay.Role.HasFlag(RocHolidayRole.Labor);
+        var armedForcesDayForLabor = armedForcesDay.IsHoliday && armedForcesDay.Role.HasFlag(RocHolidayRole.Labor);
+        var bridgeDayOfWeek = bridgeDate.DayOfWeek;
+        var makeUpDayOfWeek = makeUpDate.DayOfWeek;
+
+        // Assert
+        Assert.True(nationalDay.IsHoliday);
+        Assert.Equal("國慶日", nationalDay.Description);
+        Assert.Equal(RocHolidayRole.All, nationalDay.Role);
+        Assert.True(bridge.IsHoliday);
+        Assert.Equal("補假", bridge.Description);
+        Assert.Equal(RocHolidayRole.All, bridge.Role);
+        Assert.False(makeUpDay.IsHoliday);
+        Assert.Equal("補行上班", makeUpDay.Description);
+        Assert.Equal(RocHolidayRole.None, makeUpDay.Role);
+
+        // RocHoliday 的欄位
+        Assert.Equal(expectedArmedForcesDay, armedForcesDay);
+        Assert.Equal(expectedLaborDay2024, laborDay2024);
+        Assert.Equal(expectedLaborDay2025, laborDay2025);
+        Assert.Equal(expectedSaturday, saturday);
+        Assert.Equal(expectedSunday, sunday);
+        Assert.Equal(expectedWeekday, weekday);
+
+        // 資料涵蓋的年份
+        Assert.Equal(1998, firstYear);
+        Assert.False(covered1997);
+        Assert.False(oldNationalDay.IsHoliday);
+        Assert.Null(oldNationalDay.Description);
+        Assert.False(oldSaturday.IsHoliday);
+        Assert.Equal(none, oldNationalDay);
+        Assert.False(none.IsHoliday);
+        Assert.Equal(RocHolidayRole.None, none.Role);
+        Assert.Null(none.Description);
+
+        // 要注意：Role 與西元年參數
+        Assert.True(nationalDayForLabor);
+        Assert.False(armedForcesDayForLabor);
+        Assert.False(coveredRocYear);
+        Assert.True(covered2025);
+
+        // 跟其他做法比較：只看星期六日
+        Assert.Equal(DayOfWeek.Friday, bridgeDayOfWeek);
+        Assert.Equal(DayOfWeek.Saturday, makeUpDayOfWeek);
+    }
+
+    // site/content/chinese-numerals.md
+    [Fact]
+    public void ChineseNumeralsPage_Samples_MatchDocumentedResults()
+    {
+        // Arrange
+        var expectedFormats = new Dictionary<string, string>
+        {
+            ["TW"] = "貳仟參佰陸拾玖",
+            ["tw"] = "二千三百六十九",
+            ["CN"] = "贰仟参佰陆拾玖",
+            ["cn"] = "二千三百六十九",
+            ["FW"] = "２３６９",
+            ["HW"] = "2369",
+        };
+        string[] expectedConstants = ["TW", "tw", "CN", "cn", "FW", "HW"];
+        var expectedCurrency = new Dictionary<decimal, (string Dollar, string Check)>
+        {
+            [123.45m] = ("壹佰貳拾參元肆角伍分", "壹佰貳拾參元整"),
+            [123.4m] = ("壹佰貳拾參元肆角整", "壹佰貳拾參元整"),
+            [123.99m] = ("壹佰貳拾參元玖角玖分", "壹佰貳拾參元整"),
+            [15m] = ("壹拾伍元整", "壹拾伍元整"),
+            [100000m] = ("壹拾萬元整", "壹拾萬元整"),
+            [1005m] = ("壹仟零伍元整", "壹仟零伍元整"),
+            [0.5m] = ("零元伍角整", "零元整"),
+            [-100m] = ("負壹佰元整", "負壹佰元整"),
+        };
+
+        // Act
+        var value = ChineseNumeric.Parse("二千三百六十九");
+        decimal number = value;
+        var upper = value.ToString("TW");
+        ChineseCurrency price = 123.45m;
+        var amount = price.ToString("twd");
+        var check = price.ToString("TWD");
+        var defaultAmount = price.ToString();
+
+        // 認得哪些寫法
+        decimal mixed = ChineseNumeric.Parse("貳千參陸九");
+        decimal digits = ChineseNumeric.Parse("一二三");
+        decimal large = ChineseNumeric.Parse("一億二千萬");
+        decimal fraction = ChineseNumeric.Parse("三點一四");
+        decimal negative = ChineseNumeric.Parse("負五");
+        decimal fullWidth = ChineseNumeric.Parse("２３６９");
+        decimal simplified = ChineseNumeric.Parse("贰仟参佰陆拾玖");
+        var twenty = ChineseNumeric.TryParse("廿一", out _);
+        var thirty = ChineseNumeric.TryParse("卅", out _);
+        var simplifiedTwo = ChineseNumeric.TryParse("两百", out _);
+
+        // 格式
+        var formatted = expectedFormats.Keys.ToDictionary(format => format, format => value.ToString(format));
+        string[] constants =
+        [
+            ChineseNumericFormats.TraditionalUppercase, ChineseNumericFormats.TraditionalLowercase,
+            ChineseNumericFormats.SimplifiedUppercase, ChineseNumericFormats.SimplifiedLowercase,
+            ChineseNumericFormats.FullWidth, ChineseNumericFormats.HalfWidth,
+        ];
+        var ten = ChineseNumeric.ToString(10m, "TW");
+        var zeroLower = ChineseNumeric.ToString(1005m, "tw");
+        var zeroUpper = ChineseNumeric.ToString(1005m, "TW");
+        var zeroTenThousands = ChineseNumeric.ToString(10010m, "TW");
+        var fractionText = ChineseNumeric.ToString(123.45m, "tw");
+        var grouped = value.ToString("N2", CultureInfo.InvariantCulture);
+        var wrongCase = Record.Exception(() => value.ToString("Tw"));
+
+        // 大寫金額
+        var currency = expectedCurrency.Keys.ToDictionary(
+            amountValue => amountValue,
+            amountValue => (new ChineseCurrency(amountValue).ToString("twd"), new ChineseCurrency(amountValue).ToString("TWD")));
+        var dollarConstant = ChineseCurrencyFormats.Dollar;
+        var checkConstant = ChineseCurrencyFormats.Check;
+        decimal parsedAmount = ChineseCurrency.Parse("壹佰貳拾參元肆角伍分");
+        decimal parsedRound = ChineseCurrency.Parse("一百二十三圓");
+        var withoutUnit = ChineseCurrency.TryParse("壹佰貳拾參", out _);
+        var smallestUnit = new ChineseCurrency(0.0000000001m).ToString("twd");
+        var centsOnly = new ChineseCurrency(0.05m).ToString("twd");
+
+        // 要注意
+        var tenThousandsNumeral = ChineseNumeric.ToString(100000m, "TW");
+        var tenThousandsCheck = new ChineseCurrency(100000m).ToString("TWD");
+        var currencyAsNumeral = Record.Exception(() => ChineseNumeric.Parse("一百二十三元"));
+        var roundAsNumeral = Record.Exception(() => ChineseNumeric.Parse("一百圓"));
+        var dimesAsNumeral = Record.Exception(() => ChineseNumeric.Parse("五角"));
+        var exactAsNumeral = Record.Exception(() => ChineseNumeric.Parse("壹佰元整"));
+        var currencyWrongCase = Record.Exception(() => price.ToString("Twd"));
+        var withPrefix = Record.Exception(() => ChineseCurrency.Parse("新臺幣壹佰元整"));
+        var withSymbol = Record.Exception(() => ChineseCurrency.Parse("NT$壹佰元整"));
+
+        // Assert
+        Assert.Equal(2369m, number);
+        Assert.Equal("貳仟參佰陸拾玖", upper);
+        Assert.Equal("壹佰貳拾參元肆角伍分", amount);
+        Assert.Equal("壹佰貳拾參元整", check);
+        Assert.Equal(amount, defaultAmount);
+
+        // 認得哪些寫法
+        Assert.Equal(2369m, mixed);
+        Assert.Equal(123m, digits);
+        Assert.Equal(120000000m, large);
+        Assert.Equal(3.14m, fraction);
+        Assert.Equal(-5m, negative);
+        Assert.Equal(2369m, fullWidth);
+        Assert.Equal(2369m, simplified);
+        Assert.False(twenty);
+        Assert.False(thirty);
+        Assert.False(simplifiedTwo);
+
+        // 格式
+        Assert.Equal(expectedFormats, formatted);
+        Assert.Equal(expectedConstants, constants);
+        Assert.Equal("拾", ten);
+        Assert.Equal("一千〇五", zeroLower);
+        Assert.Equal("壹仟零伍", zeroUpper);
+        Assert.Equal("壹萬零壹拾", zeroTenThousands);
+        Assert.Equal("一百二十三點四五", fractionText);
+        Assert.Equal("2,369.00", grouped);
+        Assert.IsType<FormatException>(wrongCase);
+
+        // 大寫金額
+        Assert.Equal(expectedCurrency, currency);
+        Assert.Equal("twd", dollarConstant);
+        Assert.Equal("TWD", checkConstant);
+        Assert.Equal(123.45m, parsedAmount);
+        Assert.Equal(123m, parsedRound);
+        Assert.False(withoutUnit);
+        Assert.Equal("零元壹塵", smallestUnit);
+        Assert.Equal("零元伍分", centsOnly);
+
+        // 要注意
+        Assert.Equal("拾萬", tenThousandsNumeral);
+        Assert.Equal("壹拾萬元整", tenThousandsCheck);
+        Assert.IsType<FormatException>(currencyAsNumeral);
+        Assert.IsType<FormatException>(roundAsNumeral);
+        Assert.IsType<FormatException>(dimesAsNumeral);
+        Assert.IsType<FormatException>(exactAsNumeral);
+        Assert.IsType<FormatException>(currencyWrongCase);
+        Assert.IsType<FormatException>(withPrefix);
+        Assert.IsType<FormatException>(withSymbol);
+    }
+
+    // site/content/profanity.md
+    [Fact]
+    public void ProfanityPage_Samples_MatchDocumentedResults()
+    {
+        // Arrange
+        var text = "靠北，又塞車了";
+        var direction = "車子靠北邊走";
+        var playground = "今天在操場跑步三圈";
+        var cadre = "幹部開會";
+        var ambiguous = "這件事誰來幹";
+
+        // Act
+        var hit = ChineseProfanity.Contains(text);
+        var masked = ChineseProfanity.Replace(text);
+        var stars = ChineseProfanity.Replace(text, '*');
+        var fullWidthStars = ChineseProfanity.Replace(text, ProfanityReplacementCharacters.FullWidthAsterisk);
+        var road = ChineseProfanity.Contains(direction);
+        var field = ChineseProfanity.Contains(playground);
+
+        // 會偵測哪些寫法
+        var homophone = ChineseProfanity.Contains("靠杯喔");
+        var spaced = ChineseProfanity.Contains("靠.北");
+        var spacedMasked = ChineseProfanity.Replace("靠 北啦");
+        var cadreHit = ChineseProfanity.Contains(cadre);
+        var zhuyin = ChineseProfanity.Contains("靠ㄅㄟ");
+        var fullWidthEnglish = ChineseProfanity.Contains("ｆｕｃｋ");
+        var accusation = ChineseProfanity.Contains("瘋子");
+        var addressedAccusation = ChineseProfanity.Contains("你這個瘋子");
+        var insultWithoutProfanity = ChineseProfanity.Contains("你很沒用");
+        var livestockStrict = ChineseProfanity.Contains("母豬價格上漲");
+        var livestockLenient = ChineseProfanity.Contains("母豬價格上漲", ChineseProfanityMode.Lenient);
+        var unchanged = ChineseProfanity.Replace(playground);
+
+        // 兩種模式
+        var strict = ChineseProfanity.Contains(ambiguous);
+        var lenient = ChineseProfanity.Contains(ambiguous, ChineseProfanityMode.Lenient);
+        var both = ChineseProfanity.Contains("幹，好煩", ChineseProfanityMode.Lenient);
+        var strictMasked = ChineseProfanity.Replace(ambiguous);
+        var lenientMasked = ChineseProfanity.Replace(ambiguous, ChineseProfanityMode.Lenient);
+
+        // 要注意
+        var fromNull = ChineseProfanity.Contains(null);
+        var replaceNull = ChineseProfanity.Replace(null);
+        var undefinedMode = Record.Exception(() => ChineseProfanity.Contains(text, (ChineseProfanityMode)2));
+
+        // 跟其他做法比較
+        var naivePlayground = playground.Contains('操');
+        var naiveCadre = cadre.Contains('幹');
+
+        // Assert
+        Assert.True(hit);
+        Assert.Equal("○○，又塞車了", masked);
+        Assert.Equal("**，又塞車了", stars);
+        Assert.Equal("＊＊，又塞車了", fullWidthStars);
+        Assert.False(road);
+        Assert.False(field);
+
+        // 會偵測哪些寫法
+        Assert.True(homophone);
+        Assert.True(spaced);
+        Assert.Equal("○○○啦", spacedMasked);
+        Assert.False(cadreHit);
+        Assert.False(zhuyin);
+        Assert.True(fullWidthEnglish);
+        Assert.False(accusation);
+        Assert.True(addressedAccusation);
+        Assert.False(insultWithoutProfanity);
+        Assert.True(livestockStrict);
+        Assert.False(livestockLenient);
+        Assert.Same(playground, unchanged);
+
+        // 兩種模式
+        Assert.True(strict);
+        Assert.False(lenient);
+        Assert.True(both);
+        Assert.Equal("這件事誰來○", strictMasked);
+        Assert.Equal(ambiguous, lenientMasked);
+
+        // 要注意
+        Assert.False(fromNull);
+        Assert.Null(replaceNull);
+        Assert.IsType<ArgumentOutOfRangeException>(undefinedMode);
+
+        // 跟其他做法比較
+        Assert.True(naivePlayground);
+        Assert.True(naiveCadre);
     }
 }
