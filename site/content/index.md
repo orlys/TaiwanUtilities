@@ -1,19 +1,12 @@
 ---
-title: TaiwanUtilities
-description: 台灣常用資料的 .NET 工具庫。
+title: TaiwanUtilities：台灣 .NET 工具庫（郵遞區號、證號、民國日期）
+description: 台灣在地資料的 .NET 程式庫：中華郵政 3+3 郵遞區號查詢、地址解析與官方英文地址、身分證字號／統一編號／自然人憑證／電子發票載具與捐贈碼的驗證與產生、民國日期與國定假日、中文數字與大寫金額、中文髒話過濾。資料內嵌於套件，執行期不讀檔、不連線。
 path: /
 order: 0
-nav: 首頁
 ---
-# TaiwanUtilities：台灣 .NET 工具庫（郵遞區號、證號、民國日期）
+# 台灣 .NET 工具庫 TaiwanUtilities
 
-台灣常用資料的 .NET 工具庫，暫時的首頁內容，用來確認樣式。
-
-## 安裝 {#install}
-
-```shell 安裝
-dotnet add package TaiwanUtilities
-```
+處理台灣在地資料的 .NET 程式庫：地址與郵遞區號、中文數字與金額、民國日期與國定假日、證號的驗證與產生、中文髒話過濾。資料都編在套件裡，[執行期不讀檔也不連線](/faq#offline)，裝好就能直接呼叫。
 
 :::stats
 - **約 8 萬** 郵局投遞規則
@@ -21,37 +14,37 @@ dotnet add package TaiwanUtilities
 - **4 個** .NET 目標框架
 :::
 
-## 功能 {#features}
+## 怎麼安裝與開始使用？ {#install}
 
-:::cards
-- [郵遞區號查詢](/#install) 地址查 3+3 郵遞區號，也能驗證地址，詳見[安裝](/#install)。 `ZipCode`
-- [身分證與統一編號驗證](/#checksum) 五種證號的檢查碼驗證。 `TaiwanIdentifiers`
-- [中文數字與大寫金額](/#about) 壹萬貳仟元整與 decimal 互轉。 `ChineseNumeric` `ChineseCurrency`
-:::
+用 .NET CLI 從 NuGet 安裝 TaiwanUtilities 套件。所有型別都在 `TaiwanUtilities` 命名空間，加上 `using TaiwanUtilities;` 就能直接呼叫，不需要初始化或設定。套件支援 .NET 10、.NET 8、.NET Standard 2.0 與 .NET Framework 4.7.2，各版本的差異見[常見問題](/faq#dotnet-versions)。
 
-## 身分證檢查碼怎麼算？ {#checksum}
-
-:::checksum
-1. 字母換成數字（例：Y → 31）
-2. 各位數乘上權重（1 9 8 7 6 5 4 3 2 1 1）
-3. 加總（例：Y190290172 的總和 140）
-4. 能被 10 整除就有效（✓）
-:::
-
-```csharp 驗證身分證字號
-using TaiwanUtilities;
-
-var valid = TaiwanIdentifiers.NationalIdentificationCardNumber.Validate("Y190290172"); // true
+```shell 安裝指令
+dotnet add package TaiwanUtilities
 ```
 
-## 關於 {#about}
+```csharp 最短範例
+using TaiwanUtilities;
 
-這一段是暫時的內容，之後會改寫。資料都編在套件裡，執行期不讀檔也不連線，例如 `TaiwanIdentifiers.NationalIdentificationCardNumber.Validate`。
+if (ZipCode.Find("台北市信義區市府路1號") is ZipCodeFoundResult found)
+{
+    Console.WriteLine(found.ZipCode); // 110204
+}
 
-- **資料內嵌**：執行期不讀檔、不連線
-- **目標框架**：`net10.0`、`net8.0`、`netstandard2.0`、`net472`
+bool valid = TaiwanIdentifiers.UnifiedBusinessNumber.Validate("12345675"); // true
 
-| 功能 | 型別 |
-|---|---|
-| 郵遞區號 | `ZipCode` |
-| 證號 | `TaiwanIdentifiers.NationalIdentificationCardNumber` |
+RocDateTime date = new DateTime(2025, 10, 24);
+Console.WriteLine(date.ToString("D")); // 114年10月24日
+```
+
+## 有哪些功能？ {#features}
+
+TaiwanUtilities 涵蓋六個功能領域：郵遞區號、地址、證號、民國日期、中文數字與髒話過濾，每個領域都有一個入口型別。下面每張卡片連到該功能的說明頁，頁內有可以直接執行的範例、型別與方法對照表、常見誤用，以及跟其他做法的比較。
+
+:::cards
+- [郵遞區號](/zipcode) 用地址查 3+3 郵遞區號、驗證地址，打到一半的地址也能列出候選。 `ZipCode`
+- [地址](/address) 把地址拆成縣市、路、巷、號、樓，也能[轉成中華郵政格式的英文地址](/address-english)。 `PostalAddress`
+- [證號](/identifiers) 驗證身分證字號、統一編號、自然人憑證、手機條碼與捐贈碼，也能產生測試用的號碼。 `TaiwanIdentifiers`
+- [民國日期](/roc-date) 民國日期的解析與格式化，可以和 DateTime 互轉，也能[查國定假日與補班日](/holidays)。 `RocDateTime` `RocHolidayDataSet`
+- [中文數字](/chinese-numerals) 中文數字、大寫金額與 decimal 互轉，支票寫法照中央銀行的規範。 `ChineseNumeric` `ChineseCurrency`
+- [髒話過濾](/profanity) 偵測並遮蔽中文髒話，認得國語、閩南語用字與刻意規避的寫法。 `ChineseProfanity`
+:::
