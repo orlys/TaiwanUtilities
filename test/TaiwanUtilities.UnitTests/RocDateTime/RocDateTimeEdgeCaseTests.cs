@@ -230,6 +230,14 @@ public sealed class RocDateTimeEdgeCaseTests
     [InlineData("二〇〇一〇一一四")]
     [InlineData("20010114 30")]
     [InlineData("19000101")]
+    // 開頭恰好四位數，年月日都用分隔寫開：不論年份都是西元
+    [InlineData("1799-12-31")]
+    [InlineData("1799/12/31 14:30")]
+    [InlineData("1799年12月31日")]
+    [InlineData("1799 12 31")]
+    [InlineData("2100/01/01")]
+    [InlineData("2100-1-1")]
+    [InlineData("0999/1/1")]
     // 其他認不得的寫法：無效字元、四位數的民國年、日期與時間黏在一起的西元
     [InlineData("114.10.24")]
     [InlineData("１１４／１０／２４")]
@@ -401,7 +409,6 @@ public sealed class RocDateTimeEdgeCaseTests
     [Theory]
     [InlineData("21001231", 210, 1, 23, 1, 0, 0)]
     [InlineData("17991231", 17, 9, 9, 12, 31, 0)]
-    [InlineData("1799-12-31", 179, 9, 1, 2, 31, 0)]
     public void TryParse_GregorianYearOutsideTheRejectedRange_IsSplitAsAnRocDate(
         string input,
         int year,
