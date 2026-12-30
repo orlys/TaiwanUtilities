@@ -36,10 +36,10 @@ jobs:
         id: update
         run: |
           dotnet run --project tools/dotnet-versions/DotNetVersionUpdater/ --configuration Release
-          if git diff --quiet; then
+          if git diff --quiet -- Directory.Build.props global.json; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
-            git diff
+            git diff -- Directory.Build.props global.json
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
 
@@ -59,13 +59,14 @@ jobs:
         if: steps.update.outputs.changed == 'true'
         run: t4 ${{ github.workspace }}/src/TaiwanUtilities/RocDateTime/RocHolidayDataSet.tt
 
-      - name: Build library
+      # 建置與測試跟 ci.yml 一樣涵蓋整個方案；這裡沒過的版本推上去，main 會一直是紅的
+      - name: Build
         if: steps.update.outputs.changed == 'true'
-        run: dotnet build src/TaiwanUtilities/ --configuration Release
+        run: dotnet build --configuration Release
 
       - name: Test
         if: steps.update.outputs.changed == 'true'
-        run: dotnet test test/TaiwanUtilities.UnitTests/ --configuration Release
+        run: dotnet test --configuration Release --no-build
 
       - name: Commit and push
         id: commit

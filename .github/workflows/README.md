@@ -78,7 +78,7 @@
 1. 用目前 `global.json` 的 SDK 跑 `tools/dotnet-versions/DotNetVersionUpdater.Tests`
 2. 執行 `tools/dotnet-versions/DotNetVersionUpdater`：讀微軟的 [releases-index.json](https://builds.dotnet.microsoft.com/dotnet/release-metadata/releases-index.json)，release-type 為 `lts` 且 support-phase 為 `active` 或 `maintenance` 的版本算仍受支援
 3. 改寫 `Directory.Build.props` 的 `SupportedNetTargetFrameworks`（程式庫，另加 netstandard2.0 與 net472）、`LatestNetTargetFramework`（單一目標的測試與工具專案），以及 `global.json` 的 SDK 版本
-4. 沒有變動就結束；有變動就依改寫後的 `global.json` 重新安裝 SDK，建置程式庫、跑單元測試，通過才 commit 並推送，再觸發 CI 發佈。
+4. 沒有變動就結束；有變動就依改寫後的 `global.json` 重新安裝 SDK，跟 ci.yml 一樣建置整個方案、跑所有測試，通過才 commit 並推送，再觸發 CI 發佈。
    建置或測試失敗時 job 失敗，不推送
 
 所有 workflow 的 .NET SDK 都由 `global.json` 決定（`actions/setup-dotnet` 的 `global-json-file`），這個 workflow 不必改 workflow 檔（`GITHUB_TOKEN` 不能推送 `.github/workflows` 的變更）。
