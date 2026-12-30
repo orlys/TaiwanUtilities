@@ -88,6 +88,58 @@ public sealed class LlmsTextTests
     }
 
     [Fact]
+    public void VerifyTypeTable_WithoutTable_ReportsError()
+    {
+        // Act
+        var actual = LlmsText.VerifyTypeTable("> 引言\n\n只有文字\n", typeof(TaiwanUtilities.ZipCode).Assembly);
+
+        // Assert
+        Assert.Single(actual);
+    }
+
+    [Fact]
+    public void VerifyTypeTable_WithRenamedHeader_ReportsError()
+    {
+        // Act
+        var actual = LlmsText.VerifyTypeTable("| 用途 | 命名空間 | 呼叫 | 回傳 |\n|---|---|---|---|\n" + Row("ZipCode.Find(string)", "ZipCodeResult"), typeof(TaiwanUtilities.ZipCode).Assembly);
+
+        // Assert
+        Assert.NotEmpty(actual);
+    }
+
+    [Theory]
+    [InlineData("ZipCode")]
+    [InlineData("ZipCode()")]
+    public void VerifyTypeTable_WithCallWithoutDot_ReportsCall(string call)
+    {
+        // Act
+        var actual = Verify(Row(call, "bool"));
+
+        // Assert
+        Assert.Contains(actual, error => error.Contains(call, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void VerifyTypeTable_WithNullableMismatch_ReportsCall()
+    {
+        // Act
+        var actual = Verify(Row("PostalAddress.ToEnglish()", "string"));
+
+        // Assert
+        Assert.Contains(actual, error => error.Contains("PostalAddress.ToEnglish", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void VerifyTypeTable_WithRowNotFourColumns_ReportsError()
+    {
+        // Act
+        var actual = Verify("| 驗證 | `TaiwanUtilities` | `ZipCode.Find(string)` |\n");
+
+        // Assert
+        Assert.Single(actual);
+    }
+
+    [Fact]
     public void CreateIndex_ForPages_ListsTwinsInOrder()
     {
         // Arrange

@@ -62,6 +62,7 @@ internal static class LlmsText
     {
         var errors = new List<string>();
         var inTable = false;
+        var foundHeader = false;
 
         foreach (var line in introMarkdown.Replace("\r\n", "\n").Split('\n'))
         {
@@ -77,6 +78,7 @@ internal static class LlmsText
             if (cells.Length > 0 && cells[0] is "需求")
             {
                 inTable = true;
+                foundHeader = true;
 
                 continue;
             }
@@ -99,6 +101,11 @@ internal static class LlmsText
             {
                 errors.Add($"型別對照表：{cells[2]}：{error}");
             }
+        }
+
+        if (foundHeader is false)
+        {
+            errors.Add("型別對照表：找不到表頭「| 需求 | 命名空間 | 呼叫 | 回傳 |」，沒有東西可以檢查。");
         }
 
         return errors;
@@ -152,6 +159,11 @@ internal static class LlmsText
         if (type is null || type.IsPublic is false)
         {
             return $"找不到公開型別 {path[0]}";
+        }
+
+        if (path.Length < 2)
+        {
+            return "呼叫要寫成「型別.成員」";
         }
 
         if (type.Namespace != namespaceName)
