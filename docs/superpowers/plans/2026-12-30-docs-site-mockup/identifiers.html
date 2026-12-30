@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>證號驗證</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&amp;family=IBM+Plex+Mono:wght@400;500;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#111;text-decoration:none}a:hover{color:#4a4a4a}
+</style>
+</helmet>
+<div style="width: 390px; height: 1900px; box-sizing: border-box; padding: 28px 20px 24px; background: #fff; color: #111; font-family: 'Noto Sans TC', 'Microsoft JhengHei', sans-serif; line-height: 1.5; display: flex; flex-direction: column; gap: 24px">
+  <header style="display: flex; flex-direction: column; gap: 14px">
+    <div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 12px">
+      <h1 style="margin: 0; font-size: 30px; line-height: 1.15; letter-spacing: .2em; font-weight: 900">證號<br>驗證</h1>
+      <div style="text-align: right; font-family: 'IBM Plex Mono', monospace; line-height: 1.35">
+        <a href="Main.dc.html" style="display: block; font-size: 13px; letter-spacing: .24em; font-weight: 700">TAIWANUTILITIES</a>
+        <span style="font-size: 12px; letter-spacing: .18em; color: #6e6e6e">TAIWANIDENTIFIERS</span>
+      </div>
+    </div>
+    <div style="height: 4px; background: #111"></div>
+    <div style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #6e6e6e"><a href="Main.dc.html" style="color: #4a4a4a; text-decoration: underline">首頁</a> › 證號驗證</div>
+  </header>
+
+  <section style="display: flex; flex-direction: column; gap: 10px">
+    <p style="margin: 0; font-size: 19px; font-weight: 700; line-height: 1.45">用 C# 驗證身分證字號、統一編號、自然人憑證與電子發票載具</p>
+    <p style="margin: 0; font-size: 16px; line-height: 1.75">五種證號都從 <code style="font-family: 'IBM Plex Mono', monospace; font-size: 14px">TaiwanIdentifiers</code> 取得，每一種都能驗證，也能產生測試用的號碼。驗證只看格式與檢查碼，不會查號碼是否真的存在。</p>
+  </section>
+
+  <section style="border: 2px solid #111; border-radius: 14px; background: #f6f6f6; overflow: hidden">
+    <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 10px 8px 16px; border-bottom: 1.5px solid #111; background: #fff">
+      <span style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; letter-spacing: .16em; font-weight: 700">C#</span>
+      <button type="button" style="font-family: 'Noto Sans TC', sans-serif; font-size: 14px; font-weight: 500; color: #111; background: #fff; border: 1.5px solid #111; border-radius: 999px; padding: 6px 14px; min-height: 36px">複製</button>
+    </div>
+    <pre style="margin: 0; padding: 14px 16px; overflow-x: auto; font-family: 'IBM Plex Mono', monospace; font-size: 13px; line-height: 1.65">using TaiwanUtilities;
+
+// 身分證字號
+TaiwanIdentifiers
+  .NationalIdentificationCardNumber
+  .Validate("Y190290172"); // true
+
+// 營利事業統一編號
+TaiwanIdentifiers.UnifiedBusinessNumber
+  .Validate("12345675");   // true</pre>
+  </section>
+
+  <section style="display: flex; flex-direction: column; gap: 10px">
+    <h2 style="margin: 0; font-size: 14px; letter-spacing: .26em; font-weight: 700">五種證號<em style="font-style: normal; font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: .16em; color: #6e6e6e; margin-left: 8px">5 TYPES</em></h2>
+    <div style="border: 1.5px solid #111; border-radius: 10px; padding: 9px 14px"><b style="font-size: 16px">身分證字號</b><div style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #4a4a4a; overflow-wrap: anywhere">NationalIdentificationCardNumber</div></div>
+    <div style="border: 1.5px solid #111; border-radius: 10px; padding: 9px 14px"><b style="font-size: 16px">營利事業統一編號</b><div style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #4a4a4a; overflow-wrap: anywhere">UnifiedBusinessNumber</div></div>
+    <div style="border: 1.5px solid #111; border-radius: 10px; padding: 9px 14px"><b style="font-size: 16px">自然人憑證號碼</b><div style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #4a4a4a; overflow-wrap: anywhere">CitizenDigitalCertificateNumber</div></div>
+    <div style="border: 1.5px solid #111; border-radius: 10px; padding: 9px 14px"><b style="font-size: 16px">電子發票手機條碼</b><div style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #4a4a4a; overflow-wrap: anywhere">ElectronicInvoiceMobileBarCode</div></div>
+    <div style="border: 1.5px solid #111; border-radius: 10px; padding: 9px 14px"><b style="font-size: 16px">電子發票捐贈碼</b><div style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #4a4a4a; overflow-wrap: anywhere">ElectronicInvoiceDonateCode</div></div>
+  </section>
+
+  <section style="display: flex; flex-direction: column; gap: 0">
+    <h2 style="margin: 0 0 12px; font-size: 14px; letter-spacing: .26em; font-weight: 700">身分證檢查碼怎麼算</h2>
+    <div style="border: 2px solid #111; border-radius: 14px; padding: 11px 14px; text-align: center"><b style="font-size: 16px">字母換成兩位數</b><div style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #4a4a4a">Y → 31，得到 11 個數字</div></div>
+    <div style="text-align: center; font-family: 'IBM Plex Mono', monospace; font-size: 15px; line-height: 1; padding: 6px 0">↓</div>
+    <div style="border: 2px solid #111; border-radius: 14px; padding: 11px 14px; text-align: center"><b style="font-size: 16px">依序乘上權數</b><div style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #4a4a4a">1 9 8 7 6 5 4 3 2 1 1</div></div>
+    <div style="text-align: center; font-family: 'IBM Plex Mono', monospace; font-size: 15px; line-height: 1; padding: 6px 0">↓</div>
+    <div style="border: 2px solid #111; border-radius: 999px; background: #f6f6f6; padding: 11px 14px; text-align: center"><b style="font-size: 16px">總和可被 10 整除</b><div style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #4a4a4a">Y190290172 → 總和 140 ✓</div></div>
+  </section>
+
+  <section style="display: flex; flex-direction: column; gap: 10px">
+    <h2 style="margin: 0; font-size: 14px; letter-spacing: .26em; font-weight: 700">要注意</h2>
+    <ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 9px; font-size: 15px">
+      <li style="display: flex; gap: 10px"><span style="flex: none; width: 9px; height: 9px; background: #111; margin-top: 8px"></span><span><b>統一編號新規則</b> · 2023 年起檢查碼放寬為可被 5 整除，預設採新規則</span></li>
+      <li style="display: flex; gap: 10px"><span style="flex: none; width: 9px; height: 9px; background: #111; margin-top: 8px"></span><span><b>applyOldRules</b> · 身分證也接受 2021 年以前核發的舊式統一證號</span></li>
+      <li style="display: flex; gap: 10px"><span style="flex: none; width: 9px; height: 9px; background: #111; margin-top: 8px"></span><span><b>Generate()</b> · 產生的號碼一定通過驗證，只當測試資料用</span></li>
+    </ul>
+  </section>
+
+  <section style="display: flex; flex-direction: column; gap: 10px">
+    <h2 style="margin: 0; font-size: 14px; letter-spacing: .26em; font-weight: 700">其他功能</h2>
+    <div style="display: flex; flex-wrap: wrap; gap: 8px">
+      <a href="#" style="font-size: 14px; border: 1.5px solid #111; border-radius: 999px; padding: 8px 14px; font-weight: 500">郵遞區號查詢</a>
+      <a href="#" style="font-size: 14px; border: 1.5px solid #111; border-radius: 999px; padding: 8px 14px; font-weight: 500">地址解析</a>
+      <a href="#" style="font-size: 14px; border: 1.5px solid #111; border-radius: 999px; padding: 8px 14px; font-weight: 500">民國日期</a>
+      <a href="#" style="font-size: 14px; border: 1.5px solid #111; border-radius: 999px; padding: 8px 14px; font-weight: 500">中文數字</a>
+      <a href="#" style="font-size: 14px; border: 1.5px solid #111; border-radius: 999px; padding: 8px 14px; font-weight: 500">髒話過濾</a>
+    </div>
+  </section>
+
+  <footer style="margin-top: auto; border-top: 1px solid #d9d9d9; padding-top: 10px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #6e6e6e">
+    <span>/TaiwanUtilities/identifiers</span><span>v3.0</span>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>
