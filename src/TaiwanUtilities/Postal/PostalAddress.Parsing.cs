@@ -209,8 +209,9 @@ partial class PostalAddress
                 components.City = name;
             }
 
-            // 解析區鄉鎮市
-            if (unit is "區" or "鄉" or "鎮" || (unit == "市" && !string.IsNullOrEmpty(components.City) && components.City!.EndsWith("縣")))
+            // 解析區鄉鎮市；已有行政區時，後面以「區、鎮、鄉、市」結尾的是路名（茂林社區、二鎮）或大樓分區（B區）
+            if (string.IsNullOrEmpty(components.District) &&
+                (unit is "區" or "鄉" or "鎮" || (unit == "市" && !string.IsNullOrEmpty(components.City) && components.City!.EndsWith("縣"))))
             {
                 components.District = name + unit;
             }

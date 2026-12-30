@@ -458,7 +458,9 @@ internal class AddressTokenizer
             }
         }
 
-        if (road.Length > 0 && IsTokenUnit(road[road.Length - 1]) && road[road.Length - 1] is not ('村' or '里'))
+        // 只有路型單位拆成「名稱＋單位」；以村里、區鎮鄉市、號樓層室結尾的路名鍵（茂林社區、二鎮、十三層）整串當地名，
+        // 免得被當成行政區、村里或樓層
+        if (road.Length > 0 && road[road.Length - 1] is '路' or '街' or '道' or '段' or '巷' or '弄' or '衖' or '線')
         {
             tokens.Add([string.Empty, string.Empty, road[..^1], road[^1..]]);
         }

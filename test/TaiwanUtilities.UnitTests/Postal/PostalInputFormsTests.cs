@@ -28,8 +28,46 @@ public sealed class PostalInputFormsTests
     {
         // Act
         var result = ZipCode.Find(address);
+        var components = PostalAddress.Parse(address).ValidateComponents();
 
         // Assert
         Assert.Equal(expected, result.ShouldBeFound().ZipCode);
+        Assert.True(components.IsValid);
+    }
+
+    // 路名以「區、鎮、鄉、市」結尾：不能當成行政區蓋掉前面的行政區
+    [Theory]
+    // 新北市石門區茂林社區：「全」253001
+    [InlineData("新北市石門區茂林社區1號", "253001")]
+    // 臺南市官田區二鎮：「連  56號以下」720007
+    [InlineData("臺南市官田區二鎮1號", "720007")]
+    // 宜蘭縣蘇澳鎮港區：「連  49號以下」270011
+    [InlineData("宜蘭縣蘇澳鎮港區1號", "270011")]
+    // 新竹縣竹東鎮大鄉：「全」310014
+    [InlineData("新竹縣竹東鎮大鄉1號", "310014")]
+    // 桃園市桃園區南市：「全」330003
+    [InlineData("桃園市桃園區南市1號", "330003")]
+    // 臺北市信義區市府路：「1號」110204；門牌後的「B區」是大樓分區
+    [InlineData("臺北市信義區市府路1號B區1樓", "110204")]
+    public void Find_RoadOrTextEndingInADistrictUnit_KeepsTheDistrict(string address, string expected)
+    {
+        // Act
+        var result = ZipCode.Find(address);
+        var components = PostalAddress.Parse(address).ValidateComponents();
+
+        // Assert
+        Assert.Equal(expected, result.ShouldBeFound().ZipCode);
+        Assert.True(components.IsValid);
+    }
+
+    [Fact]
+    public void Parse_TextEndingInADistrictUnitAfterTheNumber_KeepsTheDistrict()
+    {
+        // Act
+        var address = PostalAddress.Parse("臺北市信義區市府路1號B區1樓");
+
+        // Assert
+        Assert.Equal("信義區", address.District);
+        Assert.Equal("市府路", address.Road);
     }
 }
