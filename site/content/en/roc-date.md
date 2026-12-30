@@ -1,6 +1,6 @@
 ---
-title: ROC Date Conversion in C#: Minguo Year to Gregorian and Back
-description: Handle Republic of China (Minguo) calendar dates in C#. RocDateTime converts implicitly to and from DateTime and DateTimeOffset, parses strings such as 民國114年10月24日 and 1141024, and formats 114/10/24 or dates in Chinese numerals, including dates before 1912. Also compares the limits of TaiwanCalendar and AddYears(-1911) with leap days and pre-1912 dates.
+title: ROC Date Conversion in C#: Minguo Year to Gregorian
+description: Convert between Gregorian and ROC (Minguo) dates in C#: parse strings such as 民國114年10月24日, format ROC dates, and handle dates before 1912.
 path: /en/roc-date
 order: 40
 nav: ROC dates
@@ -11,7 +11,7 @@ nav: ROC dates
 
 ## How do I convert a Gregorian date to an ROC year in C#? {#quick-start}
 
-Install TaiwanUtilities from NuGet and assign a `DateTime` to a `RocDateTime`: `Year` is the ROC year, `ToString("D")` gives 114年10月24日, and assigning it back to a `DateTime` returns the Gregorian date. Dates before the ROC era work too, with a negative `Year` and text such as 民前4年 (4 years before the ROC). All the types are in the `TaiwanUtilities` namespace and need no initialisation.
+Install TaiwanUtilities from NuGet and assign a `DateTime` to a `RocDateTime`: `Year` is the ROC year, `ToString("D")` gives 114年10月24日, and assigning it back to a `DateTime` returns the Gregorian date. Dates before the ROC era work too, with a negative `Year` and text such as 民前4年 (4 years before the ROC). All the types are in the `TaiwanUtilities` namespace and need no initialization.
 
 ```shell Install
 dotnet add package TaiwanUtilities
@@ -49,7 +49,7 @@ The ROC date type is `RocDateTime`, an immutable struct that converts implicitly
 | Get today's date | [`RocDateTime.Today`](/api/roc-date-time#today) (Chinese) | `RocDateTime` |
 | Look up the day's public holiday | [`RocDateTime.Holiday`](/api/roc-date-time#holiday) (Chinese) | [`RocHoliday`](/en/holidays) |
 
-`Year` is the ROC year, negative before the era; `Month`, `Day`, `Hour`, `DayOfWeek` and the other properties match `DateTime`, and `IsBeforeEra` says whether the date falls before ROC year 1. The supported range runs from 1 January, 999 years before the ROC era, to 31 December of ROC year 999, exposed as `RocDateTime.MinValue` and `RocDateTime.MaxValue`.
+`Year` is the ROC year, negative before the era; `Month`, `Day`, `Hour`, `DayOfWeek` and the other properties match `DateTime`, and `IsBeforeEra` says whether the date falls before ROC year 1. The supported range runs from January 1, 999 years before the ROC era, to December 31 of ROC year 999, exposed as `RocDateTime.MinValue` and `RocDateTime.MaxValue`.
 
 ## How do ROC years convert, and how are dates before 1912 written? {#year-conversion}
 
@@ -69,7 +69,7 @@ Numeric formats mark years before the era with `^` (`RocDateTime.BeforeEraSymbol
 
 ## How do I parse an ROC date string? {#parse}
 
-`RocDateTime.Parse` understands 114/10/24 with slashes or hyphens, the compact 1141024, 民國114年10月24日 and 民前4年6月9日, as well as forms written in Chinese numerals or full-width digits, optionally followed by a time. Unrecognised strings and dates that don't exist throw `FormatException`; use `TryParse` if you'd rather not handle exceptions. A Gregorian 2025-10-24, however, is parsed as an ROC year without any exception.
+`RocDateTime.Parse` understands 114/10/24 with slashes or hyphens, the compact 1141024, 民國114年10月24日 and 民前4年6月9日, as well as forms written in Chinese numerals or full-width digits, optionally followed by a time. Unrecognized strings and dates that don't exist throw `FormatException`; use `TryParse` if you'd rather not handle exceptions. A Gregorian 2025-10-24, however, is parsed as an ROC year without any exception.
 
 ```csharp Parse ROC dates
 DateTime slash = RocDateTime.Parse("114/10/24");                   // 2025-10-24
@@ -79,7 +79,7 @@ DateTime compact = RocDateTime.Parse("1141024");                   // 2025-10-24
 DateTime padded = RocDateTime.Parse("0990101");                    // 2010-01-01
 DateTime beforeEra = RocDateTime.Parse("民前4年6月9日");           // 1908-06-09
 DateTime withTime = RocDateTime.Parse("114/10/24 14:30");          // 2025-10-24 14:30
-bool ok = RocDateTime.TryParse("88/02/29", out _);                 // false (ROC year 88 has no 29 February)
+bool ok = RocDateTime.TryParse("88/02/29", out _);                 // false (ROC year 88 has no February 29)
 ```
 
 Whitespace in the string is removed first, and neither the `IFormatProvider` argument of `Parse` nor the current culture affects the result. Don't pass Gregorian date strings to `Parse`; the [pitfalls](#pitfalls) explain why.
@@ -88,7 +88,7 @@ Whitespace in the string is removed first, and neither the `IFormatProvider` arg
 
 `ToString` accepts the format strings in the table below, and most of them have a constant in `RocDateTimeFormats`. Numeric formats produce text such as 112/03/05, Chinese formats write the year, month and day in Chinese numerals, and `ToString()` with no argument uses `G`, which leaves out the time at midnight. The output is always in the ROC calendar, whatever the culture.
 
-The table uses 14:30:45 on 5 March of ROC year 112 as the example:
+The table uses 14:30:45 on March 5 of ROC year 112 as the example:
 
 | Format | `RocDateTimeFormats` constant | Result | Notes |
 |---|---|---|---|
@@ -139,16 +139,16 @@ So even when your code runs on a cloud host set to UTC, `RocDateTime.Today` is s
 
 Most `RocDateTime` problems come from input: Gregorian strings parsed as ROC years, UTC times read from a database without a time zone marker, and default values such as `DateTime.MinValue`. On output, watch out for 年, 月 and 日 inside custom formats, format strings copied from `DateTime`, and how JSON writes the value.
 
-- **Passing a Gregorian date string to `RocDateTime.Parse`**: `Parse("2025/10/24")` throws `FormatException`, but `Parse("2025-10-24")` doesn't throw — it parses as 1 May of ROC year 202. Parse Gregorian strings with `DateTime.Parse` or `DateTime.ParseExact` first, then assign the result to a `RocDateTime`.
+- **Passing a Gregorian date string to `RocDateTime.Parse`**: `Parse("2025/10/24")` throws `FormatException`, but `Parse("2025-10-24")` doesn't throw — it parses as May 1 of ROC year 202. Parse Gregorian strings with `DateTime.Parse` or `DateTime.ParseExact` first, then assign the result to a `RocDateTime`.
 - **Converting UTC times from a database directly**: a `DateTime` read from a database is usually `Unspecified`, so it is treated as Taipei time and ends up 8 hours off. If the stored value is UTC, mark it with `DateTime.SpecifyKind(value, DateTimeKind.Utc)` first, or store a `DateTimeOffset` instead.
-- **Using `DateTime.MinValue` to mean "no date"**: it is outside the supported range and throws `ArgumentOutOfRangeException` on conversion; conversely, `default(RocDateTime)` is 1 January of ROC year 1, which isn't an empty value either. Use `RocDateTime?` when there is no date; `RocDateTime.From(DateTime?)` returns `null` when given `null`.
+- **Using `DateTime.MinValue` to mean "no date"**: it is outside the supported range and throws `ArgumentOutOfRangeException` on conversion; conversely, `default(RocDateTime)` is January 1 of ROC year 1, which isn't an empty value either. Use `RocDateTime?` when there is no date; `RocDateTime.From(DateTime?)` returns `null` when given `null`.
 - **Writing 年, 月 or 日 literally in a custom format**: these characters are format strings themselves, so `ToString("yyy年MM月dd日")` gives `112一百一十二年03三月05五日`. For 112年3月5日 use `D`; for the zero-padded 112年03月05日 use string interpolation: `$"{date:yyy}年{date:MM}月{date:dd}日"`.
 - **Copying format strings from `DateTime`**: `M` means month and day for `DateTime` but year and month for `RocDateTime` (`112年03月`), and `yyyy` outputs `112y`. Follow the [format string table](#formats) instead.
 - **Returning `RocDateTime` directly from an API**: `System.Text.Json` writes it as an ROC date string, and the default encoder escapes the Chinese characters, giving `"114\u5E7410\u670824\u65E5"`, which other systems usually can't read. Use `DateTimeOffset` in outward-facing data types and convert to `RocDateTime` only for display.
 
 ## How does it compare with other approaches? {#comparison}
 
-Without a package, you can use .NET's built-in `TaiwanCalendar` with a culture, or convert by hand with `AddYears(-1911)` or `Year - 1911`. All of these work for everyday dates from ROC year 1 (1912) onward; they differ on dates before 1912, 29 February in leap years and Chinese numerals. Every result below was actually run on .NET 10.
+Without a package, you can use .NET's built-in `TaiwanCalendar` with a culture, or convert by hand with `AddYears(-1911)` or `Year - 1911`. All of these work for everyday dates from ROC year 1 (1912) onward; they differ on dates before 1912, February 29 in leap years and Chinese numerals. Every result below was actually run on .NET 10.
 
 ```csharp Limits of the built-in approaches
 using System.Globalization;
@@ -158,14 +158,14 @@ int year = calendar.GetYear(new DateTime(2025, 10, 24)); // 114
 // calendar.GetYear(new DateTime(1908, 6, 9)) throws ArgumentOutOfRangeException
 
 string shifted = new DateTime(2024, 2, 29).AddYears(-1911)
-    .ToString("yyy/MM/dd", CultureInfo.InvariantCulture); // "113/02/28" (29 February becomes the 28th)
+    .ToString("yyy/MM/dd", CultureInfo.InvariantCulture); // "113/02/28" (February 29 becomes the 28th)
 
 RocDateTime leapDay = new DateTime(2024, 2, 29);
 string rocText = leapDay.ToString("d");                    // "113/02/29"
 ```
 
-- **`TaiwanCalendar`**: `GetYear` and `ToDateTime` convert between Gregorian and ROC years, but only for dates from 1 January 1912; earlier dates throw `ArgumentOutOfRangeException`. To format or parse ROC date strings you have to clone the `zh-TW` `CultureInfo` and set its `DateTimeFormat.Calendar` to a `TaiwanCalendar`: `zh-TW` uses the Gregorian calendar by default, so `yyy/MM/dd` outputs `2025/10/24`, and only after the swap do you get `114/10/24` and can `DateTime.ParseExact` parse 114/10/24. Dates in Chinese numerals can't be parsed, and the long date format `D` depends on the operating system's culture data.
-- **`AddYears(-1911)`**: changes the `DateTime`'s year to the ROC year, then outputs it with `yyy`. The shifted year is AD 113, which isn't a leap year, so 29 February 2024 becomes 28 February of year 113. `DayOfWeek` is wrong too — 24 October 2025 is a Friday, but the shifted date is a Wednesday — and dates in 1911 or earlier throw `ArgumentOutOfRangeException`. The shifted value isn't a real date, so don't compare or calculate with it.
+- **`TaiwanCalendar`**: `GetYear` and `ToDateTime` convert between Gregorian and ROC years, but only for dates from January 1, 1912; earlier dates throw `ArgumentOutOfRangeException`. To format or parse ROC date strings you have to clone the `zh-TW` `CultureInfo` and set its `DateTimeFormat.Calendar` to a `TaiwanCalendar`: `zh-TW` uses the Gregorian calendar by default, so `yyy/MM/dd` outputs `2025/10/24`, and only after the swap do you get `114/10/24` and can `DateTime.ParseExact` parse 114/10/24. Dates in Chinese numerals can't be parsed, and the long date format `D` depends on the operating system's culture data.
+- **`AddYears(-1911)`**: changes the `DateTime`'s year to the ROC year, then outputs it with `yyy`. The shifted year is AD 113, which isn't a leap year, so February 29, 2024, becomes February 28 of year 113. `DayOfWeek` is wrong too — October 24, 2025, is a Friday, but the shifted date is a Wednesday — and dates in 1911 or earlier throw `ArgumentOutOfRangeException`. The shifted value isn't a real date, so don't compare or calculate with it.
 - **Building the string yourself from `Year - 1911`**: fine for display from 1912 onward. Before 1912 it is off by one: 1908 gives `-3`, but the correct answer is 4 years before the ROC, and 1911 gives `0`. You also have to write the parsing yourself.
 - **TaiwanUtilities `RocDateTime`**: converts anything from 999 years before the ROC era to ROC year 999, parses many written forms, outputs dates in Chinese numerals and looks up public holidays. The time zone is fixed to Taipei time, and out-of-range values such as `DateTime.MinValue` throw.
 
@@ -175,6 +175,6 @@ ROC dates are often used together with public holidays: `RocDateTime.Holiday` te
 
 :::cards
 - [Taiwan public holidays and make-up workdays](/en/holidays) Check whether a day is a holiday, a substitute holiday or a make-up workday, with data from ROC year 87 (1998). `RocHoliday` `RocHolidayDataSet`
-- [Chinese numerals and uppercase amounts](/en/chinese-numerals) Convert between Chinese numerals, uppercase money amounts and decimal; the cheque style ends at whole yuan (元整). `ChineseNumeric` `ChineseCurrency`
+- [Chinese numerals and uppercase amounts](/en/chinese-numerals) Convert between Chinese numerals, uppercase money amounts and decimal; the check style ends at whole yuan (元整). `ChineseNumeric` `ChineseCurrency`
 - [FAQ](/en/faq) Supported .NET versions, whether anything goes online at run time, and commercial use.
 :::

@@ -1,6 +1,6 @@
 ---
-title: Taiwan National ID Validation in C#: Checksum Algorithm and ARC Numbers
-description: Validate Taiwan (ROC) national ID numbers and foreign residents' UI numbers (resident certificate or ARC numbers) in C#, with the check digit worked through step by step. One validator accepts both; pass applyOldRules: true to also accept the old format issued before 2021, whose second character is A to D. The letter must be uppercase.
+title: Taiwan National ID Validation in C#: Checksum, ARC Numbers
+description: Validate Taiwan national ID numbers and resident certificate (ARC) numbers in C#, with the check digit worked step by step and old pre-2021 UI numbers covered.
 path: /en/national-id
 order: 31
 ---
@@ -42,16 +42,16 @@ The methods shared by all five identifiers, and guidance on generating test numb
 
 ## What is the format of a Taiwan ID number and a resident certificate number? {#format}
 
-Both have 10 characters: a letter, a gender code, more digits and a check digit at the end. On a national ID the letter stands for a special municipality, county or city and the second character is 1 or 2; new-format UI numbers, issued since 2 January 2021, follow the same layout as citizens' numbers, with 8 (male) or 9 (female) as the second character.
+Both have 10 characters: a letter, a gender code, more digits and a check digit at the end. On a national ID the letter stands for a special municipality, county or city and the second character is 1 or 2; new-format UI numbers, issued since January 2, 2021, follow the same layout as citizens' numbers, with 8 (male) or 9 (female) as the second character.
 
 | Number | Second character | `Validate(text)` | `Validate(text, applyOldRules: true)` |
 |---|---|---|---|
 | National ID number | `1` or `2` | Accepted | Accepted |
-| New-format UI number (issued from 2 January 2021) | `8` or `9` | Accepted | Accepted |
-| Old-format UI number (issued up to 1 January 2021) | `A` to `D` | Rejected | Accepted |
+| New-format UI number (issued from January 2, 2021) | `8` or `9` | Accepted | Accepted |
+| Old-format UI number (issued up to January 1, 2021) | `A` to `D` | Rejected | Accepted |
 
-- The national ID encoding is set out in Article 3 of the Ministry of the Interior's regulation on national ID card and household certificate formats, [國民身分證及戶口名簿格式內容製發相片影像檔建置管理辦法](https://glrs.moi.gov.tw/LawContent.aspx?id=FL047559) (in Chinese).
-- What each character of a new-format UI number means: the National Immigration Agency's [新式統號的具體格式](https://www.immigration.gov.tw/5385/12162/238449/240415) (in Chinese). How old and new UI numbers are defined and replaced: the agency's [外來人口統一證號申請及換發送件須知](https://www.immigration.gov.tw/5385/7445/238440/238446/247454/cp_news) (in Chinese).
+- The national ID encoding is set out in Article 3 of the Ministry of the Interior's regulation on national ID card and household certificate formats, [國民身分證及戶口名簿格式內容製發相片影像檔建置管理辦法](https://glrs.moi.gov.tw/LawContent.aspx?id=FL047559) (Chinese).
+- What each character of a new-format UI number means: the National Immigration Agency's [新式統號的具體格式](https://www.immigration.gov.tw/5385/12162/238449/240415) (Chinese). How old and new UI numbers are defined and replaced: the agency's [外來人口統一證號申請及換發送件須知](https://www.immigration.gov.tw/5385/7445/238440/238446/247454/cp_news) (Chinese).
 
 ## How is the Taiwan ID check digit calculated? {#checksum}
 
@@ -77,7 +77,7 @@ The second character of an old-format UI number is also a letter. The library us
 
 ## How do I validate a resident certificate (ARC) number? {#resident-certificate}
 
-UI numbers for foreign residents are issued by the National Immigration Agency, Ministry of the Interior, and `Validate` accepts the new format issued since 2 January 2021 by default. Old-format numbers issued before 2021 are two letters followed by eight digits and are only accepted with `applyOldRules: true`; the agency has announced that old numbers can be used until 31 December 2030.
+UI numbers for foreign residents are issued by the National Immigration Agency, Ministry of the Interior, and `Validate` accepts the new format issued since January 2, 2021, by default. Old-format numbers issued before 2021 are two letters followed by eight digits and are only accepted with `applyOldRules: true`; the agency has announced that old numbers can be used until December 31, 2030.
 
 ```csharp New and old UI numbers
 NationalIdentificationCardNumber nationalId = TaiwanIdentifiers.NationalIdentificationCardNumber;
@@ -106,7 +106,7 @@ Other common ways to validate a Taiwan ID are a regular expression on its own, a
 - **A regular expression such as `^[A-Z][12][0-9]{8}$`**: it only checks the shape, so `Y190290173`, whose check digit is wrong, passes; and with the second character limited to 1 or 2, a new-format UI number such as `A800000014` fails.
 - **Writing the checksum yourself**: the algorithm is short, but the letter table isn't alphabetical (`X`, `Y`, `W`, `Z`, `I`, `O` come last), which makes it easy to copy wrong, and new and old UI numbers need separate handling.
 - **Packages that only handle national IDs**: NuGet has some. Before adopting one, check whether it accepts the new-format UI numbers issued since 2021 and whether it can accept old-format ones.
-- **The Department of Household Registration's [ID card issuance lookup](https://www.ris.gov.tw/apply-idCard/app/idcard/IDCardReissue/main)** (in Chinese): an official page that looks up the issuance, reissue and replacement record of one ID card. You enter the ID number, the issue date, and either the place of issue or the type of issuance, plus a CAPTCHA; records start on 21 December 2005, and after two wrong entries in one day you can't query again that day. It suits checking a card by hand, not batch calls from code.
+- **The Department of Household Registration's [ID card issuance lookup](https://www.ris.gov.tw/apply-idCard/app/idcard/IDCardReissue/main)** (Chinese): an official page that looks up the issuance, reissue and replacement record of one ID card. You enter the ID number, the issue date, and either the place of issue or the type of issuance, plus a CAPTCHA; records start on December 21, 2005, and after two wrong entries in one day you can't query again that day. It suits checking a card by hand, not batch calls from code.
 - **TaiwanUtilities `NationalIdentificationCardNumber`**: works offline, handles bulk validation, and accepts national ID numbers as well as new and old UI numbers. It only checks format and check digit; it can't tell who a number belongs to or whether the card is still valid.
 
 ## Related features {#related}

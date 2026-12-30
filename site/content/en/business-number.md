@@ -1,6 +1,6 @@
 ---
-title: Taiwan Unified Business Number Validation in C# (Divisible by 5 from 2023)
-description: Validate Taiwan's 8-digit Unified Business Number (UBN, 統一編號) in C#. From 2023 the Ministry of Finance relaxed the checksum rule from divisible by 10 to divisible by 5; TaiwanUtilities uses the new rule by default and older numbers still pass. Includes a step-by-step checksum walkthrough and the special case when the seventh digit is 7.
+title: Taiwan Business Number in C#: 2023 Divisible-by-5 Checksum
+description: Validate Taiwan's 8-digit Unified Business Number in C# under the 2023 divisible-by-5 rule, with the checksum worked step by step and the seventh-digit-7 case.
 path: /en/business-number
 order: 32
 ---
@@ -41,9 +41,9 @@ The methods shared by all five identifiers, and guidance on generating test numb
 
 ## What is the 2023 Unified Business Number rule? {#rule-2023}
 
-In December 2021 the Fiscal Information Agency, Ministry of Finance, announced that unused business numbers were expected to run out in 2024, so to add numbers while staying compatible with existing ones, the check changed from "divisible by 10" to "divisible by 5". The notice asked public and private organisations to update their validation code by 31 March 2023, with new numbers released gradually from April 2023 depending on how many old numbers remained.
+In December 2021 the Fiscal Information Agency, Ministry of Finance, announced that unused business numbers were expected to run out in 2024, so to add numbers while staying compatible with existing ones, the check changed from "divisible by 10" to "divisible by 5". The notice asked public and private organizations to update their validation code by March 31, 2023, with new numbers released gradually from April 2023 depending on how many old numbers remained.
 
-The notice, with worked examples in its attachment: the Fiscal Information Agency's [營利事業統一編號檢查碼邏輯修正說明](https://www.fia.gov.tw/singlehtml/3?cntId=c4d9cff38c8642ef8872774ee9987283) (in Chinese), which explains the revised check-digit logic.
+The notice, with worked examples in its attachment: the Fiscal Information Agency's [營利事業統一編號檢查碼邏輯修正說明](https://www.fia.gov.tw/singlehtml/3?cntId=c4d9cff38c8642ef8872774ee9987283) (Chinese), which explains the revised check-digit logic.
 
 The new rule relaxes the old one. A sum divisible by 10 is always divisible by 5, so existing numbers remain valid under the new rule, while new numbers whose sum is only divisible by 5 are rejected under the old rule.
 
@@ -88,8 +88,8 @@ You can also validate a business number with a regular expression on its own, a 
 - **A regular expression such as `^\d{8}$`**: any eight digits pass, such as `12345678`, whose check digit is wrong; and .NET's `\d` also matches full-width digits, so `１２３４５６７５` passes too.
 - **Writing the checksum yourself**: there is plenty of sample code online, but versions written before the rule change use divisible-by-10 and reject new numbers. The seventh-digit-7 case needs handling too: `12345675` sums to 39, and looking only at that number would wrongly reject it.
 - **Packages that only handle business numbers**: NuGet has some. Before adopting one, check that it has moved to divisible-by-5 and handles the seventh-digit-7 case.
-- **The Fiscal Information Agency's [nationwide business tax registration dataset](https://data.gov.tw/dataset/9400)** (全國營業(稅籍)登記資料集, in Chinese): official data on the government open data platform, updated daily, with fields such as the business number, business name and business address, so you can confirm that a number belongs to an operating business. It only covers businesses that are currently operating, and the files are large; you download and match them yourself.
-- **The business API of the Ministry of Finance E-Invoice Platform**: its [API specification](https://www.einvoice.nat.gov.tw/static/ptl/ein_upload/download/17.pdf) (in Chinese) includes a query for whether a business number belongs to a registered business. You first need to apply to the Fiscal Information Agency for an app ID (AppID) and key, and have a fixed IP address enabled.
+- **The Fiscal Information Agency's [nationwide business tax registration dataset](https://data.gov.tw/dataset/9400)** (Chinese), 全國營業(稅籍)登記資料集: official data on the government open data platform, updated daily, with fields such as the business number, business name and business address, so you can confirm that a number belongs to an operating business. It only covers businesses that are currently operating, and the files are large; you download and match them yourself.
+- **The business API of the Ministry of Finance E-Invoice Platform**: its [API specification](https://www.einvoice.nat.gov.tw/static/ptl/ein_upload/download/17.pdf) (Chinese) includes a query for whether a business number belongs to a registered business. You first need to apply to the Fiscal Information Agency for an app ID (AppID) and key, and have a fixed IP address enabled.
 - **TaiwanUtilities `UnifiedBusinessNumber`**: works offline, handles bulk validation, uses the new rule by default, handles the seventh-digit-7 case, and can switch back to the old rule when needed. It only looks at the number itself; it doesn't confirm that the company exists or is still operating.
 
 ## Related features {#related}
