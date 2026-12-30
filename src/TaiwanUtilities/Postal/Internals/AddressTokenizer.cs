@@ -107,7 +107,7 @@ internal class AddressTokenizer
     /// 地理 key（縣市/行政區/路街段）不可在前置階段改寫成資料庫不存在的形式。
     /// </summary>
     private static readonly Regex s_toReplaceRegex = new Regex(
-        @"[ 　,，鄕~-]|[０-９]",
+        @"[ 　,，鄕巿号楼层~-]|[０-９]",
         RegexOptions.Compiled,
         TimeSpan.FromSeconds(1));
 
@@ -137,6 +137,12 @@ internal class AddressTokenizer
         ["-"] = "之",
         ["~"] = "之",
         ["鄕"] = "鄉",
+
+        // 「巿」（U+5DFF）是常被誤打的「市」；簡體的号、楼、层
+        ["巿"] = "市",
+        ["号"] = "號",
+        ["楼"] = "樓",
+        ["层"] = "層",
         ["１"] = "1",
         ["２"] = "2",
         ["３"] = "3",
@@ -148,6 +154,17 @@ internal class AddressTokenizer
         ["９"] = "9",
         ["０"] = "0"
     };
+
+    /// <summary>
+    /// 段號的大寫數字（參段）；資料的路名鍵一律用小寫（三段）
+    /// </summary>
+    private static readonly Regex s_formalSectionRegex = new Regex(
+        @"[壹貳參叁肆伍陸柒捌玖拾]+(?=段)",
+        RegexOptions.Compiled,
+        TimeSpan.FromSeconds(1));
+
+    private const string FORMAL_NUMERALS = "壹貳參叁肆伍陸柒捌玖拾";
+    private const string PLAIN_NUMERALS = "一二三三四五六七八九十";
 
     /// <summary>
     /// 中文數字集合（小寫+大寫+位數）
@@ -195,7 +212,8 @@ internal class AddressTokenizer
     /// </summary>
     private static string ConvertNumbers(string s)
     {
-        var replaced = s_chineseNumberRegex.Replace(s, static m => ConvertChineseNumber(m.Value));
+        var replaced = s_formalSectionRegex.Replace(s, static m => ToPlainNumerals(m.Value));
+        replaced = s_chineseNumberRegex.Replace(replaced, static m => ConvertChineseNumber(m.Value));
 
         return s_trailingSubNoRegex.Replace(replaced, static m =>
         {
@@ -208,6 +226,17 @@ internal class AddressTokenizer
 
             return sb.Append('號').ToString();
         });
+    }
+
+    private static string ToPlainNumerals(string formal)
+    {
+        var chars = formal.ToCharArray();
+        for (var i = 0; i < chars.Length; i++)
+        {
+            chars[i] = PLAIN_NUMERALS[FORMAL_NUMERALS.IndexOf(chars[i])];
+        }
+
+        return new string(chars);
     }
 
     /// <summary>

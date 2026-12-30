@@ -329,4 +329,27 @@ public sealed class PostalInputFormsTests
         // Assert
         Assert.IsType<ZipCodeNotFoundResult>(result);
     }
+
+    // 大寫數字的段、「巿」（U+5DFF）寫成的市、簡體的号／楼／层
+    [Theory]
+    // 承德路三段：「 285號」103303
+    [InlineData("臺北市大同區承德路參段285號", "103303")]
+    [InlineData("臺北市大同區承德路叁段285號", "103303")]
+    // 忠孝東路四段：「單  61號以下」106070
+    [InlineData("臺北市大安區忠孝東路肆段1號", "106070")]
+    // 忠孝東路五段：「2號」110063
+    [InlineData("臺北市信義區忠孝東路伍段2號", "110063")]
+    [InlineData("臺北巿大同區承德路三段285號", "103303")]
+    [InlineData("臺北市大同區承德路三段285号", "103303")]
+    // 承德路三段：「83號 1樓」103247、「單  83號以下」103045
+    [InlineData("臺北市大同區承德路三段83号1楼", "103247")]
+    [InlineData("臺北市大同區承德路三段83號1层", "103247")]
+    public void Find_LookAlikeCharacters_ReadsThemAsTheUsualOnes(string address, string expected)
+    {
+        // Act
+        var result = ZipCode.Find(address);
+
+        // Assert
+        Assert.Equal(expected, result.ShouldBeFound().ZipCode);
+    }
 }
