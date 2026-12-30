@@ -368,6 +368,7 @@ public sealed class RocDateTimeEdgeCaseTests
     [InlineData("20010114:30")]
     [InlineData("20010114:00")]
     [InlineData("01010110時9分")]
+    [InlineData("99010114時")]
     // 7 位數後面接 - 與一或兩位數，前 6 位也是日期時，可以是 990/10/19 15 時或 99/01/01 9 時 15 分
     [InlineData("9901019-15")]
     [InlineData("9901019-5")]
@@ -377,6 +378,8 @@ public sealed class RocDateTimeEdgeCaseTests
     [InlineData("1011")]
     [InlineData("111")]
     [InlineData("114年10-24")]
+    [InlineData("114.10.24日")]
+    [InlineData("114 10 24日")]
     [InlineData("11410/24")]
     [InlineData("114-1024")]
     [InlineData("114/1024")]
@@ -491,6 +494,7 @@ public sealed class RocDateTimeEdgeCaseTests
     [InlineData("100110", 10, 1, 10, 0, 0, 0)]
     [InlineData("200101", 20, 1, 1, 0, 0, 0)]
     [InlineData("100110 9", 10, 1, 10, 9, 0, 0)]
+    [InlineData("1000110 9", 100, 1, 10, 9, 0, 0)]
     // D3 沒補零的緊湊日期：5 位數或格式不像 yyMMdd 的 6 位數，所有拆法裡只有一種格式合法；5 位數也不能讀成年月
     [InlineData("114325", 114, 3, 25, 0, 0, 0)]
     [InlineData("99120", 99, 1, 20, 0, 0, 0)]
