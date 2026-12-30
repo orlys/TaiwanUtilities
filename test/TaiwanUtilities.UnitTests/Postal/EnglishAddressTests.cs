@@ -469,6 +469,20 @@ public class EnglishAddressTests
     }
 
     [Fact]
+    public void ToEnglish_UnitCodeAfterTheFloor_KeepsTheFloor()
+    {
+        // Arrange
+        // 「5樓B3」是 5 樓的 B3 戶，不是地下 3 樓
+        var address = PostalAddress.Parse("臺北市信義區市府路1號5樓B3");
+
+        // Act
+        var english = address.ToEnglish();
+
+        // Assert
+        Assert.Equal("5F., No. 1, Shifu Rd., Xinyi Dist., Taipei City", english);
+    }
+
+    [Fact]
     public void ToEnglish_UnknownVillageWithoutRoad_ReturnsNull()
     {
         // Arrange

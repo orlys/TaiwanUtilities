@@ -141,7 +141,7 @@ partial class PostalAddress
             // 解析樓層
             if (!string.IsNullOrEmpty(no) && unit == "樓")
             {
-                if (i >= 1 && IsBasementPrefix(tokens[i - 1][AddressTokenizer.NAME]))
+                if (i >= 1 && IsBasementPrefix(tokens[i - 1]))
                 {
                     components.Floor = "地下" + no + "樓";
                     components.IsBasement = true;
@@ -171,7 +171,7 @@ partial class PostalAddress
             // 解析層（地下樓層）
             if (!string.IsNullOrEmpty(no) && unit == "層")
             {
-                if (i >= 1 && IsBasementPrefix(tokens[i - 1][AddressTokenizer.NAME]))
+                if (i >= 1 && IsBasementPrefix(tokens[i - 1]))
                 {
                     components.Floor = "地下" + no + "層";
                     components.IsBasement = true;
@@ -365,8 +365,8 @@ partial class PostalAddress
                 }
             }
 
-            // 「B3」：沒寫「樓」的地下樓層，只認門牌之後的
-            if (string.IsNullOrEmpty(unit) && components.Number.HasValue && TryParseBasementShorthand(name, out var basement))
+            // 「B3」：沒寫「樓」的地下樓層，只認門牌之後、還沒寫樓層時的 B1–B9；「5樓B3」的 B3 是戶號，B12 多半是店號
+            if (string.IsNullOrEmpty(unit) && components.Number.HasValue && string.IsNullOrEmpty(components.Floor) && TryParseBasementShorthand(name, out var basement))
             {
                 components.Floor = "地下" + basement + "樓";
                 components.IsBasement = true;
@@ -401,13 +401,19 @@ partial class PostalAddress
         return name is "地下" or "B" or "b" or "Ｂ" or "ｂ";
     }
 
+    // 樓層前一個 token 只有前綴、沒有單位時才是地下樓層；「B區1樓」的 B 是區名
+    private static bool IsBasementPrefix(string[] token)
+    {
+        return IsBasementPrefix(token[AddressTokenizer.NAME]) && string.IsNullOrEmpty(token[AddressTokenizer.UNIT]);
+    }
+
     private static bool TryParseBasementShorthand(string? name, out int basement)
     {
         basement = 0;
         return (name is { Length: >= 2 })
             && IsBasementPrefix(name.Substring(0, 1))
             && int.TryParse(name.Substring(1), NumberStyles.None, CultureInfo.InvariantCulture, out basement)
-            && (basement > 0);
+            && (basement is > 0 and < 10);
     }
 
     /// <summary>
