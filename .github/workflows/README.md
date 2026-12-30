@@ -7,13 +7,24 @@
 持續整合與持續部署流程。
 
 ### 觸發方式
-- **Pull Request** → 建置和測試
-- **推送到 master** → 建置、測試、發布預覽版本
-- **推送標籤 (v*)** → 建置、測試、發布正式版本
+- **Pull Request（目標 main）** → 建置和測試
+- **推送到 main 或 dev** → 建置和測試；推送到 main 且有影響套件內容的變動時，再發佈 NuGet
+- **手動觸發（workflow_dispatch）** → 建置、測試，並強制發佈（跳過路徑過濾）。
+  排程 workflow 用 `GITHUB_TOKEN` 推送後，以這個方式啟動發佈
 
-### 建置矩陣
+### 建置與測試（build-and-test）
 - **平台**: Ubuntu、Windows、macOS
-- **步驟**: 還原 → 下載郵遞區號 DB → 建置 → 測試 → 打包 → 發布
+- **步驟**: 依 `global.json` 安裝 SDK → 安裝 dotnet-t4 → 還原 → 以 T4 產生假日資料 → 建置（Release）→ 測試 → 上傳測試結果
+- 測試跑方案裡所有的測試專案：`TaiwanUtilities.UnitTests` 與 `DotNetVersionUpdater.Tests`
+
+### 發佈（changes、pack-and-publish）
+- **發佈條件**: `src/`、`data/`、`Directory.Build.props`、`README.md`、`LICENSE` 有變動，或推送前的 commit 無法解析（首次推送、強制推送）；手動觸發一律發佈。
+  只改 `docs/`、`test/`、`tools/`、`.github/`、`global.json` 不發佈
+- **版號**: `<VersionPrefix>.<yyyyMMdd><NN>`，`VersionPrefix` 取自 `Directory.Build.props`，日期為台北日期，NN 為當日第幾次（00–99）
+- **步驟**: 打包 → 以 Trusted Publishing（OIDC）取得臨時 API 金鑰 → 推送到 nuget.org → 取消列出所有舊版本 → 更新滾動式的 `package-latest` GitHub Release
+
+### 程式碼掃描（codeql）
+- 以 CodeQL 分析 C# 程式碼，推送標籤以外的事件都會執行
 
 ---
 
