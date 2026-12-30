@@ -315,6 +315,9 @@ public static partial class RocHolidayDataSet
 
     private const string GOV_DATASET_API_URL = "https://data.gov.tw/api/v2/rest/dataset/14718";
     private static readonly Regex s_rocYearPattern = new(@"(\d{2,3})年", RegexOptions.Compiled);
+
+    // 民國年月日寫成六或七位數，例「(1141020更新)」
+    private static readonly Regex s_govRevisionDatePattern = new(@"(?<!\d)\d{6,7}(?!\d)", RegexOptions.Compiled);
     private static readonly Dictionary<int, string> s_weekdayNames = new()
     {
         [0] = "週日",
@@ -401,13 +404,22 @@ public static partial class RocHolidayDataSet
         var json = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
 #endif
 
-        using var doc = JsonDocument.Parse(json);
+        return SelectGovCsvUrl(json, year);
+    }
+
+    /// <summary>
+    /// 從 data.gov.tw 的 dataset metadata 挑出指定年份的 CSV 下載網址
+    /// </summary>
+    /// <returns>沒有這一年的 CSV 時為 <see langword="null"/></returns>
+    internal static string? SelectGovCsvUrl(string datasetJson, int year)
+    {
+        using var doc = JsonDocument.Parse(datasetJson);
         var distributions = doc.RootElement
             .GetProperty("result")
             .GetProperty("distribution");
 
         var bestUrl = default(string?);
-        var isCorrected = false;
+        var bestRevision = -1;
 
         foreach (var dist in distributions.EnumerateArray())
         {
@@ -442,15 +454,28 @@ public static partial class RocHolidayDataSet
                 continue;
             }
 
-            var corrected = desc.Contains("修正");
-            if (bestUrl == null || (corrected && !isCorrected))
+            // 同一年有多個檔案時取最新的版本；同樣新的取清單裡較後面的
+            var revision = GetGovCsvRevision(desc);
+            if (revision >= bestRevision)
             {
                 bestUrl = url;
-                isCorrected = corrected;
+                bestRevision = revision;
             }
         }
 
         return bestUrl;
+    }
+
+    // 檔名裡的版本：「(1141020更新)」這類帶民國日期的取那個日期，只寫「修正」「更新」的排在原始檔之後，原始檔為 0
+    private static int GetGovCsvRevision(string description)
+    {
+        var dated = s_govRevisionDatePattern.Match(description);
+        if (dated.Success)
+        {
+            return int.Parse(dated.Value, System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        return (description.Contains("修正") || description.Contains("更新")) ? 1 : 0;
     }
 
     /// <summary>
