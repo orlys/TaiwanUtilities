@@ -39,7 +39,7 @@ public record PostalValidationResult
     public PostalValidationFailureReason? FailureReason { get; internal set; }
 
     /// <summary>
-    /// 建議的正確地址（如果有）
+    /// 建議的正確地址；目前一律是空清單，要列候選地址用 <see cref="ZipCode.GetSuggestions"/>
     /// </summary>
     public IReadOnlyList<string> Suggestions { get; internal set; } = [];
 }
@@ -65,7 +65,7 @@ public enum PostalValidationFailureReason
     NumberOutOfRange,
 
     /// <summary>
-    /// 門牌號碼不符合規則（例如：單雙號）
+    /// 地址沒寫門牌號碼（找得到路，但沒有門牌）
     /// </summary>
     NumberRuleMismatch,
 

@@ -35,7 +35,7 @@ if (ZipCode.Find("臺北市信義區市府路1號") is ZipCodeFoundResult found)
 }
 ```
 
-地址要寫到門牌才查得到。只有縣市和行政區（`臺北市信義區`）會得到 `ZipCodeNotFoundResult`。
+門牌不是必填。沒有門牌時，地址要剛好是「縣市＋行政區＋路名」，或郵局資料裡沒有路名的地名（`高雄市旗津區東沙`），才查得到；回傳的是這條路其中一條投遞規則的郵遞區號，不一定是一般門牌用的那個（`臺北市信義區市府路` 得到的是市府路 1 號的 `110204`）。一條路分成好幾個郵遞區號時，要寫到門牌才分得出來。只有縣市和行政區（`臺北市信義區`）會得到 `ZipCodeNotFoundResult`。
 
 ### ValidateAddress
 
@@ -124,7 +124,7 @@ public record PostalValidationResult
 | `NormalizedAddress` | `string` | 正規化後的地址 |
 | `FailureReason` | `PostalValidationFailureReason?` | 失敗原因；通過時為 `null` |
 | `Messages` | `IReadOnlyList<string>` | 給人看的說明文字 |
-| `Suggestions` | `IReadOnlyList<string>` | 建議的正確地址；沒有建議時是空清單 |
+| `Suggestions` | `IReadOnlyList<string>` | 目前一律是空清單，沒有填入建議；要列候選地址用 `ZipCode.GetSuggestions` |
 
 ### PostalValidationFailureReason
 
@@ -134,7 +134,7 @@ public record PostalValidationResult
 | `DistrictNotFound` | 這個縣市沒有這個行政區 | `臺北市不存在區市府路1號` |
 | `RoadNotFound` | 這個行政區沒有這條路，或地址沒寫路名 | `臺北市信義區不存在路1號`、`臺北市信義區` |
 | `NumberOutOfRange` | 門牌不在這條路的任何投遞範圍內 | `臺北市信義區富陽街200號` |
-| `NumberRuleMismatch` | 門牌不符合規則，或地址沒寫門牌 | `臺北市中正區三元街` |
+| `NumberRuleMismatch` | 地址沒寫門牌（找得到路，但沒有門牌號碼） | `臺北市中正區三元街` |
 | `InvalidFormat` | 空字串，或地址沒寫縣市 | 空字串、`市府路1號` |
 
 ## PostalAddressSuggestion

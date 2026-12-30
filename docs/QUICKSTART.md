@@ -22,7 +22,7 @@ if (result is ZipCodeFoundResult found)
     Console.WriteLine(found.ZipCode3);  // 110
 }
 
-// 只有縣市、行政區而沒有門牌時查不到
+// 只有縣市、行政區而沒有路名時查不到；門牌不是必填，但一條路有好幾個郵遞區號時要有門牌才分得出來
 ZipCodeResult partial = ZipCode.Find("臺北市信義區");
 Console.WriteLine(partial is ZipCodeNotFoundResult);  // True
 ```
