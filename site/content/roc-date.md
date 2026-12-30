@@ -83,7 +83,7 @@ DateTime withTime = RocDateTime.Parse("114/10/24 14:30");          // 2025-10-24
 bool ok = RocDateTime.TryParse("88/02/29", out _);                 // false（民國 88 年沒有 2 月 29 日）
 ```
 
-年月日之間的分隔要一致，沒有分隔時照 `yyyMMdd` 寫滿七位，民國 99 年寫成「0990101」。字串裡的空白會先去掉，`Parse` 的 `IFormatProvider` 參數與執行環境的文化設定都不影響結果。西元的日期字串怎麼轉，見[要注意](#pitfalls)。
+字串裡的空白會先去掉，`Parse` 的 `IFormatProvider` 參數與執行環境的文化設定都不影響結果。年份寫成四位數的字串視為西元日期，怎麼轉見[要注意](#pitfalls)。
 
 ## 有哪些格式字串？ {#formats}
 

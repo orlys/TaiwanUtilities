@@ -176,11 +176,15 @@ public sealed class RocDateTimeEdgeCaseTests
 
     [Theory]
     [InlineData("2025-10-24")]
+    [InlineData("2025/10/24")]
     [InlineData("2025-10-5")]
     [InlineData("1999-12-31")]
     [InlineData("2025-10-24 14:30")]
+    [InlineData("２０２５-１０-２４")]
     [InlineData("20251024")]
     [InlineData("20101024")]
+    [InlineData("19991231")]
+    [InlineData("2025102414")]
     [InlineData("201010241430")]
     public void Parse_GregorianDate_IsRejectedByEveryOverload(string input)
     {
@@ -203,30 +207,30 @@ public sealed class RocDateTimeEdgeCaseTests
         Assert.False(spanParsed);
     }
 
-    [Theory]
-    [InlineData("114年10-24")]
-    [InlineData("114/10-24")]
-    [InlineData("11410/24")]
-    [InlineData("114-1024")]
-    [InlineData("990101")]
-    public void TryParse_MixedSeparatorsOrUnpaddedCompactDate_ReturnsFalse(string input)
-    {
-        // Act
-        var parsed = RocDateTime.TryParse(input, out _);
-
-        // Assert
-        Assert.False(parsed);
-    }
-
+    // 民國年的各種寫法照舊解析，包含短的緊湊寫法、混用的分隔與民前的 ^
     [Theory]
     [InlineData("114-10-24 14:30", 114, 10, 24, 14, 30, 0)]
     [InlineData("1141024", 114, 10, 24, 0, 0, 0)]
     [InlineData("0990101", 99, 1, 1, 0, 0, 0)]
+    [InlineData("990101", 99, 1, 1, 0, 0, 0)]
+    [InlineData("010101", 1, 1, 1, 0, 0, 0)]
+    [InlineData("11410", 11, 4, 10, 0, 0, 0)]
     [InlineData("11410241430", 114, 10, 24, 14, 30, 0)]
     [InlineData("1141024143005", 114, 10, 24, 14, 30, 5)]
     [InlineData("1141024 14:30", 114, 10, 24, 14, 30, 0)]
+    [InlineData("1141024 9:30", 114, 10, 24, 9, 30, 0)]
+    [InlineData("990101 9:30", 99, 1, 1, 9, 30, 0)]
+    [InlineData("99010114", 99, 1, 1, 14, 0, 0)]
+    [InlineData("9901011430", 99, 1, 1, 14, 30, 0)]
+    [InlineData("990101143005", 99, 1, 1, 14, 30, 5)]
+    [InlineData("114年10-24", 114, 10, 24, 0, 0, 0)]
+    [InlineData("114/10-24", 114, 10, 24, 0, 0, 0)]
+    [InlineData("11410/24", 114, 10, 24, 0, 0, 0)]
+    [InlineData("114-1024", 114, 10, 24, 0, 0, 0)]
+    [InlineData("114/1024", 114, 10, 24, 0, 0, 0)]
     [InlineData("^0040609", -4, 6, 9, 0, 0, 0)]
-    public void TryParse_PairedSeparatorsOrPaddedCompactDate_ReturnsTheWrittenValue(
+    [InlineData("^40609", -4, 6, 9, 0, 0, 0)]
+    public void TryParse_RocDate_ReturnsTheWrittenValue(
         string input,
         int year,
         int month,
