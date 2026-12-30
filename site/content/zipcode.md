@@ -128,7 +128,7 @@ foreach (PostalAddressSuggestion suggestion in suggestions)
 
 ## 資料從哪裡來？ {#data-source}
 
-郵遞區號資料取自中華郵政官網下載專區的「3+3郵遞區號應用系統」安裝檔，依中華郵政股份有限公司「3+3 郵遞區號」公開授權聲明使用。CI 每季下載一次，轉成程式碼編進套件。內嵌的是哪一版，以 `ZipCode.DataVersion` 為準，本網站不寫資料日期。
+郵遞區號資料取自中華郵政官網下載專區的「3+3郵遞區號應用系統」安裝檔，依中華郵政股份有限公司「3+3 郵遞區號」公開授權聲明使用。CI 每月 2 日檢查，資料有變動才編進套件發佈新版。內嵌哪一版以 `ZipCode.DataVersion` 為準，本網站不寫資料日期。
 
 ```csharp 查資料版本
 PostalDatabaseVersionInfo version = ZipCode.DataVersion;
