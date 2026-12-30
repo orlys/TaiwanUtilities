@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Text;
 
 namespace Site.Builder;
@@ -41,6 +42,21 @@ internal static class SiteBuild
 
         var pages = ContentLoader.Load(sources, relativePath => GetLastModified(repositoryRoot, relativePath, today, log));
         var errors = new List<string>(SiteChecks.CheckPages(pages));
+
+        // 缺檔或格式錯誤一律回報成建置錯誤，不讓例外直接炸出來
+        string? intro = null;
+        string? migrationTable = null;
+
+        try
+        {
+            intro = File.ReadAllText(Path.Combine(contentRoot, "_llms-intro.md"));
+            migrationTable = LlmsText.ExtractMigrationTable(File.ReadAllText(Path.Combine(repositoryRoot, "docs", "MIGRATION_3_0.md")));
+            errors.AddRange(LlmsText.VerifyTypeTable(intro, typeof(TaiwanUtilities.ZipCode).Assembly));
+        }
+        catch (Exception exception) when (exception is IOException or InvalidOperationException)
+        {
+            errors.Add(exception.Message);
+        }
 
         if (errors.Count > 0)
         {
@@ -86,6 +102,19 @@ internal static class SiteBuild
         }
 
         WriteText(outputDirectory, "sitemap.xml", Sitemap.Create(pages));
+
+        var guidePages = pages
+            .Where(page => page.Kind is PageKind.Guide && page.Language is "zh-Hant-TW")
+            .OrderBy(page => page.Order)
+            .ToList();
+
+        var appliesLine = string.Format(
+            UiText.Zh.MetaLineFormat,
+            majorLabel,
+            pages.Max(page => page.LastModified).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+
+        WriteText(outputDirectory, "llms.txt", LlmsText.CreateIndex(intro!, appliesLine, migrationTable!, guidePages));
+        WriteText(outputDirectory, "llms-full.txt", LlmsText.CreateFull(guidePages.Select(page => MarkdownTwin.Create(page, majorLabel)).ToList()));
         CopyFolder(Path.Combine(siteRoot, "assets"), Path.Combine(outputDirectory, "assets"));
         CopyFolder(Path.Combine(siteRoot, "static"), outputDirectory);
 
