@@ -131,6 +131,9 @@ public sealed class RocDateTimeEdgeCaseTests
             new RocDateTime(1, 1, 1),
             new RocDateTime(-1, 12, 31),
             new RocDateTime(9, 2, 5),
+            new RocDateTime(-4, 6, 9, 9, 5, 7),
+            new RocDateTime(999, 12, 31, 23, 59, 59),
+            new RocDateTime(-999, 1, 1),
         ];
 
         foreach (var sample in samples)
@@ -145,6 +148,79 @@ public sealed class RocDateTimeEdgeCaseTests
         }
     }
 
+    public static TheoryData<string> FormatsWithTime()
+    {
+        return
+        [
+            RocDateTimeFormats.ShortFull,
+            RocDateTimeFormats.LongFull,
+            RocDateTimeFormats.ShortGeneral,
+            RocDateTimeFormats.LongGeneral,
+            string.Empty,
+        ];
+    }
+
+    // 空字串代表不帶格式的 ToString()，預設格式是 G
+    [Theory]
+    [MemberData(nameof(FormatsWithTime))]
+    public void Parse_OutputOfFormatWithTime_RestoresTheSameValue(string format)
+    {
+        // Arrange
+        RocDateTime[] samples =
+        [
+            new RocDateTime(114, 10, 24, 14, 30, 45),
+            new RocDateTime(-4, 6, 9, 9, 5, 7),
+            new RocDateTime(999, 12, 31, 23, 59, 59),
+            new RocDateTime(20, 1, 1, 14, 0, 0),
+            new RocDateTime(1, 1, 1),
+        ];
+
+        foreach (var sample in samples)
+        {
+            // Act
+            var text = (format.Length == 0) ? sample.ToString() : sample.ToString(format);
+            var parsed = RocDateTime.TryParse(text, out var restored);
+
+            // Assert
+            Assert.True(parsed, $"'{text}' (format {format}) could not be parsed");
+            Assert.Equal(sample, restored);
+        }
+    }
+
+    // 只有時間、年月或單一欄位的格式讀不回來；ShortYearMonth 在 origin/main 會讀成錯的日期（114/10 → 民國 11 年 4 月 10 日），現在丟例外
+    [Theory]
+    [InlineData(RocDateTimeFormats.ShortTime)]
+    [InlineData(RocDateTimeFormats.LongTime)]
+    [InlineData(RocDateTimeFormats.Time)]
+    [InlineData(RocDateTimeFormats.ShortYearMonth)]
+    [InlineData(RocDateTimeFormats.LongYearMonth)]
+    [InlineData(RocDateTimeFormats.EraYear)]
+    [InlineData(RocDateTimeFormats.Year)]
+    [InlineData(RocDateTimeFormats.Month)]
+    [InlineData(RocDateTimeFormats.Day)]
+    [InlineData(RocDateTimeFormats.Hour)]
+    [InlineData(RocDateTimeFormats.Minute)]
+    [InlineData(RocDateTimeFormats.Second)]
+    public void TryParse_OutputOfFormatWithoutAFullDate_ReturnsFalse(string format)
+    {
+        // Arrange
+        RocDateTime[] samples =
+        [
+            new RocDateTime(114, 10, 24, 14, 30, 45),
+            new RocDateTime(-4, 6, 9, 9, 5, 7),
+        ];
+
+        foreach (var sample in samples)
+        {
+            // Act
+            var text = sample.ToString(format);
+            var parsed = RocDateTime.TryParse(text, out _);
+
+            // Assert
+            Assert.False(parsed, $"'{text}' (format {format}) should not parse");
+        }
+    }
+
     [Theory]
     [InlineData("114年1月1號", 114, 1, 1)]
     [InlineData("114年1月1号", 114, 1, 1)]
@@ -153,6 +229,18 @@ public sealed class RocDateTimeEdgeCaseTests
     [InlineData("一百一十四年十二月三十一日", 114, 12, 31)]
     [InlineData("民國一百一十年十月十日", 110, 10, 10)]
     [InlineData("民前一年十二月三十一日", -1, 12, 31)]
+    // 出生年月日這類欄位常見的寫法：年月日標記或直接寫數字
+    [InlineData("114年10月24日", 114, 10, 24)]
+    [InlineData("民國114年10月24日", 114, 10, 24)]
+    [InlineData("79年1月2日", 79, 1, 2)]
+    [InlineData("一一四年十月二十四日", 114, 10, 24)]
+    [InlineData("民國七十九年一月二日", 79, 1, 2)]
+    [InlineData("1141024", 114, 10, 24)]
+    [InlineData("0791024", 79, 10, 24)]
+    [InlineData("791024", 79, 10, 24)]
+    [InlineData("79.10.24", 79, 10, 24)]
+    [InlineData("79/1/2", 79, 1, 2)]
+    [InlineData("１１４年１０月２４日", 114, 10, 24)]
     public void TryParse_CommonHandwrittenForms_ReturnsTheWrittenDate(string input, int year, int month, int day)
     {
         // Act
@@ -175,7 +263,7 @@ public sealed class RocDateTimeEdgeCaseTests
     }
 
     [Theory]
-    // 開頭恰好四位數、介於 1800–2099，後面接 / - 年 或空白：西元
+    // G1：第一段數字剛好四位數，後面接 / - . 年 或空白，不論年份都是西元
     [InlineData("2025-10-24")]
     [InlineData("2025/10/24")]
     [InlineData("2025-10-5")]
@@ -196,6 +284,8 @@ public sealed class RocDateTimeEdgeCaseTests
     [InlineData("2025 10 24 14:30")]
     [InlineData("2025 10 2414")]
     [InlineData("２０２５/１０２４")]
+    [InlineData("２０２５／１０／２４")]
+    [InlineData("２０２５－１０－２４")]
     [InlineData("二〇〇一年一月十四日")]
     [InlineData("2025-10")]
     [InlineData("2025/10")]
@@ -205,11 +295,31 @@ public sealed class RocDateTimeEdgeCaseTests
     [InlineData("2025-102414")]
     [InlineData("2025/10 24")]
     [InlineData("2025/1024 9")]
-    // 也可以讀成民國 20 年 1 月 2 日、18 年 1 月 1 日，開頭四位數接分隔時西元優先
     [InlineData("2001/02 14:30")]
     [InlineData("1801/01 14:30")]
     [InlineData("2025  1024")]
-    // 開頭整段 8、10、12 或 14 位數，讀得成 1800–2099 年的 yyyyMMdd[HH[mm[ss]]]，後面是結尾或空白：西元
+    [InlineData("1799-12-31")]
+    [InlineData("1799/12/31 14:30")]
+    [InlineData("1799年12月31日")]
+    [InlineData("1799 12 31")]
+    [InlineData("1799/1231")]
+    [InlineData("2100/01/01")]
+    [InlineData("2100-1-1")]
+    [InlineData("0999/1/1")]
+    [InlineData("0114/10/24")]
+    // G1 也擋下民國年直接接月份的四位數寫法（origin/main 讀成民國 99 年 1 月 1 日、114 年 1 月 2 日這類值）
+    [InlineData("9901/01 14:30")]
+    [InlineData("9901-01 14:30")]
+    [InlineData("9901-01")]
+    [InlineData("9901-0114")]
+    [InlineData("9901/0114")]
+    [InlineData("1141-02")]
+    [InlineData("1141-0214")]
+    [InlineData("1141/02 14:30")]
+    [InlineData("1141/0214:30")]
+    [InlineData("9911-1430")]
+    [InlineData("9911/1430")]
+    // G2：開頭整段 8、10、12 或 14 位數，讀得成 1800–2099 年的 yyyyMMdd[HH[mm[ss]]]，後面是結尾或空白
     [InlineData("20251024")]
     [InlineData("20101024")]
     [InlineData("19991231")]
@@ -230,31 +340,77 @@ public sealed class RocDateTimeEdgeCaseTests
     [InlineData("二〇〇一〇一一四")]
     [InlineData("20010114 30")]
     [InlineData("19000101")]
-    // 開頭恰好四位數，年月日都用分隔寫開：不論年份都是西元
-    [InlineData("1799-12-31")]
-    [InlineData("1799/12/31 14:30")]
-    [InlineData("1799年12月31日")]
-    [InlineData("1799 12 31")]
-    [InlineData("2100/01/01")]
-    [InlineData("2100-1-1")]
-    [InlineData("0999/1/1")]
-    // 6 位數的緊湊日期後面接空白或連字號時是 yyMMdd，月或日不合法就丟例外（114102 不讀成民國 114 年 1 月 2 日）
+    // 8 位數只拆成 6 位日期加兩位數的時，拆出來的日期或時間不合法
+    [InlineData("17991231")]
+    [InlineData("21000101")]
+    [InlineData("21001231")]
+    [InlineData("11410249")]
+    [InlineData("11411014")]
+    [InlineData("10131014")]
+    // 有兩種以上合法讀法：114102 是 114/1/02 或 114/10/2，114101 是 114/1/01 或 114/10/1，10101 是 1/01/01 或 10/1/01，
+    // 40609 是 4/06/09 或 40/6/09；20010114 後面接「時」或「:」，可以是 200101 加 14 時或 2001011 加 4 時
+    [InlineData("114102")]
     [InlineData("114102 14")]
     [InlineData("114102-4")]
     [InlineData("114101-1")]
-    // 緊湊寫法照位數拆：偶數位是 yyMMdd、奇數位是 yyyMMdd，後面是兩位數的時、分、秒；兩種拆法都不合法就丟例外
+    [InlineData("10101")]
+    [InlineData("^40609")]
+    [InlineData("-40609")]
+    [InlineData("前40609")]
+    [InlineData("前 40609")]
+    [InlineData("民前40609 1430")]
+    [InlineData("20010114時")]
+    [InlineData("20010114:30")]
+    [InlineData("20010114:00")]
+    [InlineData("01010110時9分")]
+    // 語法以外的寫法：少於 5 位數、年月日標記與符號混用、只有一個分隔、只有年月、時間用 - 分隔、時間直接接在有分隔的日期後面、
+    // 8 位數以上的緊湊寫法後面又接 - 或 :、3 位數的時間、日期與時間之間有兩個分隔、中文數字整段換不成數字
+    [InlineData("1011")]
+    [InlineData("111")]
+    [InlineData("114年10-24")]
+    [InlineData("11410/24")]
+    [InlineData("114-1024")]
+    [InlineData("114/1024")]
+    [InlineData("114年10月")]
+    [InlineData("990101 14-30-05")]
+    [InlineData("1141024 14-30-05")]
+    [InlineData("1141024-14-30")]
+    [InlineData("200101 14-30")]
+    [InlineData("114/10/2414:30")]
+    [InlineData("114/10/24-14:30")]
+    [InlineData("99010114-30-05")]
+    [InlineData("11410241430-05")]
     [InlineData("19991231-1")]
-    [InlineData("17991231")]
-    [InlineData("114102")]
-    // 其他認不得的寫法：無效字元、四位數的民國年、日期與時間黏在一起的西元
-    [InlineData("114.10.24")]
-    [InlineData("１１４／１０／２４")]
-    [InlineData("２０２５／１０／２４")]
-    [InlineData("２０２５－１０－２４")]
-    [InlineData("0114/10/24")]
+    [InlineData("20010114-30")]
+    [InlineData("20010114-30-05")]
+    [InlineData("2001011430-05")]
+    [InlineData("2001011423-05")]
+    [InlineData("2001011430:05")]
+    [InlineData("2001011423:05")]
     [InlineData("20251024-14:30")]
     [InlineData("2025102414:30")]
-    [InlineData("21000101")]
+    [InlineData("990101:14:00")]
+    [InlineData("990101 930")]
+    // 隔了空白，9901019 是 7 位數的日期 990/10/19，「時」前面沒有時
+    [InlineData("9901019 時")]
+    [InlineData("1141024 1 5")]
+    [InlineData("1141024 -")]
+    [InlineData("1141024- 1430")]
+    [InlineData("1141024 - 1430")]
+    [InlineData("二〇〇一〇一十四時")]
+    [InlineData("二〇〇一〇一十四")]
+    // 空白把中文數字分成兩段：二十 四 是 20 與 4，「4日」不是時間
+    [InlineData("一一四年十月二十 四日")]
+    // 超出範圍不改拆法；7 位數是 yyyMMdd，9901019-30 的 30 是時
+    [InlineData("114/10/24 25")]
+    [InlineData("114/10/32")]
+    [InlineData("114/10/24 9:60")]
+    [InlineData("9901019-30")]
+    [InlineData("2001010-30")]
+    [InlineData("2001010 30")]
+    // 無效字元
+    [InlineData("114,10,24")]
+    [InlineData("114/10/24\n")]
     public void Parse_InputThatIsNotAnRocDate_IsRejectedByEveryOverload(string input)
     {
         // Act
@@ -277,109 +433,114 @@ public sealed class RocDateTimeEdgeCaseTests
     }
 
     [Theory]
-    // 民國年的各種寫法，包含短的緊湊寫法與混用的分隔
+    // D1 有分隔的日期：年 1–3 位、月與日 1–2 位，分隔是 /、-、. 或空白，可以不同，符號前後可以有空白
+    [InlineData("114/10/24", 114, 10, 24, 0, 0, 0)]
+    [InlineData("114-10-24", 114, 10, 24, 0, 0, 0)]
+    [InlineData("114.10.24", 114, 10, 24, 0, 0, 0)]
+    [InlineData("１１４／１０／２４", 114, 10, 24, 0, 0, 0)]
+    [InlineData("114/10-24", 114, 10, 24, 0, 0, 0)]
+    [InlineData("114 / 10 / 24", 114, 10, 24, 0, 0, 0)]
+    [InlineData("99 12 1", 99, 12, 1, 0, 0, 0)]
+    [InlineData("九九 一二 三一", 99, 12, 31, 0, 0, 0)]
+    [InlineData("99 01/01 14:30", 99, 1, 1, 14, 30, 0)]
+    [InlineData("114 1/02 14:30", 114, 1, 2, 14, 30, 0)]
+    [InlineData("99/1/1", 99, 1, 1, 0, 0, 0)]
+    [InlineData("1/1/1", 1, 1, 1, 0, 0, 0)]
+    [InlineData("100/01/01", 100, 1, 1, 0, 0, 0)]
+    // D1 年月日標記：「日」可以省略、可以寫成「號」，標記前後可以有空白
+    [InlineData("民國99年1月1日", 99, 1, 1, 0, 0, 0)]
+    [InlineData("114年10月24號", 114, 10, 24, 0, 0, 0)]
+    [InlineData("114 年 10 月 24 日", 114, 10, 24, 0, 0, 0)]
+    [InlineData("114年 10月 24日", 114, 10, 24, 0, 0, 0)]
+    [InlineData("民國 114年10月24日", 114, 10, 24, 0, 0, 0)]
+    // D2 補零的緊湊日期：6 位數 yyMMdd、7 位數 yyyMMdd
     [InlineData("990101", 99, 1, 1, 0, 0, 0)]
     [InlineData("0990101", 99, 1, 1, 0, 0, 0)]
-    [InlineData("1141024", 114, 10, 24, 0, 0, 0)]
-    [InlineData("11410241430", 114, 10, 24, 14, 30, 0)]
-    [InlineData("1141024143005", 114, 10, 24, 14, 30, 5)]
-    [InlineData("1141024 9:30", 114, 10, 24, 9, 30, 0)]
-    [InlineData("1141024 14:30", 114, 10, 24, 14, 30, 0)]
+    [InlineData("010101", 1, 1, 1, 0, 0, 0)]
+    [InlineData("1001010", 100, 10, 10, 0, 0, 0)]
+    [InlineData("1990102", 199, 1, 2, 0, 0, 0)]
+    [InlineData("民國 1141024", 114, 10, 24, 0, 0, 0)]
+    // 合法的 6 位數一律讀成 yyMMdd：100110 是民國 10 年 1 月 10 日，不是 100 年 1 月 10 日
+    [InlineData("100110", 10, 1, 10, 0, 0, 0)]
+    [InlineData("100110 9", 10, 1, 10, 9, 0, 0)]
+    // D3 沒補零的緊湊日期：5 位數或讀不成 yyMMdd 的 6 位數，所有拆法裡只有一種合法
+    [InlineData("11410", 11, 4, 10, 0, 0, 0)]
+    [InlineData("114325", 114, 3, 25, 0, 0, 0)]
+    [InlineData("101131", 101, 1, 31, 0, 0, 0)]
+    // D2 直接接時間：8、10、12 位數是 6 位日期加 HH、HHmm、HHmmss，9、11、13 位數是 7 位日期加這些
     [InlineData("99010114", 99, 1, 1, 14, 0, 0)]
     [InlineData("9901011430", 99, 1, 1, 14, 30, 0)]
     [InlineData("990101143005", 99, 1, 1, 14, 30, 5)]
-    [InlineData("990101 9:30", 99, 1, 1, 9, 30, 0)]
-    [InlineData("114年10-24", 114, 10, 24, 0, 0, 0)]
-    [InlineData("114/10-24", 114, 10, 24, 0, 0, 0)]
-    [InlineData("11410/24", 114, 10, 24, 0, 0, 0)]
-    [InlineData("114-1024", 114, 10, 24, 0, 0, 0)]
-    [InlineData("114/1024", 114, 10, 24, 0, 0, 0)]
-    [InlineData("11410", 11, 4, 10, 0, 0, 0)]
-    [InlineData("114/10/24", 114, 10, 24, 0, 0, 0)]
-    [InlineData("114-10-24", 114, 10, 24, 0, 0, 0)]
-    [InlineData("114/10/24 9:05", 114, 10, 24, 9, 5, 0)]
-    [InlineData("民國114年10月24日", 114, 10, 24, 0, 0, 0)]
-    [InlineData("民國99年1月1日", 99, 1, 1, 0, 0, 0)]
-    [InlineData("99/1/1", 99, 1, 1, 0, 0, 0)]
-    [InlineData("1/1/1", 1, 1, 1, 0, 0, 0)]
-    [InlineData("010101", 1, 1, 1, 0, 0, 0)]
-    [InlineData("10101", 1, 1, 1, 0, 0, 0)]
-    [InlineData("1011", 1, 1, 1, 0, 0, 0)]
-    [InlineData("111", 1, 1, 1, 0, 0, 0)]
-    [InlineData("114年10月24日", 114, 10, 24, 0, 0, 0)]
-    [InlineData("1001010", 100, 10, 10, 0, 0, 0)]
+    [InlineData("11410241430", 114, 10, 24, 14, 30, 0)]
+    [InlineData("1141024143005", 114, 10, 24, 14, 30, 5)]
     [InlineData("10010101430", 100, 10, 10, 14, 30, 0)]
-    [InlineData("100/01/01", 100, 1, 1, 0, 0, 0)]
-    [InlineData("99010114-30-05", 99, 1, 1, 14, 30, 5)]
-    [InlineData("990101 14-30-05", 99, 1, 1, 14, 30, 5)]
-    [InlineData("99 01/01 14:30", 99, 1, 1, 14, 30, 0)]
-    [InlineData("114 1/02 14:30", 114, 1, 2, 14, 30, 0)]
-    [InlineData("1141024 14-30-05", 114, 10, 24, 14, 30, 5)]
-    [InlineData("11410241430-05", 114, 10, 24, 14, 30, 5)]
+    [InlineData("200101143005", 20, 1, 1, 14, 30, 5)]
+    [InlineData("2001011430", 20, 1, 1, 14, 30, 0)]
+    [InlineData("1801011430", 18, 1, 1, 14, 30, 0)]
+    [InlineData("18001011430", 180, 1, 1, 14, 30, 0)]
+    [InlineData("20001011430", 200, 1, 1, 14, 30, 0)]
+    [InlineData("２００１０１１４３０", 20, 1, 1, 14, 30, 0)]
+    // 補零的日期加一或兩位數的時，直接接「時」「點」或「:」：只有一種拆法合法才收
+    [InlineData("9901019時", 99, 1, 1, 9, 0, 0)]
+    [InlineData("9901019:30", 99, 1, 1, 9, 30, 0)]
+    [InlineData("11410249:30", 114, 10, 24, 9, 30, 0)]
+    [InlineData("1141024９:30", 114, 10, 24, 9, 30, 0)]
+    // 時間接在空白後面：H:mm[:ss]、H時[mm分[ss秒]]，或純數字 H、HH、HHmm、HHmmss
+    [InlineData("114/10/24 9:05", 114, 10, 24, 9, 5, 0)]
     [InlineData("114/10/24 14:30", 114, 10, 24, 14, 30, 0)]
     [InlineData("114-10-24 14:30", 114, 10, 24, 14, 30, 0)]
-    // 緊湊日期與時間之間的連字號和空白一樣，不會把日期的末位拆成時
+    [InlineData("114/10/24 14:30:15", 114, 10, 24, 14, 30, 15)]
+    [InlineData("114/10/24 9", 114, 10, 24, 9, 0, 0)]
+    [InlineData("114.10.24 14:30", 114, 10, 24, 14, 30, 0)]
+    [InlineData("114/10/24 14時", 114, 10, 24, 14, 0, 0)]
+    [InlineData("114/10/24 14時30", 114, 10, 24, 14, 30, 0)]
+    [InlineData("114/10/24 14時30分", 114, 10, 24, 14, 30, 0)]
+    [InlineData("114/10/24 14時30分15", 114, 10, 24, 14, 30, 15)]
+    [InlineData("114/10/24 14時30分15秒", 114, 10, 24, 14, 30, 15)]
+    [InlineData("114/10/24 14 時 30 分", 114, 10, 24, 14, 30, 0)]
+    [InlineData("1141024 9:30", 114, 10, 24, 9, 30, 0)]
+    [InlineData("1141024 14:30", 114, 10, 24, 14, 30, 0)]
+    [InlineData("990101 9:30", 99, 1, 1, 9, 30, 0)]
+    [InlineData("200101 14:30", 20, 1, 1, 14, 30, 0)]
+    [InlineData("200101 09:30", 20, 1, 1, 9, 30, 0)]
+    [InlineData("200101 14:00", 20, 1, 1, 14, 0, 0)]
+    [InlineData("190105 08:00", 19, 1, 5, 8, 0, 0)]
+    [InlineData("180101 23:59", 18, 1, 1, 23, 59, 0)]
+    [InlineData("200112 12:00:00", 20, 1, 12, 12, 0, 0)]
+    [InlineData("2000101 14:30", 200, 1, 1, 14, 30, 0)]
+    [InlineData("1900101 14:30", 190, 1, 1, 14, 30, 0)]
+    [InlineData("２００１０１ 14:30", 20, 1, 1, 14, 30, 0)]
+    [InlineData("１１４/１０/２４ １４:３０", 114, 10, 24, 14, 30, 0)]
+    // 時間不會吃掉日的末位（origin/main 把 114/10/12 3:30 讀成 114/10/01 23:30）
+    [InlineData("114/10/12 3:30", 114, 10, 12, 3, 30, 0)]
+    [InlineData("99/1/10 0:30", 99, 1, 10, 0, 30, 0)]
+    [InlineData("114-10-12 3:30", 114, 10, 12, 3, 30, 0)]
+    [InlineData("114年10月12 3:30", 114, 10, 12, 3, 30, 0)]
+    [InlineData("114年10月12日 3:30", 114, 10, 12, 3, 30, 0)]
+    [InlineData("114年10月12日3:30", 114, 10, 12, 3, 30, 0)]
+    // 「日」後面的時間可以直接相連或隔空白
+    [InlineData("114年10月24日14時30分", 114, 10, 24, 14, 30, 0)]
+    [InlineData("114年10月24日 14:30", 114, 10, 24, 14, 30, 0)]
+    [InlineData("114年10月24日10点30分", 114, 10, 24, 10, 30, 0)]
+    [InlineData("114年10月24日10时30分", 114, 10, 24, 10, 30, 0)]
+    // 緊湊日期後面可以隔一個 -，一位數的時也不會跟日期黏在一起；只有 - 沒有時間也可以
     [InlineData("1141024-1430", 114, 10, 24, 14, 30, 0)]
     [InlineData("1141024-14:30", 114, 10, 24, 14, 30, 0)]
-    [InlineData("1141024-14-30", 114, 10, 24, 14, 30, 0)]
     [InlineData("1141024-143005", 114, 10, 24, 14, 30, 5)]
     [InlineData("1141024-9:30", 114, 10, 24, 9, 30, 0)]
     [InlineData("990101-1430", 99, 1, 1, 14, 30, 0)]
     [InlineData("990101-14:30", 99, 1, 1, 14, 30, 0)]
     [InlineData("200101-1430", 20, 1, 1, 14, 30, 0)]
+    [InlineData("010101-1009", 1, 1, 1, 10, 9, 0)]
     [InlineData("１１４１０２４-１４３０", 114, 10, 24, 14, 30, 0)]
-    // 6、7 位數的緊湊日期後面接空白或連字號，分隔後面是時間，一位數的時也不會跟日期黏在一起
+    [InlineData("民國 1141024-1430", 114, 10, 24, 14, 30, 0)]
     [InlineData("990101 9", 99, 1, 1, 9, 0, 0)]
     [InlineData("990101-9", 99, 1, 1, 9, 0, 0)]
     [InlineData("200101 9", 20, 1, 1, 9, 0, 0)]
     [InlineData("1141024 9", 114, 10, 24, 9, 0, 0)]
-    [InlineData("990101 930", 99, 1, 1, 9, 30, 0)]
     [InlineData("^0040609 9", -4, 6, 9, 9, 0, 0)]
     [InlineData("1141024-", 114, 10, 24, 0, 0, 0)]
-    [InlineData("1141024 -", 114, 10, 24, 0, 0, 0)]
-    // 民國 18–20 年、180–209 年的緊湊寫法接時間，數字段不是 8、10、12、14 位數或後面不是結尾與空白，不當成西元
-    [InlineData("1990102", 199, 1, 2, 0, 0, 0)]
-    [InlineData("200101 14:30", 20, 1, 1, 14, 30, 0)]
-    [InlineData("200101 09:30", 20, 1, 1, 9, 30, 0)]
-    [InlineData("190105 08:00", 19, 1, 5, 8, 0, 0)]
-    [InlineData("180101 23:59", 18, 1, 1, 23, 59, 0)]
-    [InlineData("200112 12:00:00", 20, 1, 12, 12, 0, 0)]
-    [InlineData("2001011430", 20, 1, 1, 14, 30, 0)]
-    [InlineData("1801011430", 18, 1, 1, 14, 30, 0)]
-    [InlineData("20010114:30", 20, 1, 1, 14, 30, 0)]
-    [InlineData("20010114時", 20, 1, 1, 14, 0, 0)]
-    [InlineData("11410249:30", 114, 10, 24, 9, 30, 0)]
-    // 8 位數拆成 6 位日期不合法時，讀成 7 位日期加一位數的時
-    [InlineData("11410249", 114, 10, 24, 9, 0, 0)]
-    // 說明頁「要注意」的兩種寫法
-    [InlineData("200101 14:00", 20, 1, 1, 14, 0, 0)]
-    [InlineData("20010114:00", 20, 1, 1, 14, 0, 0)]
-    [InlineData("18001011430", 180, 1, 1, 14, 30, 0)]
-    [InlineData("20001011430", 200, 1, 1, 14, 30, 0)]
-    [InlineData("2000101 14:30", 200, 1, 1, 14, 30, 0)]
-    [InlineData("20010114-30", 20, 1, 1, 14, 30, 0)]
-    [InlineData("200101 14-30", 20, 1, 1, 14, 30, 0)]
-    [InlineData("2001011430-05", 20, 1, 1, 14, 30, 5)]
-    [InlineData("200101143005", 20, 1, 1, 14, 30, 5)]
-    [InlineData("2001011423-05", 20, 1, 1, 14, 23, 5)]
-    [InlineData("20010114-30-05", 20, 1, 1, 14, 30, 5)]
-    [InlineData("2001011430:05", 20, 1, 1, 14, 30, 5)]
-    [InlineData("2001011423:05", 20, 1, 1, 14, 23, 5)]
-    [InlineData("1900101 14:30", 190, 1, 1, 14, 30, 0)]
-    // 開頭四位數但不在 1800–2099，照民國年拆開
-    [InlineData("9901-0114", 99, 1, 1, 14, 0, 0)]
-    [InlineData("9901/0114", 99, 1, 1, 14, 0, 0)]
-    [InlineData("9901/01 14:30", 99, 1, 1, 14, 30, 0)]
-    [InlineData("9901-01 14:30", 99, 1, 1, 14, 30, 0)]
-    [InlineData("1141-0214", 114, 1, 2, 14, 0, 0)]
-    [InlineData("1141/02 14:30", 114, 1, 2, 14, 30, 0)]
-    [InlineData("1141/0214:30", 114, 1, 2, 14, 30, 0)]
-    [InlineData("9911-1430", 99, 11, 1, 4, 30, 0)]
-    [InlineData("9911/1430", 99, 11, 1, 4, 30, 0)]
-    [InlineData("9901-01", 99, 1, 1, 0, 0, 0)]
-    [InlineData("1141-02", 114, 1, 2, 0, 0, 0)]
-    // 民前：^、-、前、民前、民國前
-    [InlineData("^40609", -4, 6, 9, 0, 0, 0)]
+    // 民前：^、-、前、民前、民國前；「民國」與「民国」也照舊
     [InlineData("^0040609", -4, 6, 9, 0, 0, 0)]
     [InlineData("^4/06/09", -4, 6, 9, 0, 0, 0)]
     [InlineData("-4/6/9", -4, 6, 9, 0, 0, 0)]
@@ -387,28 +548,26 @@ public sealed class RocDateTimeEdgeCaseTests
     [InlineData("民國前4年6月9日", -4, 6, 9, 0, 0, 0)]
     [InlineData("民前4年6月9日 14:30", -4, 6, 9, 14, 30, 0)]
     [InlineData("^0040609 14:30", -4, 6, 9, 14, 30, 0)]
-    [InlineData("-40609", -4, 6, 9, 0, 0, 0)]
-    [InlineData("前40609", -4, 6, 9, 0, 0, 0)]
-    [InlineData("民前40609 1430", -4, 6, 9, 14, 30, 0)]
     [InlineData("-0040609 14:30", -4, 6, 9, 14, 30, 0)]
-    // 全形數字與中文數字
-    [InlineData("1141024９:30", 114, 10, 24, 9, 30, 0)]
+    [InlineData("民国114年10月24日", 114, 10, 24, 0, 0, 0)]
+    [InlineData("民114/10/24", 114, 10, 24, 0, 0, 0)]
+    [InlineData("民國^4/6/9", -4, 6, 9, 0, 0, 0)]
+    // 中文數字每段各自換成數字
     [InlineData("民國一百一十四年十月二十四日", 114, 10, 24, 0, 0, 0)]
-    [InlineData("２００１０１ 14:30", 20, 1, 1, 14, 30, 0)]
-    [InlineData("２００１０１１４３０", 20, 1, 1, 14, 30, 0)]
-    [InlineData("１１４/１０/２４ １４:３０", 114, 10, 24, 14, 30, 0)]
     [InlineData("民國二十年一月一日十四時", 20, 1, 1, 14, 0, 0)]
     [InlineData("二十年一月一日十四時三十分", 20, 1, 1, 14, 30, 0)]
     [InlineData("二〇〇一〇一 十四時", 20, 1, 1, 14, 0, 0)]
-    [InlineData("二〇〇一〇一十四時", 20, 1, 1, 14, 0, 0)]
-    [InlineData("二〇〇一〇一十四", 200, 10, 14, 0, 0, 0)]
     [InlineData("一一四一〇二四", 114, 10, 24, 0, 0, 0)]
-    // 空白隔開的中文數字是兩段，不會併成一段（二十四 十四 不是 64）
+    // 空白隔開的中文數字是兩段（二十 九 是 20 與 9，不是 29）
     [InlineData("一一四/十/二十四 十四:三十", 114, 10, 24, 14, 30, 0)]
     [InlineData("一一四/十/二十四 十四:三十五", 114, 10, 24, 14, 35, 0)]
     [InlineData("一一四/十/二十四 十四", 114, 10, 24, 14, 0, 0)]
     [InlineData("一一四/十/二 十四", 114, 10, 2, 14, 0, 0)]
     [InlineData("一一四/十/二 十四:三十", 114, 10, 2, 14, 30, 0)]
+    [InlineData("一百一十四/十/二十四 九", 114, 10, 24, 9, 0, 0)]
+    [InlineData("一一四/十/二十 九", 114, 10, 20, 9, 0, 0)]
+    [InlineData("一一四/十/十 九", 114, 10, 10, 9, 0, 0)]
+    [InlineData("一一四/十/二十 四", 114, 10, 20, 4, 0, 0)]
     public void TryParse_RocDate_ReturnsTheWrittenValue(
         string input,
         int year,
@@ -426,11 +585,9 @@ public sealed class RocDateTimeEdgeCaseTests
         Assert.Equal(new RocDateTime(year, month, day, hour, minute, second), value);
     }
 
-    // 1800–2099 以外的西元年份只用一個分隔或寫成 8 位數，不會被當成西元；照民國的寫法讀得通就照讀，這是說明頁寫明的限制
+    // 1800–2099 以外的西元年份寫成 8 位數，剛好讀得成 6 位日期加兩位數的時，就照民國的寫法讀；這是說明頁寫明的限制
     [Theory]
-    [InlineData("1799/1231", 179, 9, 1, 2, 31, 0)]
     [InlineData("17010101", 17, 1, 1, 1, 0, 0)]
-    [InlineData("21001231", 210, 1, 23, 1, 0, 0)]
     [InlineData("21010101", 21, 1, 1, 1, 0, 0)]
     public void TryParse_GregorianYearOutsideTheRejectedRange_IsSplitAsAnRocDate(
         string input,
