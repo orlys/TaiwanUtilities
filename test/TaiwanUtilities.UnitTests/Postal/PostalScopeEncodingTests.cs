@@ -298,8 +298,6 @@ public sealed class PostalScopeEncodingTests
     [InlineData("南投縣竹山鎮枋坪巷5之1弄1號", "557002")]
     // 經建路：「單   5之  1巷以上」811020
     [InlineData("高雄市楠梓區經建路5之1巷1號", "811020")]
-    // 五權路：「2號至   2之   2號」403010 涵蓋 2號 和它的附號，也就涵蓋 2巷；「2之192巷」是另一條巷
-    [InlineData("臺中市西區五權路2巷2號", "403010")]
     [InlineData("高雄市楠梓區經建路7巷1號", "811020")]
     public void Find_SubNumberedLane_IsADifferentLaneFromTheBareOne(string address, string expected)
     {

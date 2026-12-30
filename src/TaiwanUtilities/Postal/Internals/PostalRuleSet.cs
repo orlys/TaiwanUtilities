@@ -46,6 +46,9 @@ internal readonly struct PostalRuleSet
     /// <summary><see cref="Verify"/> 的結果：地址在 N巷，這列是同一號的附號範圍（「N號至 N之k號」「N號含附號」）；N巷 歸涵蓋 N號 的路段範圍，沒有任何別列符合時才用這列。</summary>
     internal const int LaneOfADoorMatch = 5;
 
+    /// <summary><see cref="Verify"/> 的結果：地址寫 N巷，這列是「N之k巷」的列。rall1 的結構化欄位把它記成 LANE=N，官方查詢也當成 N巷；沒有勉強符合以上的列時才用，比 <see cref="LaneOfADoorMatch"/> 優先。</summary>
+    internal const int SubNumberedLaneMatch = 6;
+
     /// <summary><see cref="Verify"/> 的結果：只在端點上、且單位不同（「N號」對上「N巷以上」），或規則限定樓層而地址沒寫或不在那些樓層；沒有更好的規則時才用。</summary>
     internal const int WeakMatch = 1;
 
@@ -167,7 +170,7 @@ internal readonly struct PostalRuleSet
     }
 
     /// <summary>一條規則是否涵蓋此門牌；產生器也用它檢查編出來的規則。</summary>
-    /// <returns><see cref="NoMatch"/>、<see cref="LaneOfADoorMatch"/>、<see cref="WeakMatch"/>、<see cref="GroundFloorMatch"/>、<see cref="ExactMatch"/> 或 <see cref="NamedMatch"/>。</returns>
+    /// <returns><see cref="NoMatch"/>、<see cref="LaneOfADoorMatch"/>、<see cref="SubNumberedLaneMatch"/>、<see cref="WeakMatch"/>、<see cref="GroundFloorMatch"/>、<see cref="ExactMatch"/> 或 <see cref="NamedMatch"/>。</returns>
     /// <remarks>
     /// 巷號、弄號與門牌號共用同一條號碼序列：「雙 172巷以上」涵蓋 172號、180號，也涵蓋 172巷 整條巷。
     /// 地址在規則所在層級之下還有巷弄時，只有涵蓋巷弄的範圍規則（全、以上、以下、跨號的至）能收，比的是那個巷弄號；
@@ -188,6 +191,16 @@ internal readonly struct PostalRuleSet
         int floorStart, int floorEnd, int ruleLaneSub, int ruleAlleySub,
         int number, int subNumber, int lane, int laneSub, int alley, int alleySub, int floor)
     {
+        if (((flags & FlagLane) != 0) && (laneSub == 0) && (ruleLaneSub != 0))
+        {
+            // rall1 的結構化欄位把「N之k巷」記成 LANE=N（LANE1 為 0），官方查詢也把 N巷 當成它
+            var asThatLane = Verify(
+                flags, numberStart, numberEnd, laneStart, laneEnd, alleyStart, alleyEnd, subStart, subEnd,
+                floorStart, floorEnd, ruleLaneSub, ruleAlleySub,
+                number, subNumber, lane, ruleLaneSub, alley, alleySub, floor);
+            return (asThatLane == NoMatch) ? NoMatch : SubNumberedLaneMatch;
+        }
+
         // 地址在規則所在層級之下的巷弄號與其附號；0 為門牌就在這一層
         int below;
         int belowSub;

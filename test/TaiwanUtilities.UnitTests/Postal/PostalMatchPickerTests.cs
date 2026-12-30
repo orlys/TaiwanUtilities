@@ -143,6 +143,34 @@ public sealed class PostalMatchPickerTests
     }
 
     [Fact]
+    public void Offer_LaneOfADoorRowThenASubNumberedLaneRow_PicksTheSubNumberedLaneRow()
+    {
+        // Arrange（五權路2巷：「2號至   2之   2號」較窄先比，「2之192巷雙   6號以下」的 LANE 欄位是 2）
+        var picker = new PostalMatchPicker();
+
+        // Act
+        picker.Offer(0, PostalRuleSet.LaneOfADoorMatch, RoadLevel);
+        picker.Offer(1, PostalRuleSet.SubNumberedLaneMatch, InALane);
+
+        // Assert
+        Assert.Equal(1, picker.Result);
+    }
+
+    [Fact]
+    public void Offer_SubNumberedLaneRowThenAWeakRow_PicksTheWeakRow()
+    {
+        // Arrange
+        var picker = new PostalMatchPicker();
+
+        // Act
+        picker.Offer(0, PostalRuleSet.SubNumberedLaneMatch, InALane);
+        picker.Offer(1, PostalRuleSet.WeakMatch, RoadLevel);
+
+        // Assert
+        Assert.Equal(1, picker.Result);
+    }
+
+    [Fact]
     public void Result_NothingMatched_IsMinusOne()
     {
         // Arrange

@@ -9,7 +9,7 @@ namespace TaiwanUtilities.Internals;
 /// <summary>
 /// 依比對順序收下各列規則的比對結果，挑出答案：第一條明寫這個門牌的列（<see cref="PostalRuleSet.NamedMatch"/>）；
 /// 沒有時用第一條完全符合的列，再沒有時用涵蓋 1 樓的限定樓層列（<see cref="PostalRuleSet.GroundFloorMatch"/>），再來是第一條勉強符合的列；
-/// 同一號的附號範圍涵蓋 N巷（<see cref="PostalRuleSet.LaneOfADoorMatch"/>）排在最後。
+/// 地址寫 N巷 時「N之k巷」的列（<see cref="PostalRuleSet.SubNumberedLaneMatch"/>）與同一號的附號範圍涵蓋 N巷（<see cref="PostalRuleSet.LaneOfADoorMatch"/>）依序排在最後。
 /// </summary>
 /// <remarks>
 /// 兩列都涵蓋一個門牌時，SCOOP 明寫這個門牌的列（「單 351號以下」對 351號）比只是涵蓋它的列（「單 305號至 361號」）優先，
@@ -28,6 +28,7 @@ internal struct PostalMatchPicker
     private int _groundFloor;
     private int _groundFloorDepth;
     private int _weak;
+    private int _subNumberedLane;
     private int _laneOfADoor;
 
     /// <summary>挑中的列位置；沒有任何列符合時為 -1。</summary>
@@ -35,7 +36,7 @@ internal struct PostalMatchPicker
     {
         get
         {
-            var picked = (_picked != 0) ? _picked : ((_exact != 0) ? _exact : ((_groundFloor != 0) ? _groundFloor : ((_weak != 0) ? _weak : _laneOfADoor)));
+            var picked = (_picked != 0) ? _picked : ((_exact != 0) ? _exact : ((_groundFloor != 0) ? _groundFloor : ((_weak != 0) ? _weak : ((_subNumberedLane != 0) ? _subNumberedLane : _laneOfADoor))));
             return picked - 1;
         }
     }
@@ -75,6 +76,10 @@ internal struct PostalMatchPicker
         else if ((match == PostalRuleSet.WeakMatch) && (_weak == 0))
         {
             _weak = index + 1;
+        }
+        else if ((match == PostalRuleSet.SubNumberedLaneMatch) && (_subNumberedLane == 0))
+        {
+            _subNumberedLane = index + 1;
         }
         else if ((match == PostalRuleSet.LaneOfADoorMatch) && (_laneOfADoor == 0))
         {
