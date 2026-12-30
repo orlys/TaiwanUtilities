@@ -177,4 +177,41 @@ public sealed class PostalInputFormsTests
         // Assert
         Assert.Equal(expected, result.ShouldBeFound().ZipCode);
     }
+
+    // 門牌後面用 1F、B1F 寫樓層
+    [Theory]
+    // 承德路三段：「83號 1樓」103247、「單  83號以下」103045
+    [InlineData("臺北市大同區承德路三段83號1F", "103247")]
+    [InlineData("臺北市大同區承德路三段83號1f", "103247")]
+    [InlineData("臺北市大同區承德路三段83號１Ｆ", "103247")]
+    [InlineData("臺北市大同區承德路三段83號1F-1", "103247")]
+    [InlineData("臺北市大同區承德路三段83號5F", "103045")]
+    // 實踐路：「5號地下1樓」220241、「5號 1樓以上」220240
+    [InlineData("新北市板橋區實踐路5號B1F", "220241")]
+    [InlineData("新北市板橋區實踐路5號b1f", "220241")]
+    [InlineData("新北市板橋區實踐路5號3F", "220240")]
+    public void Find_FloorWrittenAsF_IsTheFloor(string address, string expected)
+    {
+        // Act
+        var result = ZipCode.Find(address);
+
+        // Assert
+        Assert.Equal(expected, result.ShouldBeFound().ZipCode);
+    }
+
+    [Theory]
+    [InlineData("臺北市大同區承德路三段83號1F", "1樓", false, null)]
+    [InlineData("臺北市大同區承德路三段83號12F之3", "12樓", false, 3)]
+    [InlineData("臺北市大同區承德路三段83號1F-1", "1樓", false, 1)]
+    [InlineData("新北市板橋區實踐路5號B2F", "地下2樓", true, null)]
+    public void Parse_FloorWrittenAsF_IsTheFloor(string address, string floor, bool isBasement, int? subFloor)
+    {
+        // Act
+        var parsed = PostalAddress.Parse(address);
+
+        // Assert
+        Assert.Equal(floor, parsed.Floor);
+        Assert.Equal(isBasement, parsed.IsBasement);
+        Assert.Equal(subFloor, parsed.SubFloor);
+    }
 }

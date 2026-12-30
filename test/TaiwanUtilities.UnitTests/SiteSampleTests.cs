@@ -145,6 +145,9 @@ public sealed class SiteSampleTests
         var fullNumber = full.GetFullNumber();
         var messy = PostalAddress.Parse(messyText);
         var section = PostalAddress.Parse("臺北市中正區忠孝東路1段1號");
+        var floorShorthand = PostalAddress.Parse("臺北市大同區承德路三段83號B1F");
+        var wholeChineseNumber = PostalAddress.Parse("臺北市中正區重慶南路一段一百二十二之一號");
+        var twentyTwo = PostalAddress.Parse("臺北市中正區重慶南路一段廿二號");
         var chineseNumber = PostalAddress.Parse("臺北市信義區市府路一號");
         var legacy = PostalAddress.Parse("臺北縣板橋市文化路一段1號");
         var typo = PostalAddress.Parse("臺中市霧峰區復與二段1號");
@@ -221,6 +224,10 @@ public sealed class SiteSampleTests
         Assert.Equal(messyText, messy.RawAddress);
         Assert.Equal("一段", section.Section);
         Assert.Equal(1, chineseNumber.Number);
+        Assert.Equal("地下1樓", floorShorthand.Floor);
+        Assert.True(floorShorthand.IsBasement);
+        Assert.Equal("122之1號", wholeChineseNumber.GetFullNumber());
+        Assert.Equal(22, twentyTwo.Number);
         Assert.Equal("新北市", legacy.City);
         Assert.Equal("板橋區", legacy.District);
         Assert.Equal("復興路", typo.Road);

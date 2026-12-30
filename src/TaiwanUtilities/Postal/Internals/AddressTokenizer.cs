@@ -78,6 +78,14 @@ internal class AddressTokenizer
         TimeSpan.FromSeconds(1));
 
     /// <summary>
+    /// 門牌後面的 1F、B1F 樓層寫法，改寫成「1樓」「地下1樓」
+    /// </summary>
+    private static readonly Regex s_floorShorthandRegex = new Regex(
+        @"(?<=號)([BbＢｂ])?(\d{1,3})[FfＦｆ](?![A-Za-zＡ-Ｚａ-ｚ])",
+        RegexOptions.Compiled,
+        TimeSpan.FromSeconds(1));
+
+    /// <summary>
     /// Token 正規表達式：匹配地址中的各個組成部分
     /// 支援多層附號（如：150之1之1之1）
     /// </summary>
@@ -278,6 +286,7 @@ internal class AddressTokenizer
     {
         matchedRoadKey = null;
         var text = s_southChinaSeaIslandsRegex.Replace(NormalizeCharacters(addrStr), "南海諸$1");
+        text = s_floorShorthandRegex.Replace(text, static m => (m.Groups[1].Success ? "地下" : string.Empty) + m.Groups[2].Value + "樓");
         var normalized = ConvertNumbers(text);
         var tokens = new List<string[]>();
 
