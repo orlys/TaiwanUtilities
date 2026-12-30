@@ -41,6 +41,7 @@ public sealed class PageLayoutTests
         Assert.Contains("content=\"zh_TW\"", actual);
         Assert.Contains("content=\"summary_large_image\"", actual);
         Assert.Contains("application/ld+json", actual);
+        Assert.Contains("<script src=\"/TaiwanUtilities/assets/search.js\" defer></script>", actual);
     }
 
     [Fact]
@@ -129,6 +130,55 @@ public sealed class PageLayoutTests
 
         // Assert
         Assert.All(actual, html => Assert.Contains("href=\"/TaiwanUtilities/en/\" hreflang=\"en\" lang=\"en\">English</a>", html));
+    }
+
+    [Fact]
+    public void BuildSearch_ForChinesePage_IsHiddenWithChineseIndexAndText()
+    {
+        // Act
+        var actual = PageLayout.BuildSearch(Page());
+
+        // Assert
+        Assert.StartsWith("<div role=\"search\" class=\"search\" hidden data-index=\"/TaiwanUtilities/search-index.json\"", actual);
+        Assert.Contains("data-count=\"{0} 筆結果\" data-one=\"1 筆結果\" data-none=\"沒有結果\">", actual);
+        Assert.Contains("<label for=\"search-input\">搜尋</label>", actual);
+        Assert.Contains("aria-label=\"搜尋結果\"", actual);
+    }
+
+    [Fact]
+    public void BuildSearch_ForEnglishPage_UsesEnglishIndexAndText()
+    {
+        // Act
+        var actual = PageLayout.BuildSearch(Page(sitePath: "/en/zipcode", language: "en"));
+
+        // Assert
+        Assert.StartsWith("<div role=\"search\" class=\"search\" hidden data-index=\"/TaiwanUtilities/en/search-index.json\"", actual);
+        Assert.Contains("data-count=\"{0} results\" data-one=\"1 result\" data-none=\"No results\">", actual);
+        Assert.Contains("<label for=\"search-input\">Search</label>", actual);
+        Assert.Contains("aria-label=\"Search results\"", actual);
+    }
+
+    [Fact]
+    public void BuildSearch_ForApiPage_UsesChineseIndex()
+    {
+        // Act
+        var actual = PageLayout.BuildSearch(Page(sitePath: "/api/zip-code", kind: PageKind.Api));
+
+        // Assert
+        Assert.Contains("data-index=\"/TaiwanUtilities/search-index.json\"", actual);
+    }
+
+    [Fact]
+    public void BuildSearch_ForAnyPage_MarksUpComboboxListboxAndLiveRegion()
+    {
+        // Act
+        var actual = PageLayout.BuildSearch(Page());
+
+        // Assert
+        Assert.Contains("<input id=\"search-input\" type=\"search\" role=\"combobox\" aria-expanded=\"false\" aria-controls=\"search-results\" aria-autocomplete=\"list\" autocomplete=\"off\">", actual);
+        Assert.Contains("<ul id=\"search-results\" role=\"listbox\" aria-label=\"搜尋結果\" tabindex=\"-1\" hidden></ul>", actual);
+        Assert.Contains("<p class=\"sr-only\" aria-live=\"polite\"></p>", actual);
+        Assert.EndsWith("</div>\n", actual);
     }
 
     [Fact]

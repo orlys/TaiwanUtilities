@@ -318,6 +318,12 @@ internal sealed class XmlDocs
                 Walk(description.Nodes(), line);
             }
 
+            // 沒有 term 也沒有 description 的 item，文字直接寫在 item 裡
+            if (term is null && description is null)
+            {
+                Walk(item.Nodes(), line);
+            }
+
             output.Append(ordered ? $"{number++}. " : "- ");
             output.Append(s_whitespace.Replace(line.ToString(), " ").Trim()).Append('\n');
         }

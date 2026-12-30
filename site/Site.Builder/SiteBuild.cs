@@ -87,11 +87,13 @@ internal static class SiteBuild
         Directory.CreateDirectory(outputDirectory);
 
         var pipeline = MarkdownRendering.CreatePipeline();
+        var renderedPages = new List<(ContentPage Page, RenderedPage Rendered)>();
 
         foreach (var page in pages)
         {
             var rendered = MarkdownRendering.Render(page, pipeline);
             errors.AddRange(rendered.Errors);
+            renderedPages.Add((page, rendered));
 
             var content = page.Kind is PageKind.Guide
                 ? PageLayout.InsertMetaLine(rendered.Html, PageLayout.BuildMetaLine(page, majorLabel))
@@ -105,6 +107,7 @@ internal static class SiteBuild
                 ["skip-label"] = text.SkipLink,
                 ["lang-switch"] = PageLayout.BuildLanguageSwitch(page, pages),
                 ["nav"] = PageLayout.BuildNav(pages, page),
+                ["search"] = PageLayout.BuildSearch(page),
                 ["breadcrumb"] = PageLayout.BuildBreadcrumb(page),
                 ["content"] = content,
                 ["footer"] = PageLayout.BuildFooter(page, versionPrefix),
@@ -119,6 +122,10 @@ internal static class SiteBuild
         }
 
         WriteText(outputDirectory, "sitemap.xml", Sitemap.Create(pages));
+
+        // API 頁只有一份（中文），兩個語言的索引都收
+        WriteText(outputDirectory, "search-index.json", SearchIndex.Create([.. renderedPages.Where(item => item.Page.Language is not "en")]));
+        WriteText(outputDirectory, "en/search-index.json", SearchIndex.Create([.. renderedPages.Where(item => item.Page.Language is "en" || item.Page.Kind is PageKind.Api)]));
 
         var guidePages = pages
             .Where(page => page.Kind is PageKind.Guide && page.Language is "zh-Hant-TW")

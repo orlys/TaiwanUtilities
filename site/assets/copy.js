@@ -18,7 +18,7 @@
     button.textContent = english ? "Copy" : "複製";
     button.setAttribute("aria-label", (english ? "Copy: " : "複製：") + pre.dataset.label);
     button.addEventListener("click", () => {
-      navigator.clipboard.writeText(pre.querySelector("code").textContent).then(() => {
+      navigator.clipboard.writeText(pre.querySelector("code").textContent.replace(/\n$/, "")).then(() => {
         status.textContent = english ? "Copied" : "已複製";
         clearTimeout(timer);
         timer = setTimeout(() => {

@@ -22,6 +22,11 @@ internal sealed class UiText
         LicenseLine = "程式碼採 MIT 授權；郵遞區號資料依中華郵政「3+3 郵遞區號」公開授權聲明；民國 106 年起的辦公日曆表採 OGDL-Taiwan-1.0。",
         LicenseLinkText = "授權說明",
         ChineseLinkMarker = string.Empty,
+        SearchLabel = "搜尋",
+        SearchResultsLabel = "搜尋結果",
+        SearchResultCountFormat = "{0} 筆結果",
+        SearchSingleResult = "1 筆結果",
+        SearchNoResults = "沒有結果",
         OgLocale = "zh_TW",
         OgImage = "og-zh.png",
         OgSquareImage = "og-zh-square.png",
@@ -45,6 +50,11 @@ internal sealed class UiText
         LicenseLine = "Code: MIT. Zip code data: Chunghwa Post's open license statement for 3+3 zip codes. Office calendar (2017 onward): OGDL-Taiwan-1.0.",
         LicenseLinkText = "License details",
         ChineseLinkMarker = " (Chinese)",
+        SearchLabel = "Search",
+        SearchResultsLabel = "Search results",
+        SearchResultCountFormat = "{0} results",
+        SearchSingleResult = "1 result",
+        SearchNoResults = "No results",
         OgLocale = "en_US",
         OgImage = "og-en.png",
         OgSquareImage = "og-en-square.png",
@@ -110,6 +120,31 @@ internal sealed class UiText
     /// 連到只有中文的文件時接在連結後面的標註（在連結文字外）；中文頁是空字串。
     /// </summary>
     public string ChineseLinkMarker { get; private init; } = string.Empty;
+
+    /// <summary>
+    /// 搜尋框的標籤。
+    /// </summary>
+    public string SearchLabel { get; private init; } = string.Empty;
+
+    /// <summary>
+    /// 搜尋結果清單的 aria-label。
+    /// </summary>
+    public string SearchResultsLabel { get; private init; } = string.Empty;
+
+    /// <summary>
+    /// 搜尋結果筆數的宣告格式，{0} 為筆數；由 search.js 填入。
+    /// </summary>
+    public string SearchResultCountFormat { get; private init; } = string.Empty;
+
+    /// <summary>
+    /// 只有一筆搜尋結果時的宣告（英文的單數）。
+    /// </summary>
+    public string SearchSingleResult { get; private init; } = string.Empty;
+
+    /// <summary>
+    /// 沒有搜尋結果時的宣告。
+    /// </summary>
+    public string SearchNoResults { get; private init; } = string.Empty;
 
     /// <summary>
     /// og:locale 值。

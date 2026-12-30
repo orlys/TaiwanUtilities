@@ -36,6 +36,14 @@ RocDateTime date = new DateTime(2025, 10, 24);
 Console.WriteLine(date.ToString("D")); // 114年10月24日
 ```
 
+## Ask your AI assistant {#ask-ai}
+
+Not sure which parts of your project TaiwanUtilities could replace? Paste the prompt below into your AI coding assistant. It reads [llms.txt](/llms.txt) to learn the package, then lists each place that could switch.
+
+```prompt Prompt
+Check which parts of our project the TaiwanUtilities .NET package (https://github.com/orlys/TaiwanUtilities) could handle. First read https://orlys.github.io/TaiwanUtilities/llms.txt to learn what it does and its API. Then find code in our project that handles Taiwan zip codes, addresses, ROC (Minguo) dates and holidays, ID numbers such as national IDs and business numbers, Chinese numerals and amounts, or profanity filtering, and list each place that could switch to the package, the matching API, and whether behavior would change.
+```
+
 ## What can it do? {#features}
 
 TaiwanUtilities covers six areas: zip codes, addresses, identifiers, ROC dates, Chinese numerals and profanity filtering, each with a main entry type. Each card below links to that feature's page, with runnable examples, a table of types and methods, common pitfalls, and a comparison with other approaches.
