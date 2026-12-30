@@ -80,9 +80,9 @@ PostalAddress address = PostalAddress.Parse("臺北市大安區忠孝東路三�
 | `Neighborhood` | `string?` | Neighborhood (鄰), such as `3鄰` |
 | `Road` | `string?` | Road or street; typos recorded in the post office data return the correct name |
 | `Section` | `string?` | Section, with its unit character, such as `三段` |
-| `Lane` | `string?` | Lane, with its unit character, such as `217巷`; it can also be a named lane, such as `中一巷` |
-| `LaneNumber` | `int?` | The lane number, derived from `Lane`; `null` when there's no lane or the lane has a name |
-| `Alley` | `string?` | Alley, with its unit character, such as `3弄` |
+| `Lane` | `string?` | Lane, with its unit character, such as `217巷`, and its sub-number when it has one, such as `439之17巷`; it can also be a named lane, such as `中一巷` |
+| `LaneNumber` | `int?` | The lane number, derived from `Lane` (`439` for `439之17巷`); `null` when there's no lane or the lane has a name |
+| `Alley` | `string?` | Alley, with its unit character, such as `3弄`, and its sub-number when it has one, such as `22之12弄` |
 | `AlleyNumber` | `int?` | The alley number, derived from `Alley`; `null` when there's no alley or the alley has a name |
 | `SubAlley` | `string?` | Sub-alley (衖), the level below an alley, such as `48衖` |
 | `Number` | `int?` | House number |
@@ -109,7 +109,10 @@ PostalAddress messy = PostalAddress.Parse("台北市，信義區，市府路１�
 
 int? number = PostalAddress.Parse("臺北市信義區市府路一號").Number;        // 1
 string? section = PostalAddress.Parse("臺北市中正區忠孝東路1段1號").Section; // "一段"
+string? floor = PostalAddress.Parse("臺北市大同區承德路三段83號B1F").Floor;  // "地下1樓" (basement floor 1)
 ```
+
+Chinese numerals in house numbers, lanes, alleys and floors are converted as whole numbers: `一百二十二之一號` becomes `122之1號` and `廿二號` becomes `22號`. Floors written as `1F` or `B1F` after the house number become `1樓` and `地下1樓`, also when a building label comes between them (`1號B棟5F`). When a sub-number written after 號 is followed by a floor (`1號之1 2F`), it is first rewritten as `1之1號`, so the digits of the sub-number and the floor don't run together. A section written with a formal numeral (`參段`) becomes `三段`, 巿, a common mistype of 市, becomes 市, and the simplified 号, 楼 and 层 become 號, 樓 and 層. A 3- or 6-digit zip code and 臺灣 (Taiwan), 臺灣省 (Taiwan Province) or 中華民國 (Republic of China) at the start are removed when a city or county follows, so the `City` of `110 臺北市信義區市府路1號` is `臺北市`.
 
 ```csharp Old county names, typos and village aliases
 PostalAddress legacy = PostalAddress.Parse("臺北縣板橋市文化路一段1號");

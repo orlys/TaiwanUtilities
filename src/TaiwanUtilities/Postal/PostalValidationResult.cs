@@ -31,6 +31,10 @@ public record PostalValidationResult
     /// <summary>
     /// 驗證訊息
     /// </summary>
+    /// <remarks>
+    /// 驗證失敗時是一則失敗原因的說明。驗證通過時第一則是「驗證通過」；地址開頭寫的郵遞區號和查到的不一致時，後面再加一則說明，
+    /// 例如 <c>242新北市新莊區五工路1號</c> 查到 <c>248016</c>，第二則是「地址開頭的郵遞區號 242 和查到的 248016 不一致」。
+    /// </remarks>
     public IReadOnlyList<string> Messages { get; internal set; } = [];
 
     /// <summary>

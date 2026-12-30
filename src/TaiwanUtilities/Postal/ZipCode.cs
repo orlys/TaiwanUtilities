@@ -31,6 +31,12 @@ public static class ZipCode
     /// <summary>
     /// 查詢地址的郵遞區號
     /// </summary>
+    /// <remarks>
+    /// <list type="bullet">
+    /// <item><description>地址開頭的 3 碼或 6 碼郵遞區號（<c>110</c>、<c>110204</c>、<c>110-204</c>）與「臺灣」「臺灣省」「中華民國」，後面接縣市時會先拿掉，只照地址查，寫的郵遞區號不影響結果；要比對寫的郵遞區號請用 <see cref="ValidateAddress(string)"/>。</description></item>
+    /// <item><description>沒有門牌時，只有整條路都是同一個郵遞區號才查得到；路依門牌分成好幾個郵遞區號時（<c>臺北市信義區市府路</c>）回傳 <see cref="ZipCodeNotFoundResult"/>。</description></item>
+    /// </list>
+    /// </remarks>
     /// <param name="address">台灣地址字串</param>
     /// <returns>查到時為 <see cref="ZipCodeFoundResult"/>，查不到時為 <see cref="ZipCodeNotFoundResult"/></returns>
     public static ZipCodeResult Find(string address)
@@ -59,6 +65,12 @@ public static class ZipCode
     /// <summary>
     /// 驗證地址是否合法且門牌號碼在合理範圍內
     /// </summary>
+    /// <remarks>
+    /// <list type="bullet">
+    /// <item><description>地址要寫到門牌：只寫到路名時，即使 <see cref="Find(string)"/> 查得到（整條路同一個郵遞區號），驗證仍以 <see cref="PostalValidationFailureReason.NumberRuleMismatch"/> 失敗。</description></item>
+    /// <item><description>地址開頭寫的郵遞區號（3 碼或 6 碼）不影響驗證結果；和查到的郵遞區號不一致時驗證照樣通過，<see cref="PostalValidationResult.Messages"/> 多一則說明。</description></item>
+    /// </list>
+    /// </remarks>
     /// <param name="address">完整地址字串</param>
     /// <returns>驗證結果，包含是否有效、郵遞區號、錯誤訊息等</returns>
     public static PostalValidationResult ValidateAddress(string address)
@@ -128,17 +140,26 @@ public static class ZipCode
         int subNumber = (addr.SubNumbers != null && addr.SubNumbers.Count > 0)
                         ? addr.SubNumbers[0] : 0;
 
-        if (!ruleSet.TryMatch(addr.Number.Value, subNumber, lane, alley, addr.GetFloorNumber(), out int matched))
+        if (!ruleSet.TryMatch(addr.Number.Value, subNumber, lane, PostalAddress.GetSubNumber(addr.Lane), alley, PostalAddress.GetSubNumber(addr.Alley), addr.GetFloorNumber(), out int matched))
         {
             return Fail(PostalValidationFailureReason.NumberOutOfRange, normalized, "門牌號碼不在任何投遞規則範圍內");
+        }
+
+        var zipCode = PostalData.ZipCodePool[ruleSet.ZipCodeIndex(matched)];
+        var messages = new List<string> { "驗證通過" };
+
+        // 寫 3 碼比前 3 碼、寫 6 碼比整組；比的是比對到的投遞範圍，不是行政區的區號
+        if ((addr.WrittenZipCode is { } written) && !zipCode.StartsWith(written, StringComparison.Ordinal))
+        {
+            messages.Add($"地址開頭的郵遞區號 {written} 和查到的 {zipCode} 不一致");
         }
 
         return new PostalValidationResult
         {
             IsValid = true,
-            ZipCode = PostalData.ZipCodePool[ruleSet.ZipCodeIndex(matched)],
+            ZipCode = zipCode,
             NormalizedAddress = normalized,
-            Messages = new List<string> { "驗證通過" }
+            Messages = messages
         };
     }
 
@@ -179,8 +200,16 @@ public static class ZipCode
         }
 
         var result = new List<ZipCodeDeliveryRule>(ruleSet.Count);
+
+        // 範圍迄點拆出的附號段整列沿用範圍的 SCOOP、郵遞區號、收件單位與投遞局，同一組只列一次，產生器才不會多抽那段範圍
+        var listed = new HashSet<(int Scope, int ZipCode, int Department, int Office)>();
         for (int i = 0; i < ruleSet.Count; i++)
         {
+            if (!listed.Add((ruleSet.ScopeIndex(i), ruleSet.ZipCodeIndex(i), ruleSet.DeptIndex(i), ruleSet.OfficeIndex(i))))
+            {
+                continue;
+            }
+
             var zipCode  = PostalData.ZipCodePool[ruleSet.ZipCodeIndex(i)];
             var scopeStr = ruleSet.ScopeIndex(i) > 0 ? PostalData.Scopes[ruleSet.ScopeIndex(i)] : "全";
             try
@@ -242,8 +271,8 @@ public static class ZipCode
         return results;
     }
 
-    // 處理斷詞器切不出縣市／行政區／路名的特殊地區（南海諸島、釣魚臺），例如「南海諸東沙東沙」
-    // 只有串接後的鍵與正規化後的輸入完全相同才算命中
+    // 沒寫門牌的地址（如「高雄市旗津區東沙」）：串接後的鍵與正規化後的輸入完全相同才算命中，
+    // 而且整條路只有一個郵遞區號才回傳；有好幾個時要門牌才分得出來，算查不到
     private static ZipCodeFoundResult? FindByExactTextMatch(PostalAddress address)
     {
         var group = PostalLookup.FindGroupByFullText(address.NormalizedAddress);
@@ -252,8 +281,17 @@ public static class ZipCode
             return null;
         }
 
-        var zipCode = PostalData.ZipCodePool[PostalLookup.GetRuleSet(group).ZipCodeIndex(0)];
-        return ZipCodeResult.Found(address, zipCode, address.NormalizedAddress);
+        var ruleSet = PostalLookup.GetRuleSet(group);
+        var zipCodeIndex = ruleSet.ZipCodeIndex(0);
+        for (var i = 1; i < ruleSet.Count; i++)
+        {
+            if (ruleSet.ZipCodeIndex(i) != zipCodeIndex)
+            {
+                return null;
+            }
+        }
+
+        return ZipCodeResult.Found(address, PostalData.ZipCodePool[zipCodeIndex], address.NormalizedAddress);
     }
 
     private static PostalValidationResult Fail(PostalValidationFailureReason reason, string normalized, string message)

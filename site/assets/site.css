@@ -17,8 +17,14 @@
   unicode-range: U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2013-2014, U+2018-201A, U+201C-201E, U+2020-2022, U+2026, U+2030, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+FB01-FB02;
 }
 
-/* 色彩 token：淺色為預設，深色跟隨系統的 prefers-color-scheme */
+/* 色彩 token：淺色為預設，深色跟隨系統的 prefers-color-scheme；圓角 token 不分深淺 */
 :root {
+  /* 所有框與按鈕共用程式碼框的圓角 */
+  --radius: 14px;
+  /* 2px 框線內側的圓角：程式碼框的標籤列與內文貼著框線內側 */
+  --radius-inner: calc(var(--radius) - 2px);
+  /* 小控制項（複製按鈕、跳到主要內容、提示）：和程式碼框內角同心，離框線約 4px */
+  --radius-small: calc(var(--radius) - 6px);
   --paper: #fff;
   --ink: #111;
   --ink-2: #4a4a4a;
@@ -45,6 +51,11 @@
 *::before,
 *::after {
   box-sizing: border-box;
+}
+
+/* 設了 display 的元素（例如 .search）也要能用 hidden 藏起來 */
+[hidden] {
+  display: none !important;
 }
 
 /* 內容最寬 720px：760px 扣掉左右各 20px 的內距 */
@@ -78,7 +89,7 @@ a:hover {
   top: -100px;
   left: 12px;
   padding: 10px 18px;
-  border-radius: 999px;
+  border-radius: var(--radius-small);
   background: var(--ink);
   color: var(--paper);
   font-weight: 700;
@@ -88,7 +99,7 @@ a:hover {
   top: 12px;
 }
 
-/* 版頭：第一列左邊語言切換、右邊品牌標籤，下面粗黑線，再下面是膠囊形主選單 */
+/* 版頭：第一列左邊語言切換、右邊品牌標籤，下面粗黑線，再下面是圓角方框的主選單 */
 header {
   margin-bottom: 16px;
 }
@@ -141,7 +152,7 @@ header nav a,
   min-height: 44px;
   padding: 0 16px;
   border: 1.5px solid var(--ink);
-  border-radius: 999px;
+  border-radius: var(--radius);
   font-size: 14px;
   font-weight: 700;
   text-decoration: none;
@@ -155,6 +166,108 @@ header nav a:hover,
 header nav a[aria-current="page"] {
   background: var(--ink);
   color: var(--paper);
+}
+
+/* 搜尋：search.js 載入後才顯示；標籤與搜尋框一列 */
+.search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+/* 有 JavaScript 時先佔好位置但不顯示，search.js 拿掉 hidden 時內文不會往下跳；沒有 JavaScript 時照樣不佔位置 */
+@media (scripting: enabled) {
+  .search[hidden] {
+    display: flex !important;
+    visibility: hidden;
+  }
+}
+
+.search label {
+  font: 700 13px/1 var(--mono);
+  letter-spacing: .24em;
+  text-transform: uppercase;
+}
+
+/* 字級 16px：iOS 對小於 16px 的輸入框會在取得焦點時放大畫面 */
+.search input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  font: 16px var(--sans);
+  appearance: none;
+}
+
+/* 結果清單疊在內文上面：點按外面關閉清單時內文不會移動，手指下的連結就是點到的連結 */
+/* 高度上限讓手機上清單下方還露出一段頁面可以點；清單裡自己捲動，捲到底也不帶動頁面 */
+.search ul {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  left: 0;
+  z-index: 1;
+  max-height: 50vh;
+  max-height: 50dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: 0;
+  padding: 0;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--paper);
+  list-style: none;
+}
+
+.search li + li {
+  border-top: 1px solid var(--hair);
+}
+
+/* 每筆兩行：粗體段落標題，下面灰字「— 頁面標題」；頁面本身那筆只有頁面標題 */
+.search a {
+  display: block;
+  min-height: 44px;
+  padding: 10px 16px;
+  color: var(--ink-2);
+  font-size: 14px;
+  line-height: 1.5;
+  text-decoration: none;
+}
+
+.search b {
+  display: block;
+  color: var(--ink);
+  font-size: 15px;
+}
+
+.search a:hover {
+  background: var(--panel);
+}
+
+/* 方向鍵選取的那筆反白；焦點留在搜尋框，所以要靠反白才看得出選到哪一筆 */
+.search a[aria-selected="true"] {
+  background: var(--ink);
+}
+
+.search a[aria-selected="true"],
+.search a[aria-selected="true"] b {
+  color: var(--paper);
+}
+
+/* 只給螢幕閱讀器讀的文字（搜尋結果筆數） */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* 麵包屑：等寬灰字，用 › 分隔 */
@@ -247,13 +360,20 @@ pre {
   overflow-x: auto;
   padding: 14px 16px;
   border: 2px solid var(--ink);
-  border-radius: 14px;
+  border-radius: var(--radius);
   background: var(--panel);
   font: 14px/1.65 var(--mono);
 }
 
 pre code {
   font-size: inherit;
+}
+
+/* 提示詞是一整段文字：用內文字體，手機上要折行，不要橫向捲動 */
+pre code.language-prompt {
+  font-family: var(--sans);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 /* 外框畫在框內，不會跟粗框線疊在一起 */
@@ -266,7 +386,7 @@ pre:focus-visible {
   position: relative;
   margin: 0 0 20px;
   border: 2px solid var(--ink);
-  border-radius: 14px;
+  border-radius: var(--radius);
   background: var(--panel);
 }
 
@@ -277,7 +397,7 @@ pre:focus-visible {
   display: block;
   padding: 15px 100px 15px 16px;
   border-bottom: 1.5px solid var(--ink);
-  border-radius: 12px 12px 0 0;
+  border-radius: var(--radius-inner) var(--radius-inner) 0 0;
   background: var(--paper);
   font: 700 13px/22px var(--mono);
   letter-spacing: .12em;
@@ -286,7 +406,7 @@ pre:focus-visible {
 .code pre {
   margin: 0;
   border: 0;
-  border-radius: 0 0 12px 12px;
+  border-radius: 0 0 var(--radius-inner) var(--radius-inner);
 }
 
 .code button {
@@ -297,7 +417,7 @@ pre:focus-visible {
   min-height: 44px;
   padding: 0 16px;
   border: 1.5px solid var(--ink);
-  border-radius: 999px;
+  border-radius: var(--radius-small);
   background: var(--paper);
   color: var(--ink);
   font: 700 14px var(--sans);
@@ -315,7 +435,7 @@ pre:focus-visible {
   left: 50%;
   margin: 0;
   padding: 8px 18px;
-  border-radius: 999px;
+  border-radius: var(--radius-small);
   background: var(--ink);
   color: var(--paper);
   font-weight: 700;
@@ -399,7 +519,7 @@ th {
 .cards li {
   padding: 8px 16px 14px;
   border: 2px solid var(--ink);
-  border-radius: 14px;
+  border-radius: var(--radius);
   color: var(--ink-2);
   font-size: 14px;
   line-height: 1.65;
@@ -431,7 +551,7 @@ th {
 .checksum ol {
   padding: 16px;
   border: 2px solid var(--ink);
-  border-radius: 14px;
+  border-radius: var(--radius);
   counter-reset: step;
   list-style: none;
 }

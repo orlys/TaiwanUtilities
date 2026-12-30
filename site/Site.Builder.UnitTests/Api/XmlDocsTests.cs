@@ -111,6 +111,21 @@ public sealed class XmlDocsTests
     }
 
     [Fact]
+    public void Load_WithBareListItems_KeepsItemText()
+    {
+        // Arrange
+        var xml = WrapMembers(
+            "<member name=\"T:A\"><remarks>順序：<list type=\"number\">"
+            + "<item>GitHub Release（<c>CSV</c>）</item><item>data.gov.tw</item></list></remarks></member>");
+
+        // Act
+        var remarks = XmlDocs.Load(xml).Get("T:A")?.Remarks;
+
+        // Assert
+        Assert.Equal("順序：\n\n1. GitHub Release（`CSV`）\n2. data.gov.tw", remarks);
+    }
+
+    [Fact]
     public void Load_WithInheritdoc_UsesBaseMemberDoc()
     {
         // Arrange

@@ -16,6 +16,9 @@ internal static partial class SiteChecks
     private const int ScriptBudgetBytes = 5120;
     private const int LlmsFullBudgetBytes = 204_800;
 
+    // 程式碼區塊的語言；這種區塊是各語言自己寫的提示詞，不做中英對照檢查
+    private const string PromptLanguage = "prompt";
+
     private static readonly string[] s_aiDirectives =
     [
         "ignore previous",
@@ -132,6 +135,7 @@ internal static partial class SiteChecks
     /// <summary>
     /// 檢查每對中英文頁的程式碼區塊：數量相同，且每個區塊去掉每行 <c>//</c> 之後的部分後內容相同，
     /// 這樣 <c>SiteSampleTests</c> 一份斷言就涵蓋兩種語言。
+    /// 語言為 <c>prompt</c> 的區塊是給人複製的提示詞，各語言本來就不同，不比對也不計數。
     /// </summary>
     public static IReadOnlyList<string> CheckCodeParity(IReadOnlyList<ContentPage> pages)
     {
@@ -214,6 +218,7 @@ internal static partial class SiteChecks
     {
         return Markdown.Parse(markdown, pipeline)
             .Descendants<CodeBlock>()
+            .Where(block => block is not FencedCodeBlock { Info: PromptLanguage })
             .Select(block => string.Join('\n', block.Lines.ToString().Split("\n", StringSplitOptions.None).Select(StripComment)))
             .ToList();
     }

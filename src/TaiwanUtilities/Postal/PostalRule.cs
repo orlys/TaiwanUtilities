@@ -193,4 +193,7 @@ internal class PostalRuleData
     public int? Lane22 { get; set; }
     public int? Alley11 { get; set; }
     public int? Alley22 { get; set; }
+
+    /// <summary>複製一份（Builder 補規則列時用）</summary>
+    internal PostalRuleData Copy() => (PostalRuleData)MemberwiseClone();
 }

@@ -237,4 +237,28 @@ public sealed class MarkdownRenderingTests
         // Assert
         Assert.Contains(actual.Errors, error => error.Contains("style") && error.Contains("hidden"));
     }
+
+    [Fact]
+    public void Render_WithSections_ReturnsPlainTextPerH2()
+    {
+        // Act
+        var actual = Render("## A {#alpha}\n\n**粗體**  文字\n\n## B {#beta}\n\n內容");
+
+        // Assert
+        Assert.Equal(2, actual.Sections.Count);
+        Assert.Equal(new Section(2, "alpha", "A", "粗體 文字"), actual.Sections[0]);
+        Assert.Equal(new Section(2, "beta", "B", "內容"), actual.Sections[1]);
+    }
+
+    [Fact]
+    public void Render_WithH3_EndsH2TextAtNextHeadingOfSameOrHigherLevelOnly()
+    {
+        // Act
+        var actual = Render("## A {#alpha}\n\n前言\n\n### M {#member}\n\n成員 `code`\n\n```csharp 範例\nvar x = 1;\n```\n\n## B {#beta}\n\n內容");
+
+        // Assert
+        Assert.Equal(3, actual.Sections.Count);
+        Assert.Equal("前言 M 成員 code var x = 1;", actual.Sections[0].Text);
+        Assert.Equal(new Section(3, "member", "M", "成員 code var x = 1;"), actual.Sections[1]);
+    }
 }

@@ -68,6 +68,11 @@ public partial class PostalAddress
     }
 
     private string? _roadKey;
+
+    /// <summary>
+    /// 地址開頭寫的郵遞區號（3 或 6 碼），沒寫時為 null；查詢不用它，驗證時拿來和查到的郵遞區號比對
+    /// </summary>
+    internal string? WrittenZipCode { get; set; }
     private (string? City, string? District, string? Road, string? Section, string? Locality) _roadKeySource;
 
     // 解析完成時呼叫：記下路名鍵對應的欄位值，供之後判斷它是否仍然有效
@@ -82,8 +87,12 @@ public partial class PostalAddress
     public string? Section { get; set; }
 
     /// <summary>
-    /// 巷，含單位字（如 <c>96巷</c>），也可能是具名巷（如 <c>中一巷</c>）
+    /// 巷，含單位字（如 <c>96巷</c>），有附號時含附號（如 <c>439之17巷</c>），也可能是具名巷（如 <c>中一巷</c>）
     /// </summary>
+    /// <remarks>
+    /// <c>439之17巷</c> 是從 439之17號 岔出去的巷，解析時和 <c>439巷</c> 分開；查郵遞區號時，<c>439巷</c> 的門牌在
+    /// <c>439之17巷</c> 的規則涵蓋範圍內就用那條規則，和中華郵政官方查詢一致
+    /// </remarks>
     /// <seealso cref="LaneNumber"/>
     public string? Lane { get; set; }
 
@@ -91,7 +100,7 @@ public partial class PostalAddress
     /// 巷的號碼
     /// </summary>
     /// <remarks>
-    /// 由 <see cref="Lane"/> 開頭的數字得出；沒有巷或是具名巷時為 <see langword="null"/>
+    /// 由 <see cref="Lane"/> 開頭的數字得出（<c>439之17巷</c> 是 439）；沒有巷或是具名巷時為 <see langword="null"/>
     /// </remarks>
     public int? LaneNumber
     {
@@ -102,7 +111,7 @@ public partial class PostalAddress
     }
 
     /// <summary>
-    /// 弄，含單位字（如 <c>17弄</c>），也可能是具名弄
+    /// 弄，含單位字（如 <c>17弄</c>），有附號時含附號（如 <c>22之12弄</c>），也可能是具名弄
     /// </summary>
     /// <seealso cref="AlleyNumber"/>
     public string? Alley { get; set; }
@@ -122,6 +131,19 @@ public partial class PostalAddress
     }
 
     // 「96巷」→ 96；沒有開頭數字（空值或具名巷弄）時為 null
+    /// <summary>巷弄的附號（「439之17巷」的 17）；沒有附號時為 0</summary>
+    internal static int GetSubNumber(string? field)
+    {
+        var length = (field ?? string.Empty).Length;
+        var end = 0;
+        while ((end < length) && (field![end] >= '0') && (field[end] <= '9'))
+        {
+            end++;
+        }
+
+        return ((end > 0) && (end < length) && (field![end] == '之')) ? PostalRulesEngine.ParseNumericPrefix(field.Substring(end + 1)) : 0;
+    }
+
     private static int? ParseLeadingNumber(string? field)
     {
         var number = PostalRulesEngine.ParseNumericPrefix(field);
@@ -320,8 +342,8 @@ public partial class PostalAddress
             // ✨ 驗證地區名稱（部落、眷村、聚落等）
             if (!string.IsNullOrEmpty(address.Locality))
             {
-                var locationResult = ZipCode.Find(address.City! + address.District! + address.Locality!);
-                validation.IsValidLocality = locationResult is ZipCodeFoundResult;
+                // 只問地名在不在資料裡；用 Find 會在地名有好幾個郵遞區號時查不到
+                validation.IsValidLocality = PostalLookup.TryFind(address.City, address.District, address.Locality, out _);
 
                 if (validation.IsValidLocality)
                 {
@@ -398,7 +420,7 @@ public partial class PostalAddress
             }
 
             // 與 ZipCode.Find 用同一個比對，兩邊對同一地址的結論才會一致
-            if (ruleSet.TryMatch(address.Number.Value, subNumber ?? 0, laneNumber ?? 0, alleyNumber ?? 0, address.GetFloorNumber(), out var matched))
+            if (ruleSet.TryMatch(address.Number.Value, subNumber ?? 0, laneNumber ?? 0, GetSubNumber(address.Lane), alleyNumber ?? 0, GetSubNumber(address.Alley), address.GetFloorNumber(), out var matched))
             {
                 validation.IsValidLane = true;
                 validation.IsValidAlley = true;

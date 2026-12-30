@@ -8,6 +8,8 @@ namespace TaiwanUtilities;
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -31,13 +33,6 @@ internal class AddressTokenizer
     /// 地址的 token 陣列，每個 token 為 (號碼, 附號, 名稱, 單位) 的四元組
     /// </summary>
     internal List<string[]> Tokens { get; set; }
-
-    /// <summary>
-    /// 特殊路名快取（不以 路/街/道 結尾的路名，避免中文數字轉換）
-    /// </summary>
-    private static HashSet<string>? s_specialRoadNames;
-    private static readonly object s_specialRoadNamesLock = new object();
-    private static volatile bool s_specialRoadNamesInitialized = false;
 
     /// <summary>
     /// 台灣所有縣市名稱（包含特殊行政區）
@@ -75,6 +70,31 @@ internal class AddressTokenizer
     ];
 
     /// <summary>
+    /// 南海諸島的完整寫法（南海諸島東沙島、東沙群島）；rall1 的縣市、行政區欄被欄寬截斷成「南海諸」「東沙」「南沙」
+    /// </summary>
+    private static readonly Regex s_southChinaSeaIslandsRegex = new Regex(
+        @"^南海諸島?(東沙|南沙)(?:群島|島)?",
+        RegexOptions.Compiled,
+        TimeSpan.FromSeconds(1));
+
+    /// <summary>
+    /// 地址開頭的郵遞區號（3 碼或 3+3 共 6 碼，可加括號或連字號；3+3 中間的連字號已正規化成「之」）與國名、「臺灣省」；3+2 的五碼不處理
+    /// </summary>
+    private static readonly Regex s_leadingPostcodeRegex = new Regex(
+        @"^(?:[（(]?(?<zip>\d{6}|\d{3}之\d{3}|\d{3})(?!\d)[)）]?之?|中華民國|臺灣省?|台灣省?)+",
+        RegexOptions.Compiled,
+        TimeSpan.FromSeconds(1));
+
+    /// <summary>
+    /// 門牌後面的 1F、B1F 樓層寫法（中間可隔著棟別，如「1號B棟5F」），改寫成「1樓」「地下1樓」；
+    /// 夾在英數字中間的（「1FL」「AB5F」）與緊接在「之」後面的（「1號之12F」分不出附號和樓層）不動
+    /// </summary>
+    private static readonly Regex s_floorShorthandRegex = new Regex(
+        @"(?<=號[^號]*?)(?<![A-Za-zＡ-Ｚａ-ｚ0-9之])([BbＢｂ])?(\d{1,3})[FfＦｆ](?![A-Za-zＡ-Ｚａ-ｚ])",
+        RegexOptions.Compiled,
+        TimeSpan.FromSeconds(1));
+
+    /// <summary>
     /// Token 正規表達式：匹配地址中的各個組成部分
     /// 支援多層附號（如：150之1之1之1）
     /// </summary>
@@ -84,12 +104,28 @@ internal class AddressTokenizer
         TimeSpan.FromSeconds(1));
 
     /// <summary>
-    /// 需要替換的字元正規表達式
-    /// 支援全形數字、空白標點與門牌尾段數值正規化。
+    /// 需要替換的字元：全形數字、空白標點與連字號。
     /// 地理 key（縣市/行政區/路街段）不可在前置階段改寫成資料庫不存在的形式。
     /// </summary>
     private static readonly Regex s_toReplaceRegex = new Regex(
-        @"[ 　,，鄕~-]|[０-９]|[一二三四五六七八九十壹貳參叁肆伍陸柒捌玖拾佰仟百千]*[一二三四五六七八九壹貳參叁肆伍陸柒捌玖](?=[巷弄號樓層室])",
+        @"[ 　,，鄕巿号楼层~-]|[０-９]",
+        RegexOptions.Compiled,
+        TimeSpan.FromSeconds(1));
+
+    /// <summary>
+    /// 門牌、巷弄、樓層前的中文數字，含「之」附號（八十三之一號）
+    /// </summary>
+    private static readonly Regex s_chineseNumberRegex = new Regex(
+        @"[〇零一二三四五六七八九十廿卅壹貳參叁肆伍陸柒捌玖拾佰仟百千]+(?:之[〇零一二三四五六七八九十廿卅壹貳參叁肆伍陸柒捌玖拾佰仟百千]+)*(?=[巷弄號樓層室])",
+        RegexOptions.Compiled,
+        TimeSpan.FromSeconds(1));
+
+    /// <summary>
+    /// 「2號之3」後面還有字（樓層、室號）時，在去掉空白、轉換中文數字之前先重排成「2之3號」，
+    /// 免得「2號之3 4樓」「2號之3五樓」的樓層數字併進附號。附號後面緊接數字、「號」「之」「樓」「F」時分不出界線，不動
+    /// </summary>
+    private static readonly Regex s_subNoBeforeMoreTextRegex = new Regex(
+        @"([0-9０-９]+)[號号]((?:[之\-~](?:[0-9０-９]+(?![0-9０-９])|[〇零一二三四五六七八九十]+(?![〇零一二三四五六七八九十廿卅百千])))+)(?=[^號号之\-~樓楼層层FfＦｆ])",
         RegexOptions.Compiled,
         TimeSpan.FromSeconds(1));
 
@@ -99,7 +135,7 @@ internal class AddressTokenizer
     /// 附號允許中文數字（如 2號之三），重排時一併轉為阿拉伯數字。
     /// </summary>
     private static readonly Regex s_trailingSubNoRegex = new Regex(
-        @"(\d+)號((?:之(?:\d+|[一二三四五六七八九十壹貳參叁肆伍陸柒捌玖拾佰仟百千]+))+)$",
+        @"(\d+)號((?:之(?:\d+|[〇零一二三四五六七八九十廿卅壹貳參叁肆伍陸柒捌玖拾佰仟百千]+))+)$",
         RegexOptions.Compiled,
         TimeSpan.FromSeconds(1));
 
@@ -111,6 +147,12 @@ internal class AddressTokenizer
         ["-"] = "之",
         ["~"] = "之",
         ["鄕"] = "鄉",
+
+        // 「巿」（U+5DFF）是常被誤打的「市」；簡體的号、楼、层
+        ["巿"] = "市",
+        ["号"] = "號",
+        ["楼"] = "樓",
+        ["层"] = "層",
         ["１"] = "1",
         ["２"] = "2",
         ["３"] = "3",
@@ -120,87 +162,53 @@ internal class AddressTokenizer
         ["７"] = "7",
         ["８"] = "8",
         ["９"] = "9",
-        ["０"] = "0",
-        ["一"] = "1",
-        ["二"] = "2",
-        ["三"] = "3",
-        ["四"] = "4",
-        ["五"] = "5",
-        ["六"] = "6",
-        ["七"] = "7",
-        ["八"] = "8",
-        ["九"] = "9"
+        ["０"] = "0"
     };
+
+    /// <summary>
+    /// 段號的大寫數字（參段）；資料的路名鍵一律用小寫（三段）
+    /// </summary>
+    private static readonly Regex s_formalSectionRegex = new Regex(
+        @"[壹貳參叁肆伍陸柒捌玖拾]+(?=段)",
+        RegexOptions.Compiled,
+        TimeSpan.FromSeconds(1));
+
+    private const string FORMAL_NUMERALS = "壹貳參叁肆伍陸柒捌玖拾";
+    private const string PLAIN_NUMERALS = "一二三三四五六七八九十";
 
     /// <summary>
     /// 中文數字集合（小寫+大寫+位數）
     /// </summary>
-    private static readonly HashSet<char> s_chineseNumeralsSet = new("一二三四五六七八九十壹貳參叁肆伍陸柒捌玖拾佰仟百千");
+    private static readonly HashSet<char> s_chineseNumeralsSet = new("〇零一二三四五六七八九十廿卅壹貳參叁肆伍陸柒捌玖拾佰仟百千");
 
     /// <summary>
-    /// 初始化特殊路名快取（延遲載入）
+    /// 中文數字的位數字（十、百、千）；沒有位數字的是逐字念的號碼（一二二、一〇一）
     /// </summary>
-    private static void EnsureSpecialRoadNamesLoaded()
-    {
-        if (s_specialRoadNamesInitialized)
-        {
-            return;
-        }
+    private static readonly char[] s_chineseMultipliers = ['十', '百', '千', '拾', '佰', '仟'];
 
-        lock (s_specialRoadNamesLock)
-        {
-            if (s_specialRoadNamesInitialized)
-            {
-                return;
-            }
+    // 下面幾個字元都沒有時，對應的那一道正規表達式不可能命中，直接略過以省下每次查詢的成本
+    private static readonly char[] s_subNoSeparators = ['之', '-', '~'];
+    private static readonly char[] s_floorShorthandLetters = ['F', 'f', 'Ｆ', 'ｆ'];
+    private static readonly char[] s_chineseNumerals = "〇零一二三四五六七八九十廿卅壹貳參叁肆伍陸柒捌玖拾佰仟百千".ToCharArray();
 
-            try
-            {
-                s_specialRoadNames = PostalData.SpecialRoadNames;
-                s_specialRoadNamesInitialized = true;
-            }
-            catch
-            {
-                // 如果載入失敗（例如資料庫尚未初始化），使用空集合
-                s_specialRoadNames = new HashSet<string>();
-                s_specialRoadNamesInitialized = true;
-            }
-        }
-    }
-
-    /// <summary>
-    /// 檢查地址是否包含特殊路名
-    /// </summary>
-    private static bool ContainsSpecialRoadName(string address)
-    {
-        EnsureSpecialRoadNamesLoaded();
-
-        if (s_specialRoadNames == null || s_specialRoadNames.Count == 0)
-        {
-            return false;
-        }
-
-        // 使用 HashSet 的 Contains 逐段檢查（以滑動視窗減少比對次數）
-        foreach (var specialRoad in s_specialRoadNames)
-        {
-            if (specialRoad.Length <= address.Length && address.IndexOf(specialRoad, StringComparison.Ordinal) >= 0)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /// <summary>
-    /// 正規化地址字串：統一格式、轉換數字等
-    /// </summary>
     /// <summary>
     /// 地址最大長度限制，防止超長字串導致 CPU 高消耗
     /// </summary>
     private const int MAX_ADDRESS_LENGTH = 500;
 
+    /// <summary>
+    /// 正規化地址字串：統一格式、轉換數字等
+    /// </summary>
     internal static string Normalize(string s)
+    {
+        return ConvertNumbers(NormalizeCharacters(s));
+    }
+
+    /// <summary>
+    /// 統一字元：全形數字轉半形、連字號改「之」、去掉空白與標點；不動中文數字。
+    /// 去掉空白前先把後面還有字的「2號之3」重排成「2之3號」，附號和後面的樓層才不會黏在一起
+    /// </summary>
+    private static string NormalizeCharacters(string s)
     {
         if (string.IsNullOrEmpty(s))
         {
@@ -212,27 +220,21 @@ internal class AddressTokenizer
             s = s[..MAX_ADDRESS_LENGTH];
         }
 
-        var replaced = s_toReplaceRegex.Replace(s, m =>
+        if (s.IndexOfAny(s_subNoSeparators) >= 0)
         {
-            var found = m.Value;
+            s = s_subNoBeforeMoreTextRegex.Replace(s, "$1$2號");
+        }
 
-            if (s_toReplaceMap.TryGetValue(found, out var replacement))
-            {
-                return replacement;
-            }
+        return s_toReplaceRegex.Replace(s, static m => s_toReplaceMap.TryGetValue(m.Value, out var replacement) ? replacement : string.Empty);
+    }
 
-            // 處理中文數字：使用 TaiwanUtilities.ChineseNumeric 作為通用轉換器
-            // 支援小寫（一二三...九十）、大寫（壹貳參...玖拾佰）和複合格式
-            if (found.Length > 0 && s_chineseNumeralsSet.Contains(found[0]))
-            {
-                if (ChineseNumeric.TryParse(found, out var parsed))
-                {
-                    return ((int)(decimal)parsed).ToString();
-                }
-            }
-
-            return string.Empty;
-        });
+    /// <summary>
+    /// 門牌、巷弄、樓層前的中文數字轉成阿拉伯數字，並把結尾的「2號之3」重排成「2之3號」
+    /// </summary>
+    private static string ConvertNumbers(string s)
+    {
+        var replaced = s_formalSectionRegex.Replace(s, static m => ToPlainNumerals(m.Value));
+        replaced = s_chineseNumberRegex.Replace(replaced, static m => ConvertChineseNumber(m.Value));
 
         return s_trailingSubNoRegex.Replace(replaced, static m =>
         {
@@ -240,24 +242,116 @@ internal class AddressTokenizer
             foreach (var part in m.Groups[2].Value.Split(['之'], StringSplitOptions.RemoveEmptyEntries))
             {
                 sb.Append('之');
-                sb.Append(s_chineseNumeralsSet.Contains(part[0]) && ChineseNumeric.TryParse(part, out var parsed)
-                    ? ((int)(decimal)parsed).ToString()
-                    : part);
+                sb.Append(TryConvertChineseNumber(part, out var digits) ? digits : part);
             }
 
             return sb.Append('號').ToString();
         });
     }
 
+    private static string ToPlainNumerals(string formal)
+    {
+        var chars = formal.ToCharArray();
+        for (var i = 0; i < chars.Length; i++)
+        {
+            chars[i] = PLAIN_NUMERALS[FORMAL_NUMERALS.IndexOf(chars[i])];
+        }
+
+        return new string(chars);
+    }
+
+    /// <summary>
+    /// 中文數字轉阿拉伯數字，「之」前後各自轉（八十三之一 → 83之1）；有一段轉不了就整串原樣保留
+    /// </summary>
+    private static string ConvertChineseNumber(string text)
+    {
+        var parts = text.Split('之');
+        for (var i = 0; i < parts.Length; i++)
+        {
+            if (!TryConvertChineseNumber(parts[i], out var digits))
+            {
+                return text;
+            }
+
+            parts[i] = digits;
+        }
+
+        return string.Join("之", parts);
+    }
+
+    /// <summary>
+    /// 一段中文數字轉阿拉伯數字：廿、卅是二十、三十；沒有十百千的逐字轉（一〇一 → 101）
+    /// </summary>
+    private static bool TryConvertChineseNumber(string text, out string digits)
+    {
+        digits = text;
+        if (text.Length == 0)
+        {
+            return false;
+        }
+
+        var expanded = text.Replace("廿", "二十").Replace("卅", "三十");
+        if (expanded.IndexOfAny(s_chineseMultipliers) < 0)
+        {
+            var sb = new StringBuilder(expanded.Length);
+            foreach (var ch in expanded)
+            {
+                var digit = ChineseDigit(ch);
+                if (digit < 0)
+                {
+                    return false;
+                }
+
+                sb.Append((char)('0' + digit));
+            }
+
+            digits = sb.ToString();
+            return true;
+        }
+
+        if (!ChineseNumeric.TryParse(expanded, out var parsed))
+        {
+            return false;
+        }
+
+        var value = (decimal)parsed;
+        if (value < 0 || value > int.MaxValue || decimal.Truncate(value) != value)
+        {
+            return false;
+        }
+
+        digits = ((int)value).ToString(CultureInfo.InvariantCulture);
+        return true;
+    }
+
+    private static int ChineseDigit(char ch)
+    {
+        var index = "〇一二三四五六七八九".IndexOf(ch);
+        if (index < 0)
+        {
+            index = "零壹貳參肆伍陸柒捌玖".IndexOf(ch);
+        }
+
+        return (index < 0 && ch == '叁') ? 3 : index;
+    }
+
     /// <summary>
     /// 將地址字串分詞成 token 陣列
     /// </summary>
-    internal static List<string[]> Tokenize(string addrStr) => Tokenize(addrStr, out _);
+    internal static List<string[]> Tokenize(string addrStr) => Tokenize(addrStr, out _, out _);
 
-    internal static List<string[]> Tokenize(string addrStr, out string? matchedRoadKey)
+    /// <param name="writtenZipCode">地址開頭寫的郵遞區號（3 或 6 碼），沒寫時為 null</param>
+    internal static List<string[]> Tokenize(string addrStr, out string? matchedRoadKey, out string? writtenZipCode)
     {
         matchedRoadKey = null;
-        var normalized = Normalize(addrStr);
+        var text = StripLeadingPostcode(NormalizeCharacters(addrStr), out writtenZipCode);
+        text = s_southChinaSeaIslandsRegex.Replace(text, "南海諸$1");
+        if (text.IndexOfAny(s_floorShorthandLetters) >= 0)
+        {
+            text = s_floorShorthandRegex.Replace(text, static m => (m.Groups[1].Success ? "地下" : string.Empty) + m.Groups[2].Value + "樓");
+        }
+
+        var normalized = ConvertNumbers(text);
         var tokens = new List<string[]>();
 
         // 先識別城市名稱（前綴匹配）
@@ -362,7 +456,30 @@ internal class AddressTokenizer
                 {
                     matchedRoadKey = matchedRoad;
                     AddRoadTokens(tokens, cityName, district, matchedRoad);
+
+                    // 路名尾巴的中文數字（百三）黏著中文門牌時整串轉不成數字，切掉路名後再轉一次
                     remainingAddress = remainingAddress[roadLen..];
+                    if (remainingAddress.IndexOfAny(s_chineseNumerals) >= 0)
+                    {
+                        remainingAddress = ConvertNumbers(remainingAddress);
+                    }
+                }
+                else if (TryMatchUnconvertedRoad(cityName, district, text, normalized, remainingAddress, out matchedRoad, out var rest))
+                {
+                    matchedRoadKey = matchedRoad;
+                    AddRoadTokens(tokens, cityName, district, matchedRoad);
+                    remainingAddress = rest;
+                }
+                else if (district[^1] is not ('區' or '鄉' or '鎮' or '市'))
+                {
+                    // 特殊地區的路名以行政區名開頭（東沙 東沙、釣魚臺列 釣魚臺列嶼），只寫一次時行政區名也算進路名
+                    var sharedLen = MatchRoad(cityName, district, district + remainingAddress, out matchedRoad);
+                    if (sharedLen >= district.Length && matchedRoad != null)
+                    {
+                        matchedRoadKey = matchedRoad;
+                        AddRoadTokens(tokens, cityName, district, matchedRoad);
+                        remainingAddress = remainingAddress[(sharedLen - district.Length)..];
+                    }
                 }
             }
         }
@@ -380,6 +497,72 @@ internal class AddressTokenizer
         }
 
         return tokens;
+    }
+
+    /// <summary>
+    /// 拿掉地址開頭的郵遞區號與國名；後面要接縣市才拿，保住「臺灣大道」「150之1號」
+    /// </summary>
+    private static string StripLeadingPostcode(string text, out string? zipCode)
+    {
+        zipCode = null;
+        var match = s_leadingPostcodeRegex.Match(text);
+        if (!match.Success || !StartsWithCounty(text, match.Length))
+        {
+            return text;
+        }
+
+        var zip = match.Groups["zip"];
+        zipCode = zip.Success ? zip.Value.Replace("之", string.Empty) : null;
+        return text[match.Length..];
+    }
+
+    private static bool StartsWithCounty(string text, int index)
+    {
+        var rest = text[index..];
+        foreach (var city in s_allCities)
+        {
+            if (StartsWithTaiEquivalent(rest, city))
+            {
+                return true;
+            }
+        }
+
+        foreach (var (legacy, _) in s_legacyCounties)
+        {
+            if (StartsWithTaiEquivalent(rest, legacy))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// 路名以中文數字結尾（百三、十一份四）時，後面的中文門牌會連著路名尾巴一起轉成數字；改用轉換前的字串比對路名。
+    /// 只有縣市、行政區、村里那段在轉換前後相同時才比對。
+    /// </summary>
+    /// <param name="rest">路名之後、已轉換數字的剩餘字串</param>
+    private static bool TryMatchUnconvertedRoad(
+        string city, string district, string text, string normalized, string remaining, [NotNullWhen(true)] out string? road, out string rest)
+    {
+        rest = remaining;
+        road = null;
+        var consumed = normalized.Length - remaining.Length;
+        if (consumed > text.Length || string.CompareOrdinal(text, 0, normalized, 0, consumed) != 0)
+        {
+            return false;
+        }
+
+        var unconverted = text[consumed..];
+        var length = MatchRoad(city, district, unconverted, out road);
+        if (length == 0 || road == null)
+        {
+            return false;
+        }
+
+        rest = ConvertNumbers(unconverted[length..]);
+        return true;
     }
 
     /// <summary>
@@ -520,7 +703,9 @@ internal class AddressTokenizer
             }
         }
 
-        if (road.Length > 0 && IsTokenUnit(road[road.Length - 1]) && road[road.Length - 1] is not ('村' or '里'))
+        // 只有路型單位拆成「名稱＋單位」；以村里、區鎮鄉市、號樓層室結尾的路名鍵（茂林社區、二鎮、十三層）整串當地名，
+        // 免得被當成行政區、村里或樓層
+        if (road.Length > 0 && road[road.Length - 1] is '路' or '街' or '道' or '段' or '巷' or '弄' or '衖' or '線')
         {
             tokens.Add([string.Empty, string.Empty, road[..^1], road[^1..]]);
         }
@@ -578,10 +763,16 @@ internal class AddressTokenizer
     /// <summary>命中資料庫的完整原生路名鍵（未拆解），未匹配時為 null。</summary>
     internal string? MatchedRoadKey { get; private set; }
 
+    /// <summary>
+    /// 地址開頭寫的郵遞區號（3 或 6 碼），沒寫時為 null
+    /// </summary>
+    internal string? WrittenZipCode { get; private set; }
+
     internal AddressTokenizer(string addrStr)
     {
-        Tokens = Tokenize(addrStr, out var roadKey);
+        Tokens = Tokenize(addrStr, out var roadKey, out var zipCode);
         MatchedRoadKey = roadKey;
+        WrittenZipCode = zipCode;
     }
 
     /// <summary>
