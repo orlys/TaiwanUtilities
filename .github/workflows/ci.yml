@@ -97,6 +97,11 @@ jobs:
     runs-on: ubuntu-latest
     needs: [build-and-test, changes]
     if: needs.changes.outputs.publish == 'true'
+    # 發佈一次一個：平行執行可能亂序完成，unlist 會讓較低版號留在 listed。
+    # 排隊中的舊 run 被較新的取代是可以的，因為新的 commit 已包含舊的變更。
+    concurrency:
+      group: nuget-publish
+      cancel-in-progress: false
     permissions:
       contents: write
       id-token: write   # Trusted Publishing：讓 GitHub 核發 OIDC token 給 NuGet/login

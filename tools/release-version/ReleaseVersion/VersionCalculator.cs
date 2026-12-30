@@ -28,8 +28,8 @@ public static class VersionCalculator
         var nn = Math.Max(count - 1, 0);
         if (nn > MaxNn)
             throw new InvalidOperationException(
-                $"今天（台北 {day:yyyy-MM-dd}）已有 {count} 個 first-parent 提交，NN={nn} 超過上限 {MaxNn}；" +
-                "拒絕發佈以免與先前版號重複。請等到台北時間明天再發佈。");
+                $"此提交的台北日期 {day:yyyy-MM-dd} 已有 {count} 個 first-parent 提交，NN={nn} 超過上限 {MaxNn}；" +
+                "拒絕發佈以免與先前版號重複。下一個提交日期落在台北隔天的提交會正常發佈。");
         var patch = (long)(day.Year * 10000 + day.Month * 100 + day.Day) * 100 + nn;
         return $"{prefix}.{patch.ToString(CultureInfo.InvariantCulture)}";
     }

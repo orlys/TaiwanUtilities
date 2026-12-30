@@ -8,7 +8,6 @@ public sealed class VersionCalculatorTests : IDisposable
 {
     private readonly string _dir = Directory.CreateTempSubdirectory("relver").FullName;
     private static readonly DateOnly Day = new(2026, 12, 31);
-    // 台北 2026-12-31 00:00 = UTC 2026-12-30 16:00
 
     public VersionCalculatorTests()
     {
