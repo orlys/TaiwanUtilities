@@ -177,6 +177,8 @@ public sealed class RocDateTimeEdgeCaseTests
     [Theory]
     [InlineData("2025-10-24")]
     [InlineData("2025/10/24")]
+    [InlineData("2025/1024")]
+    [InlineData("2025-1024")]
     [InlineData("2025-10-5")]
     [InlineData("1999-12-31")]
     [InlineData("2025-10-24 14:30")]

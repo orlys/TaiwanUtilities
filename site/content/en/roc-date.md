@@ -69,7 +69,7 @@ Numeric formats mark years before the era with `^` (`RocDateTime.BeforeEraSymbol
 
 ## How do I parse an ROC date string? {#parse}
 
-`RocDateTime.Parse` understands 114/10/24 with slashes or hyphens, the compact 1141024, 民國114年10月24日 and 民前4年6月9日, as well as forms written in Chinese numerals or full-width digits, optionally followed by a time. Unrecognized strings, Gregorian dates and dates that don't exist all throw `FormatException`; use `TryParse` if you'd rather not handle exceptions.
+`RocDateTime.Parse` understands 114/10/24 with slashes or hyphens, the compact 1141024, 民國114年10月24日 and 民前4年6月9日, as well as forms written in Chinese numerals or full-width digits, optionally followed by a time. Unrecognized strings, dates that don't exist, and Gregorian dates with a four-digit year such as 2025-10-24 all throw `FormatException`; use `TryParse` if you'd rather not handle exceptions.
 
 ```csharp Parse ROC dates
 DateTime slash = RocDateTime.Parse("114/10/24");                   // 2025-10-24
@@ -82,7 +82,7 @@ DateTime withTime = RocDateTime.Parse("114/10/24 14:30");          // 2025-10-24
 bool ok = RocDateTime.TryParse("88/02/29", out _);                 // false (ROC year 88 has no February 29)
 ```
 
-Whitespace in the string is removed first, and neither the `IFormatProvider` argument of `Parse` nor the current culture affects the result. A string whose year has four digits is treated as a Gregorian date; the [pitfalls](#pitfalls) show how to convert one.
+Whitespace in the string is removed first, and neither the `IFormatProvider` argument of `Parse` nor the current culture affects the result. A four-digit year followed by a separator, as in 2025-10-24 or 2025/1024, is treated as a Gregorian date. Without separators, a leading run of digits that reads in full as a `yyyyMMdd` date from 1800 to 2099, optionally followed by hours, minutes and seconds, such as 20251024, is also treated as Gregorian; years outside that range are still split into an ROC date. The [pitfalls](#pitfalls) show how to convert Gregorian strings.
 
 ## What format strings are available? {#formats}
 

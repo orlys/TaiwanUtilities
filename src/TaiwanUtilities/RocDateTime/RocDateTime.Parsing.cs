@@ -286,8 +286,9 @@ partial struct RocDateTime
         // withoutSpaces 去掉了空白，withSpaces 保留空白；兩者的數字都已換成半形阿拉伯數字
         static bool IsGregorianDate(string withoutSpaces, string withSpaces)
         {
-            // 恰好四位數的年份再接分隔；不寫成四位以上，否則 99010114-30-05 這類用連字號隔開時間的民國寫法也會被擋
-            if (Regex.IsMatch(withoutSpaces, @"^[0-9]{4}[年\/\-][0-9]{1,2}[月\/\-][0-9]"))
+            // 恰好四位數的年份再接分隔，後面是月與日（2025-10-24）或四位數的月日（2025/1024）；
+            // 不寫成四位以上，否則 99010114-30-05、1141024-1430 這類用連字號隔開時間的民國寫法也會被擋
+            if (Regex.IsMatch(withoutSpaces, @"^[0-9]{4}[年\/\-]([0-9]{1,2}[月\/\-][0-9]|[0-9]{4}(?![0-9]))"))
             {
                 return true;
             }
