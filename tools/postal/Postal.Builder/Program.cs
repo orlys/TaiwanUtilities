@@ -539,18 +539,6 @@ class Program
             return idx;
         }
 
-        // 3. 找出特殊路名（不以路/街/道結尾）
-        var normalSuffixes = new[] { "路", "街", "道" };
-        var specialRoadNames = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var rule in rules)
-        {
-            if (!string.IsNullOrEmpty(rule.Road) &&
-                !normalSuffixes.Any(s => rule.Road!.EndsWith(s, StringComparison.Ordinal)))
-            {
-                specialRoadNames.Add(rule.Road!);
-            }
-        }
-
         // 4. 按 city|area|road 分組，各組按特異性排序
         var groups = new Dictionary<string, List<PostalRuleData>>(5200, StringComparer.Ordinal);
         foreach (var rule in rules)
@@ -711,14 +699,6 @@ class Program
         sw.WriteLine("    {");
         sw.WriteLine("        return pool.Split('\\n');");
         sw.WriteLine("    }");
-        sw.WriteLine();
-
-        // SpecialRoadNames
-        sw.Write("    internal static readonly System.Collections.Generic.HashSet<string> SpecialRoadNames =");
-        sw.WriteLine();
-        sw.Write("        new System.Collections.Generic.HashSet<string>(System.StringComparer.Ordinal) { ");
-        sw.Write(string.Join(", ", specialRoadNames.OrderBy(r => r).Select(r => $"\"{EscapeString(r)}\"")));
-        sw.WriteLine(" };");
         sw.WriteLine();
 
         // ── 階層索引（ordinal 排序，供 PostalLookup 二分搜尋）──

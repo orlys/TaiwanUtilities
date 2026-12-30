@@ -33,13 +33,6 @@ internal class AddressTokenizer
     internal List<string[]> Tokens { get; set; }
 
     /// <summary>
-    /// 特殊路名快取（不以 路/街/道 結尾的路名，避免中文數字轉換）
-    /// </summary>
-    private static HashSet<string>? s_specialRoadNames;
-    private static readonly object s_specialRoadNamesLock = new object();
-    private static volatile bool s_specialRoadNamesInitialized = false;
-
-    /// <summary>
     /// 台灣所有縣市名稱（包含特殊行政區）
     /// 按長度降序排列以支援最長前綴匹配
     /// </summary>
@@ -136,61 +129,6 @@ internal class AddressTokenizer
     /// 中文數字集合（小寫+大寫+位數）
     /// </summary>
     private static readonly HashSet<char> s_chineseNumeralsSet = new("一二三四五六七八九十壹貳參叁肆伍陸柒捌玖拾佰仟百千");
-
-    /// <summary>
-    /// 初始化特殊路名快取（延遲載入）
-    /// </summary>
-    private static void EnsureSpecialRoadNamesLoaded()
-    {
-        if (s_specialRoadNamesInitialized)
-        {
-            return;
-        }
-
-        lock (s_specialRoadNamesLock)
-        {
-            if (s_specialRoadNamesInitialized)
-            {
-                return;
-            }
-
-            try
-            {
-                s_specialRoadNames = PostalData.SpecialRoadNames;
-                s_specialRoadNamesInitialized = true;
-            }
-            catch
-            {
-                // 如果載入失敗（例如資料庫尚未初始化），使用空集合
-                s_specialRoadNames = new HashSet<string>();
-                s_specialRoadNamesInitialized = true;
-            }
-        }
-    }
-
-    /// <summary>
-    /// 檢查地址是否包含特殊路名
-    /// </summary>
-    private static bool ContainsSpecialRoadName(string address)
-    {
-        EnsureSpecialRoadNamesLoaded();
-
-        if (s_specialRoadNames == null || s_specialRoadNames.Count == 0)
-        {
-            return false;
-        }
-
-        // 使用 HashSet 的 Contains 逐段檢查（以滑動視窗減少比對次數）
-        foreach (var specialRoad in s_specialRoadNames)
-        {
-            if (specialRoad.Length <= address.Length && address.IndexOf(specialRoad, StringComparison.Ordinal) >= 0)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
 
     /// <summary>
     /// 正規化地址字串：統一格式、轉換數字等
