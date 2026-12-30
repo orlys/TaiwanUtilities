@@ -6,6 +6,22 @@ on:
   workflow_dispatch: # Manual trigger
 
 jobs:
+  # 公開 repo 60 天沒有活動，GitHub 會停用排程；每天重新啟用以重設計時，無人維護時也不停擺。
+  # 獨立成一個 job：同步失敗（來源改版、暫時連不上）時照樣執行。
+  keepalive:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Re-enable scheduled workflows
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # 直接打 REST API：對啟用中的 workflow 也一定送出（回 204）
+          for wf in update-holidays.yml update-postal-database.yml; do
+            gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/$wf/enable"
+          done
+
   sync:
     runs-on: ubuntu-latest
     permissions:
