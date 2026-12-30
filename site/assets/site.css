@@ -219,7 +219,7 @@ header nav a[aria-current="page"] {
   border-top: 1px solid var(--hair);
 }
 
-/* 每筆兩行：粗體頁面標題，下面灰字段落標題 */
+/* 每筆兩行：粗體段落標題，下面灰字「— 頁面標題」；頁面本身那筆只有頁面標題 */
 .search a {
   display: block;
   min-height: 44px;
