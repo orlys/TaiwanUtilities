@@ -765,7 +765,8 @@ internal static class PostalLookup
 
         if (length == 1)
         {
-            value = ChineseOrdinalToDigit(text[index]);
+            // 單獨的「十」是 10（仁美十巷、台鋁十巷）
+            value = (text[index] == '十') ? 10 : ChineseOrdinalToDigit(text[index]);
             return value >= 0;
         }
 

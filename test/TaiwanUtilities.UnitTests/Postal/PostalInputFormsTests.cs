@@ -97,4 +97,24 @@ public sealed class PostalInputFormsTests
         Assert.Equal(expectedDistrict, parsed.District);
         Assert.True(parsed.ValidateComponents().IsValid);
     }
+
+    // 路名鍵裡單獨一個「十」當序號：寫成阿拉伯數字 10 也要對得上
+    [Theory]
+    // 臺中市北屯區仁美十巷：「全」406034
+    [InlineData("臺中市北屯區仁美10巷1號", "406034")]
+    [InlineData("臺中市北屯區仁美十巷1號", "406034")]
+    // 高雄市前鎮區台鋁十巷：「全」806024
+    [InlineData("高雄市前鎮區台鋁10巷1號", "806024")]
+    // 南投縣草屯鎮中正路雙十巷：「全」542025
+    [InlineData("南投縣草屯鎮中正路雙10巷1號", "542025")]
+    // 臺中市太平區長龍路二段南國八十巷：「全」411010
+    [InlineData("臺中市太平區長龍路二段南國80巷1號", "411010")]
+    public void Find_RoadNameWithALoneTenOrdinal_MatchesTheArabicNumber(string address, string expected)
+    {
+        // Act
+        var result = ZipCode.Find(address);
+
+        // Assert
+        Assert.Equal(expected, result.ShouldBeFound().ZipCode);
+    }
 }
