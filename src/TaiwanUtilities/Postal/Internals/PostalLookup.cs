@@ -699,9 +699,10 @@ internal static class PostalLookup
         return true;
     }
 
+    // 「號、樓、層、室」也要算：正規化會把路名裡的「五號路」「十三層」「福德大樓二樓」轉成阿拉伯數字
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static bool IsRoadOrdinalUnit(char ch)
-        => ch is '段' or '路' or '街' or '巷' or '弄';
+        => ch is '段' or '路' or '街' or '巷' or '弄' or '號' or '樓' or '層' or '室';
 
     private static bool TryMatchArabicOrdinal(
         string text,
