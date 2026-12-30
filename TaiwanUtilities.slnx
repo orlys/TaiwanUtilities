@@ -1,4 +1,8 @@
 <Solution>
+  <Folder Name="/site/">
+    <Project Path="site/Site.Builder.UnitTests/Site.Builder.UnitTests.csproj" />
+    <Project Path="site/Site.Builder/Site.Builder.csproj" />
+  </Folder>
   <Folder Name="/Solution Items/">
     <File Path=".editorconfig" />
     <File Path=".gitattributes" />
