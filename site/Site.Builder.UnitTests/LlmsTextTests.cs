@@ -104,6 +104,7 @@ public sealed class LlmsTextTests
         // Assert
         Assert.StartsWith("# TaiwanUtilities\n", actual);
         Assert.Contains("## 3.0 改名對照", actual);
+        Assert.Contains("https://github.com/orlys/TaiwanUtilities/blob/main/docs/MIGRATION_3_0.md", actual);
         Assert.Contains("| 2.x | 3.0 |", actual);
         Assert.Contains("- [C# 3+3 郵遞區號查詢](https://orlys.github.io/TaiwanUtilities/zipcode.md): 說明", actual);
         Assert.True(actual.IndexOf("- [首頁]", StringComparison.Ordinal) < actual.IndexOf("- [C# 3+3", StringComparison.Ordinal));

@@ -118,7 +118,7 @@ internal static class LlmsText
         builder.Append("# TaiwanUtilities\n\n");
         builder.Append(intro.Replace("\r\n", "\n").Replace(AppliesToken, appliesLine).Trim()).Append("\n\n");
         builder.Append("## 3.0 改名對照\n\n");
-        builder.Append("3.0 改了部分型別與方法名稱。下表左欄是 2.x 的寫法，右欄是 3.0 的寫法；舊名已不存在。\n\n");
+        builder.Append("3.0 改了部分型別與方法名稱。下表左欄是 2.x 的寫法，右欄是 3.0 的寫法；舊名已不存在。表中提到的段落見完整的升級指南：https://github.com/orlys/TaiwanUtilities/blob/main/docs/MIGRATION_3_0.md\n\n");
         builder.Append(migrationTable).Append("\n\n");
         builder.Append("## 頁面\n\n");
 
