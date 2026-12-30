@@ -42,10 +42,10 @@
 - **手動觸發**: workflow_dispatch
 
 ### 執行步驟
-1. 下載中華郵政最新 rall1.dbf 資料
-2. 使用 Postal.Builder 建立 SQLite 資料庫
-3. 執行測試驗證資料庫完整性
-4. 建立 Pull Request 包含更新
+1. 下載中華郵政最新安裝檔，取出 rall1.dbf 與三個補充表（village1.DBF、village.DBF、uroad.dbf）
+2. 使用 Postal.Builder codegen 產生 `PostalData.g.cs`（同時讀取 rall1.dbf 同目錄的三個補充表）
+3. 用產生的資料建置函式庫驗證
+4. commit 並推送 `PostalData.g.cs`，再觸發 CI 發佈
 
 ### 系統需求
 - **Runner**: `windows-latest`（安裝檔僅支援 Windows）

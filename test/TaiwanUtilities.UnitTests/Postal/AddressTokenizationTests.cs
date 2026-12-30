@@ -69,8 +69,8 @@ public class AddressTokenizationTests
         var addr = new AddressTokenizer("桃園縣中壢市普義");
 
         Assert.Equal(3, addr.Tokens.Count);
-        Assert.Equal(new[] { "", "", "桃園", "縣" }, addr.Tokens[0]);
-        Assert.Equal(new[] { "", "", "中壢", "市" }, addr.Tokens[1]);
+        Assert.Equal(new[] { "", "", "桃園", "市" }, addr.Tokens[0]);
+        Assert.Equal(new[] { "", "", "中壢", "區" }, addr.Tokens[1]);
         Assert.Equal(new[] { "", "", "普義", "" }, addr.Tokens[2]);
     }
 

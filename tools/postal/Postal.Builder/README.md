@@ -52,6 +52,9 @@ dotnet run -- roads   # 分析路名分佈
 來源：中華郵政「3+3 郵遞區號應用系統」`rall1.dbf`
 （可用 `tools/postal/Download-PostalDatabase.ps1` 自動下載）
 
+codegen 還會讀 `rall1.dbf` 同目錄的三個補充表（只開這三個固定檔名）：
+`village1.DBF`（村里與英文名）、`village.DBF`（村里別名）、`uroad.dbf`（路名別名）。
+
 **使用欄位：**
 - `CITY`, `AREA`, `ROAD`: 縣市、區域、道路
 - `ZIPCODE`: 郵遞區號（6 碼）

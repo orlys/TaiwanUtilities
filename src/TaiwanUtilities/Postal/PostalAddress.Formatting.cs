@@ -189,14 +189,18 @@ partial class PostalAddress
 
     /// <summary>
     /// 轉換為官方格式英文地址；無法解析或查無官方英文路名時回傳 null。
+    /// 沒有路名的村里地址改輸出官方村里英譯。
     /// </summary>
     public string? ToEnglish()
     {
-        if (string.IsNullOrEmpty(City) ||
-            string.IsNullOrEmpty(District) ||
-            (string.IsNullOrEmpty(Road) && string.IsNullOrEmpty(RoadKey)))
+        if (string.IsNullOrEmpty(City) || string.IsNullOrEmpty(District))
         {
             return null;
+        }
+
+        if (string.IsNullOrEmpty(Road) && string.IsNullOrEmpty(RoadKey))
+        {
+            return ToEnglishVillage();
         }
 
         var road = Road ?? string.Empty;
@@ -238,6 +242,38 @@ partial class PostalAddress
         AddIfNotEmpty(parts, FormatNumericComponent("Aly.", Alley));
         AddIfNotEmpty(parts, FormatNumericComponent("Ln.", Lane));
         parts.Add(englishRoad);
+        parts.Add(englishDistrict);
+        parts.Add(englishCity);
+
+        return string.Join(", ", parts);
+    }
+
+    // 沒有路名時以村里英譯取代路名；村里必須完整對上資料庫，鄰不輸出
+    private string? ToEnglishVillage()
+    {
+        if (string.IsNullOrEmpty(Village) ||
+            !PostalLookup.TryFindDistrictIndexed(City, District, out var cityIdx, out var districtIdx) ||
+            PostalLookup.MatchLongestVillage(City, District, Village!, 0, out var village) != Village!.Length)
+        {
+            return null;
+        }
+
+        var englishCity = PostalData.EnglishCityNames[cityIdx];
+        var englishDistrict = PostalData.EnglishDistrictNames[districtIdx];
+        var englishVillage = PostalLookup.GetEnglishVillage(village);
+        if (string.IsNullOrEmpty(englishCity) ||
+            string.IsNullOrEmpty(englishDistrict) ||
+            string.IsNullOrEmpty(englishVillage))
+        {
+            return null;
+        }
+
+        var parts = new List<string>(7);
+        AddIfNotEmpty(parts, FormatFloor());
+        AddIfNotEmpty(parts, FormatNumber());
+        AddIfNotEmpty(parts, FormatNumericComponent("Aly.", Alley));
+        AddIfNotEmpty(parts, FormatNumericComponent("Ln.", Lane));
+        parts.Add(englishVillage);
         parts.Add(englishDistrict);
         parts.Add(englishCity);
 

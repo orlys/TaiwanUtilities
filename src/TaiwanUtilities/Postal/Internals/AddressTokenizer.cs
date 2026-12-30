@@ -2,7 +2,7 @@
 // Copyright (c) 2024-2026 Orlys
 //
 // TaiwanUtilities - Taiwan Postal Code Query Library
-// Postal code data from Chunghwa Post under OGDL-Taiwan-1.0
+// Postal code data from Chunghwa Post (3+3 郵遞區號公開授權聲明; see NOTICE.md)
 
 namespace TaiwanUtilities;
 
@@ -54,6 +54,24 @@ internal class AddressTokenizer
         "宜蘭縣", "花蓮縣", "臺東縣", "澎湖縣", "金門縣", "連江縣",
         // 特殊行政區（2個）
         "南海諸", "釣魚臺"
+    ];
+
+    /// <summary>
+    /// 升格前（2010 年、2014 年）的縣名與對應的現行市名
+    /// </summary>
+    private static readonly (string Legacy, string Current)[] s_legacyCounties =
+    [
+        ("臺北縣", "新北市"), ("桃園縣", "桃園市"), ("臺中縣", "臺中市"),
+        ("臺南縣", "臺南市"), ("高雄縣", "高雄市")
+    ];
+
+    /// <summary>
+    /// 改過名的舊鄉鎮與對應的現行區名，先於詞幹比對查詢
+    /// </summary>
+    private static readonly (string City, string Legacy, string Current)[] s_renamedTownships =
+    [
+        // 三民鄉 2008 年改名那瑪夏鄉，詞幹比對會誤配到三民區
+        ("高雄市", "三民鄉", "那瑪夏區")
     ];
 
     /// <summary>
@@ -256,6 +274,20 @@ internal class AddressTokenizer
             }
         }
 
+        // 現行縣市都沒命中時，再試舊縣市，並改用現行名稱
+        if (cityName == null)
+        {
+            foreach (var (legacy, current) in s_legacyCounties)
+            {
+                if (StartsWithTaiEquivalent(normalized, legacy))
+                {
+                    cityName = current;
+                    remainingAddress = normalized[legacy.Length..];
+                    break;
+                }
+            }
+        }
+
         // 如果識別到城市，加入城市 token
         if (cityName != null)
         {
@@ -284,32 +316,46 @@ internal class AddressTokenizer
                 tokens.Add([string.Empty, string.Empty, district[..^1], district[^1..]]);
                 remainingAddress = remainingAddress[districtLen..];
             }
+            else
+            {
+                // 舊鄉鎮市寫法：先查改名表（三民鄉 → 那瑪夏區），再用詞幹比對（板橋市 → 板橋區），都改用正式區名
+                var legacyLen = MatchRenamedTownship(cityName, remainingAddress, out district);
+                if (legacyLen == 0)
+                {
+                    legacyLen = PostalLookup.MatchDistrictByStem(cityName, remainingAddress, 0, out var stemDistrict);
+                    district = (legacyLen > 0) ? PostalData.DistrictNames[stemDistrict] : null;
+                }
+
+                if (district != null)
+                {
+                    tokens.Add([string.Empty, string.Empty, district[..^1], district[^1..]]);
+                    remainingAddress = remainingAddress[legacyLen..];
+                }
+            }
 
             if (district != null)
             {
-                var roadLen = PostalLookup.MatchLongestRoad(cityName, district, remainingAddress, 0);
-                string? matchedRoad = roadLen > 0
-                    ? PostalLookup.GetLongestRoadName(cityName, district, remainingAddress, 0)
-                    : null;
-                if (roadLen > 0 && roadLen < remainingAddress.Length && remainingAddress[roadLen] is '村' or '里')
+                var roadLen = MatchRoad(cityName, district, remainingAddress, out var matchedRoad);
+
+                // 村里表比路名長才切村里，同長讓給路名，保住等於村名的路名鍵（如 南竿鄉 介壽村）；
+                // 村里表要先於「切在第一個村／里」，否則 豊里里 會被切成 豊里＋里上海街
+                var villageLen = PostalLookup.MatchLongestVillage(cityName, district, remainingAddress, 0, out var villageIndex);
+                string? village = null;
+                if (villageLen > roadLen)
                 {
-                    roadLen = 0;
-                    matchedRoad = null;
+                    village = PostalLookup.GetVillage(villageIndex);
+                }
+                else if (roadLen == 0)
+                {
+                    villageLen = MatchVillagePrefix(remainingAddress);
+                    village = villageLen > 0 ? remainingAddress[..villageLen] : null;
                 }
 
-                if (roadLen == 0)
+                if (village != null)
                 {
-                    var villageLen = MatchVillagePrefix(remainingAddress);
-                    if (villageLen > 0)
-                    {
-                        var village = remainingAddress[..villageLen];
-                        tokens.Add([string.Empty, string.Empty, village[..^1], village[^1..]]);
-                        remainingAddress = remainingAddress[villageLen..];
-                        roadLen = PostalLookup.MatchLongestRoad(cityName, district, remainingAddress, 0);
-                        matchedRoad = roadLen > 0
-                            ? PostalLookup.GetLongestRoadName(cityName, district, remainingAddress, 0)
-                            : null;
-                    }
+                    tokens.Add([string.Empty, string.Empty, village[..^1], village[^1..]]);
+                    remainingAddress = remainingAddress[villageLen..];
+                    roadLen = MatchRoad(cityName, district, remainingAddress, out matchedRoad);
                 }
 
                 if (roadLen > 0 && matchedRoad != null)
@@ -334,6 +380,48 @@ internal class AddressTokenizer
         }
 
         return tokens;
+    }
+
+    /// <summary>
+    /// 比對 <paramref name="text"/> 開頭的路名，回傳消耗字元數（0 = 無匹配）。
+    /// 正名後面緊接村／里時作廢；錯字別名只有比正名更長時才採用，正確路名不會被改寫。
+    /// </summary>
+    private static int MatchRoad(string city, string district, string text, out string? road)
+    {
+        var length = PostalLookup.MatchLongestRoad(city, district, text, 0, out var group);
+        if ((length > 0) && (length < text.Length) && (text[length] is '村' or '里'))
+        {
+            length = 0;
+        }
+
+        var aliasLength = PostalLookup.MatchLongestRoadAlias(city, district, text, 0, out var aliasGroup);
+        if (aliasLength > length)
+        {
+            length = aliasLength;
+            group = aliasGroup;
+        }
+
+        road = (length > 0) ? PostalLookup.GetRoad(group) : null;
+        return length;
+    }
+
+    /// <summary>
+    /// 比對 <paramref name="text"/> 開頭的改名舊鄉鎮，回傳消耗字元數（0 = 無匹配）
+    /// </summary>
+    private static int MatchRenamedTownship(string city, string text, out string? district)
+    {
+        foreach (var (renamedCity, legacy, current) in s_renamedTownships)
+        {
+            if ((city.Length == renamedCity.Length) && StartsWithTaiEquivalent(city, renamedCity) &&
+                StartsWithTaiEquivalent(text, legacy))
+            {
+                district = current;
+                return legacy.Length;
+            }
+        }
+
+        district = null;
+        return 0;
     }
 
     private static int MatchVillagePrefix(string text)

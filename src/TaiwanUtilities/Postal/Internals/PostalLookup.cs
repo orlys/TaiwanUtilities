@@ -2,7 +2,7 @@
 // Copyright (c) 2024-2026 Orlys
 //
 // TaiwanUtilities - Taiwan Postal Code Query Library
-// Postal code data from Chunghwa Post under OGDL-Taiwan-1.0
+// Postal code data from Chunghwa Post (3+3 郵遞區號公開授權聲明; see NOTICE.md)
 
 namespace TaiwanUtilities.Internals;
 
@@ -196,20 +196,17 @@ internal static class PostalLookup
         return FindRoad(PostalData.DistrictGroupOffsets[d], PostalData.DistrictGroupOffsets[d + 1], road);
     }
 
-    /// <summary>回傳縣市、行政區、群組索引；false = 找不到。</summary>
-    internal static bool TryFindIndexed(
+    /// <summary>回傳縣市、行政區索引；false = 找不到。</summary>
+    internal static bool TryFindDistrictIndexed(
         string? city,
         string? district,
-        string? road,
         out int cityIdx,
-        out int districtIdx,
-        out int groupIdx)
+        out int districtIdx)
     {
         cityIdx = -1;
         districtIdx = -1;
-        groupIdx = -1;
 
-        if (string.IsNullOrEmpty(city) || string.IsNullOrEmpty(district) || road == null)
+        if (string.IsNullOrEmpty(city) || string.IsNullOrEmpty(district))
         {
             return false;
         }
@@ -219,7 +216,26 @@ internal static class PostalLookup
 
         districtIdx = FindName(PostalData.DistrictNames,
             PostalData.CityDistrictOffsets[cityIdx], PostalData.CityDistrictOffsets[cityIdx + 1], district!);
-        if (districtIdx < 0) return false;
+        return districtIdx >= 0;
+    }
+
+    /// <summary>回傳縣市、行政區、群組索引；false = 找不到。</summary>
+    internal static bool TryFindIndexed(
+        string? city,
+        string? district,
+        string? road,
+        out int cityIdx,
+        out int districtIdx,
+        out int groupIdx)
+    {
+        groupIdx = -1;
+
+        if (road == null || !TryFindDistrictIndexed(city, district, out cityIdx, out districtIdx))
+        {
+            cityIdx = -1;
+            districtIdx = -1;
+            return false;
+        }
 
         groupIdx = FindRoad(PostalData.DistrictGroupOffsets[districtIdx], PostalData.DistrictGroupOffsets[districtIdx + 1], road);
         return groupIdx >= 0;
@@ -259,21 +275,64 @@ internal static class PostalLookup
     }
 
     /// <summary>
+    /// 以詞幹比對行政區：區名去掉最後一字為詞幹（至少 2 字），輸入中詞幹後緊接 市/鎮/鄉/區 即命中，
+    /// 用來接受改制前的舊寫法（如 板橋市 → 板橋區）。取最長詞幹，零配置。
+    /// </summary>
+    /// <remarks>詞幹後接「市場」不算命中，保住省略行政區的市場地名（如 苓雅市場）</remarks>
+    /// <param name="district">命中的行政區在 <c>PostalData.DistrictNames</c> 的索引，未命中為 -1。</param>
+    /// <returns>消耗的輸入字元數（詞幹＋1），未命中為 0。</returns>
+    internal static int MatchDistrictByStem(string? city, string text, int index, out int district)
+    {
+        district = -1;
+        if (string.IsNullOrEmpty(city) || string.IsNullOrEmpty(text) || index >= text.Length)
+        {
+            return 0;
+        }
+
+        var c = FindName(PostalData.CityNames, 0, PostalData.CityNames.Length, city!);
+        if (c < 0)
+        {
+            return 0;
+        }
+
+        var names = PostalData.DistrictNames;
+        var lo = PostalData.CityDistrictOffsets[c];
+        var hi = PostalData.CityDistrictOffsets[c + 1];
+        var avail = text.Length - index;
+        var bestStem = 0;
+
+        for (var d = lo; d < hi; d++)
+        {
+            var stem = names[d].Length - 1;
+            if ((stem > bestStem) &&
+                (stem >= 2) &&
+                (stem < avail) &&
+                (text[index + stem] is '市' or '鎮' or '鄉' or '區') &&
+                !IsMarketAt(text, index + stem) &&
+                RegionMatchesTaiEquivalent(text, index, names[d], stem))
+            {
+                bestStem = stem;
+                district = d;
+            }
+        }
+
+        return (bestStem == 0) ? 0 : (bestStem + 1);
+    }
+
+    // text[unitIndex] 起是「市場」
+    private static bool IsMarketAt(string text, int unitIndex)
+    {
+        return (text[unitIndex] == '市') && ((unitIndex + 1) < text.Length) && (text[unitIndex + 1] == '場');
+    }
+
+    /// <summary>
     /// 在指定縣市行政區底下，找出從 text[index] 起與已知路名最長匹配的長度
     /// （消耗的輸入字元數，0 = 無匹配）。路名以資料庫 RoadBlob 為準，
     /// 避免 regex 在「鐵路街」「忠孝東路一段」這類內部含路/街/道/段
     /// 的名稱中途切斷。比對時接受 Normalize 後的阿拉伯數字序號。
     /// </summary>
-    internal static int MatchLongestRoad(string? city, string? district, string text, int index)
-        => MatchLongestRoadCore(city, district, text, index, out _);
-
-    internal static string? GetLongestRoadName(string? city, string? district, string text, int index)
-    {
-        var consumed = MatchLongestRoadCore(city, district, text, index, out var group);
-        return consumed > 0 && group >= 0 ? GetRoad(group) : null;
-    }
-
-    private static int MatchLongestRoadCore(string? city, string? district, string text, int index, out int bestGroup)
+    /// <param name="bestGroup">最長匹配路名的群組索引，未命中為 -1</param>
+    internal static int MatchLongestRoad(string? city, string? district, string text, int index, out int bestGroup)
     {
         bestGroup = -1;
         if (string.IsNullOrEmpty(city) || string.IsNullOrEmpty(district) ||
@@ -282,20 +341,26 @@ internal static class PostalLookup
             return 0;
         }
 
-        int c = FindName(PostalData.CityNames, 0, PostalData.CityNames.Length, city!);
-        if (c < 0) return 0;
-
-        int d = FindName(PostalData.DistrictNames,
-            PostalData.CityDistrictOffsets[c], PostalData.CityDistrictOffsets[c + 1], district!);
-        if (d < 0) return 0;
-
-        int lo = PostalData.DistrictGroupOffsets[d];
-        int hi = PostalData.DistrictGroupOffsets[d + 1];
-        int best = 0;
-
-        for (int g = lo; g < hi; g++)
+        var c = FindName(PostalData.CityNames, 0, PostalData.CityNames.Length, city!);
+        if (c < 0)
         {
-            if (TryMatchBlobRoadPrefix(text, index, g, out int consumed) && consumed > best)
+            return 0;
+        }
+
+        var d = FindName(PostalData.DistrictNames,
+            PostalData.CityDistrictOffsets[c], PostalData.CityDistrictOffsets[c + 1], district!);
+        if (d < 0)
+        {
+            return 0;
+        }
+
+        var lo = PostalData.DistrictGroupOffsets[d];
+        var hi = PostalData.DistrictGroupOffsets[d + 1];
+        var best = 0;
+
+        for (var g = lo; g < hi; g++)
+        {
+            if (TryMatchBlobRoadPrefix(text, index, g, out var consumed) && (consumed > best))
             {
                 best = consumed;
                 bestGroup = g;
@@ -303,6 +368,118 @@ internal static class PostalLookup
         }
 
         return best;
+    }
+
+    /// <summary>
+    /// 在指定縣市行政區的路名錯字別名表中，找出從 text[index] 起最長匹配的別名，
+    /// 回傳消耗的輸入字元數（0 = 無匹配），<paramref name="group"/> 為其正名的群組索引。零配置。
+    /// </summary>
+    internal static int MatchLongestRoadAlias(string? city, string? district, string text, int index, out int group)
+    {
+        group = -1;
+        if (string.IsNullOrEmpty(city) || string.IsNullOrEmpty(district) ||
+            string.IsNullOrEmpty(text) || index >= text.Length)
+        {
+            return 0;
+        }
+
+        var c = FindName(PostalData.CityNames, 0, PostalData.CityNames.Length, city!);
+        if (c < 0)
+        {
+            return 0;
+        }
+
+        var d = FindName(PostalData.DistrictNames,
+            PostalData.CityDistrictOffsets[c], PostalData.CityDistrictOffsets[c + 1], district!);
+        if (d < 0)
+        {
+            return 0;
+        }
+
+        var best = 0;
+        for (var i = PostalData.DistrictRoadAliasOffsets[d]; i < PostalData.DistrictRoadAliasOffsets[d + 1]; i++)
+        {
+            if (TryMatchBlobPrefix(text, index, PostalData.RoadAliasBlob,
+                    PostalData.RoadAliasOffsets[i], PostalData.RoadAliasOffsets[i + 1], out var consumed) &&
+                (consumed > best))
+            {
+                best = consumed;
+                group = PostalData.RoadAliasTargets[i];
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>
+    /// 在指定縣市行政區的村里與村里別名中，找出從 text[index] 起最長匹配者，
+    /// 回傳消耗的輸入字元數（0 = 無匹配），<paramref name="village"/> 為全域村里索引。零配置。
+    /// </summary>
+    /// <remarks>正名的最後一字在村／里／裡之間等價，別名須整串相符；同長時正名優先。</remarks>
+    internal static int MatchLongestVillage(string? city, string? district, string text, int index, out int village)
+    {
+        village = -1;
+        if (string.IsNullOrEmpty(city) || string.IsNullOrEmpty(district) ||
+            string.IsNullOrEmpty(text) || (index >= text.Length))
+        {
+            return 0;
+        }
+
+        var c = FindName(PostalData.CityNames, 0, PostalData.CityNames.Length, city!);
+        if (c < 0)
+        {
+            return 0;
+        }
+
+        var d = FindName(PostalData.DistrictNames,
+            PostalData.CityDistrictOffsets[c], PostalData.CityDistrictOffsets[c + 1], district!);
+        if (d < 0)
+        {
+            return 0;
+        }
+
+        var best = 0;
+        for (var i = PostalData.DistrictVillageOffsets[d]; i < PostalData.DistrictVillageOffsets[d + 1]; i++)
+        {
+            // 最後一字（村／里）不交給 blob 比對，改以村／里／裡等價另外判斷
+            if (TryMatchBlobPrefix(text, index, PostalData.VillageBlob,
+                    PostalData.VillageOffsets[i], PostalData.VillageOffsets[i + 1] - 1, out var stem) &&
+                ((stem + 1) > best) &&
+                ((index + stem) < text.Length) &&
+                (text[index + stem] is '村' or '里' or '裡'))
+            {
+                best = stem + 1;
+                village = i;
+            }
+        }
+
+        // 別名要比正名更長才採用，同長時正名優先
+        for (var i = PostalData.DistrictVillageAliasOffsets[d]; i < PostalData.DistrictVillageAliasOffsets[d + 1]; i++)
+        {
+            if (TryMatchBlobPrefix(text, index, PostalData.VillageAliasBlob,
+                    PostalData.VillageAliasOffsets[i], PostalData.VillageAliasOffsets[i + 1], out var consumed) &&
+                (consumed > best))
+            {
+                best = consumed;
+                village = PostalData.VillageAliasTargets[i];
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>取得第 village 個村里的正名（配置字串）。</summary>
+    internal static string GetVillage(int village)
+    {
+        var start = PostalData.VillageOffsets[village];
+        return PostalData.VillageBlob.Substring(start, PostalData.VillageOffsets[village + 1] - start);
+    }
+
+    /// <summary>取得第 village 個村里的官方英文名稱（含「Vil.」，配置字串）。</summary>
+    internal static string GetEnglishVillage(int village)
+    {
+        var start = PostalData.EnglishVillageOffsets[village];
+        return PostalData.EnglishVillageBlob.Substring(start, PostalData.EnglishVillageOffsets[village + 1] - start);
     }
 
     /// <summary>
@@ -470,12 +647,16 @@ internal static class PostalLookup
     /// <summary>比對 RoadBlob 中第 group 組是否為 text[index] 的前綴，零配置。</summary>
     private static bool TryMatchBlobRoadPrefix(string text, int index, int group, out int consumed)
     {
-        var blob = PostalData.RoadBlob;
-        int start = PostalData.RoadOffsets[group];
-        int end = PostalData.RoadOffsets[group + 1];
-        int textIndex = index;
+        return TryMatchBlobPrefix(
+            text, index, PostalData.RoadBlob, PostalData.RoadOffsets[group], PostalData.RoadOffsets[group + 1], out consumed);
+    }
 
-        for (int blobIndex = start; blobIndex < end;)
+    /// <summary>比對 blob[start, end) 是否為 text[index] 的前綴（臺／台、全形／半形數字與阿拉伯數字序號等價），零配置。</summary>
+    private static bool TryMatchBlobPrefix(string text, int index, string blob, int start, int end, out int consumed)
+    {
+        var textIndex = index;
+
+        for (var blobIndex = start; blobIndex < end;)
         {
             if (textIndex >= text.Length)
             {
@@ -483,16 +664,19 @@ internal static class PostalLookup
                 return false;
             }
 
-            char expected = blob[blobIndex];
-            char actual = text[textIndex];
-            if (expected == actual || (expected == '臺' && actual == '台'))
+            var expected = blob[blobIndex];
+            var actual = text[textIndex];
+
+            // 少數路名鍵用全形數字（如 三０三街），輸入已正規化成半形
+            var isSameDigit = (expected is >= '０' and <= '９') && (actual == ((expected - '０') + '0'));
+            if ((expected == actual) || ((expected == '臺') && (actual == '台')) || isSameDigit)
             {
                 textIndex++;
                 blobIndex++;
                 continue;
             }
 
-            if (TryMatchArabicOrdinal(text, textIndex, blob, blobIndex, end, out int digitLength, out int chineseLength))
+            if (TryMatchArabicOrdinal(text, textIndex, blob, blobIndex, end, out var digitLength, out var chineseLength))
             {
                 textIndex += digitLength;
                 blobIndex += chineseLength;

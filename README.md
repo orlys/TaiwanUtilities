@@ -92,7 +92,7 @@ bool parsed = PostalAddress.TryParse("Hello World", out PostalAddress? none); //
 ```
 
 - `Parse` 遇到不是地址的字串會丟出 `FormatException`。
-- `ToEnglish()` 在缺少縣市、行政區或路名，或查不到官方英文路名時回傳 `null`。
+- `ToEnglish()` 在缺少縣市或行政區，或路名與村里都查不到官方英譯時回傳 `null`；沒有路名的村里地址會輸出官方村里英譯。
 
 ## 中文數字 `ChineseNumeric` / `ChineseCurrency`
 
@@ -299,6 +299,23 @@ bool pet = ChineseProfanity.Contains("我家母狗剛結紮"); // false
 
 ---
 
+## 常見問題
+
+### NuGet 上為什麼只有一個版本？
+
+只保留最新版。每次發佈後，CI 會把舊版下架（unlist）：舊版不會出現在搜尋與版本清單，已經指定舊版號的專案仍可照常還原。舊版不再修正，遇到問題請先升到最新版。
+
+### 內嵌的資料會不會過時？
+
+只要資料來源的網址與格式不變，即使沒有人維護，資料也會持續更新：
+
+- 辦公日曆表：GitHub Actions 每天向行政院人事行政總處（data.gov.tw）同步，有變動就自動發新版。
+- 郵遞區號：每季（1、4、7、10 月 2 日）下載中華郵政最新資料，重新產生後自動發新版。
+- 發佈經過完整測試，並用 NuGet Trusted Publishing，不需要會過期的 API key。
+- GitHub 會停用 60 天沒有活動的公開 repo 排程；每天的同步工作會重新啟用這兩個排程。
+
+來源改版時同步會失敗，套件會停在最後一次成功的資料。郵遞區號資料的日期可由 `ZipCode.DataVersion` 取得；假日資料可在執行期用 `RocHolidayDataSet.UpdateAsync()` 自行更新。
+
 ## 文件
 
 - [快速入門](docs/QUICKSTART.md)
@@ -309,7 +326,7 @@ bool pet = ChineseProfanity.Contains("我家母狗剛結紮"); // false
 
 ## 授權
 
-程式碼採 [MIT License](LICENSE)。內嵌的政府資料採[政府資料開放授權條款](https://data.gov.tw/license)，細節見 [docs/LICENSING.md](docs/LICENSING.md)。
+程式碼採 [MIT License](LICENSE)。內嵌資料依資料種類各有授權：郵遞區號資料依中華郵政股份有限公司「3+3 郵遞區號」公開授權聲明；辦公日曆表（國定假日）資料採[政府資料開放授權條款第 1 版](https://data.gov.tw/license)（OGDL-Taiwan-1.0）。細節見 [docs/LICENSING.md](docs/LICENSING.md)。
 
 ## 感謝
 

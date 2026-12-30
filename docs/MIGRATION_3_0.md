@@ -101,6 +101,7 @@ if (ZipCode.Find(text) is ZipCodeFoundResult found)
 | `PostalAddress.Parse("hello world")` | 回傳 `City = "helloworld"` 的物件 | 丟 `FormatException`；`TryParse` 回傳 `false` |
 | `PostalAddress.Parse("")` | 回傳空物件 | 丟 `FormatException` |
 | `address.ToString()`、`$"{address}"` | 除錯傾印 `PostalAddress(City=…)` | 地址字串，與 `ToAddressString()` 相同 |
+| `PostalAddress.Parse` 遇到舊縣市、舊鄉鎮、村里異寫或路名錯字（如 `臺北縣板橋市`、`新埤裡`、`嘉與街`） | `City`、`District`、`Village`、`Road` 照原字回傳，或切錯 | `City`、`District` 回傳現行名稱（新北市、板橋區）；郵局資料有收錄的村里與路名錯字，`Village`、`Road` 回傳正名（新埤村、嘉興街）。原始輸入仍在 `RawAddress` |
 | `ChineseProfanity.Contains` 遇到日常語句（老師的話、USB、1987年、一隻鳥、士林北投、路口交通） | 回傳 `true` | 回傳 `false`；詞庫與句型規則收緊，明細見 `PROFANITY_FALSE_POSITIVE_REVIEW.md`。罵人的話與成人內容仍在偵測範圍內 |
 
 ## 型別改變

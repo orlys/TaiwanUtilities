@@ -2,7 +2,7 @@
 // Copyright (c) 2024-2026 Orlys
 //
 // TaiwanUtilities - Taiwan Postal Code Query Library
-// Postal code data from Chunghwa Post under OGDL-Taiwan-1.0
+// Postal code data from Chunghwa Post (3+3 郵遞區號公開授權聲明; see NOTICE.md)
 
 namespace TaiwanUtilities;
 
@@ -20,16 +20,19 @@ public partial class PostalAddress
     /// <summary>
     /// 縣市（如：臺北市）
     /// </summary>
+    /// <remarks>解析舊縣名時回傳現行名稱（如 臺北縣 → 新北市）</remarks>
     public string? City { get; set; }
 
     /// <summary>
     /// 行政區（如：信義區）
     /// </summary>
+    /// <remarks>解析舊鄉鎮市名時回傳現行區名（如 板橋市 → 板橋區）</remarks>
     public string? District { get; set; }
 
     /// <summary>
     /// 村里
     /// </summary>
+    /// <remarks>郵局村里資料有收錄時回傳正名（如 新埤裡 → 新埤村）</remarks>
     public string? Village { get; set; }
 
     /// <summary>
@@ -40,6 +43,7 @@ public partial class PostalAddress
     /// <summary>
     /// 路街（如：市府路）
     /// </summary>
+    /// <remarks>路名錯字有收錄時回傳正名（如 嘉與街 → 嘉興街）</remarks>
     public string? Road { get; set; }
 
     /// <summary>
