@@ -455,6 +455,7 @@ public class EnglishAddressTests
     [Theory]
     [InlineData("臺北市中正區忠孝東路一段1號地下1樓", "B1F., No. 1, Sec. 1, Zhongxiao E. Rd., Zhongzheng Dist., Taipei City")]
     [InlineData("臺北市中正區忠孝東路一段1號地下2樓之3", "B2F.-3, No. 1, Sec. 1, Zhongxiao E. Rd., Zhongzheng Dist., Taipei City")]
+    [InlineData("新北市板橋區實踐路5號B1樓", "B1F., No. 5, Shijian Rd., Banqiao Dist., New Taipei City")]
     public void ToEnglish_BasementFloor_WritesTheFloorWithB(string chinese, string expected)
     {
         // Arrange

@@ -643,4 +643,21 @@ public class PostalAddressTests
         Assert.True(comp.IsBasement);
         Assert.Equal("3室", comp.Room);
     }
+
+    [Theory]
+    [InlineData("臺北市信義區市府路1號B1樓", "地下1樓")]
+    [InlineData("臺北市信義區市府路1號b2樓", "地下2樓")]
+    [InlineData("臺北市信義區市府路1號Ｂ1樓", "地下1樓")]
+    [InlineData("臺北市信義區市府路1號B3", "地下3樓")]
+    public void Parse_BasementWrittenWithB_IsABasementFloor(string text, string floor)
+    {
+        // Act
+        var comp = PostalAddress.Parse(text);
+
+        // Assert
+        Assert.Equal(1, comp.Number);
+        Assert.Equal(floor, comp.Floor);
+        Assert.True(comp.IsBasement);
+        Assert.Null(comp.Locality);
+    }
 }

@@ -3,6 +3,7 @@ namespace TaiwanUtilities;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.Linq;
 
 partial class PostalAddress
@@ -140,7 +141,7 @@ partial class PostalAddress
             // 解析樓層
             if (!string.IsNullOrEmpty(no) && unit == "樓")
             {
-                if (i >= 1 && tokens[i - 1][AddressTokenizer.NAME] == "地下")
+                if (i >= 1 && IsBasementPrefix(tokens[i - 1][AddressTokenizer.NAME]))
                 {
                     components.Floor = "地下" + no + "樓";
                     components.IsBasement = true;
@@ -170,7 +171,7 @@ partial class PostalAddress
             // 解析層（地下樓層）
             if (!string.IsNullOrEmpty(no) && unit == "層")
             {
-                if (i >= 1 && tokens[i - 1][AddressTokenizer.NAME] == "地下")
+                if (i >= 1 && IsBasementPrefix(tokens[i - 1][AddressTokenizer.NAME]))
                 {
                     components.Floor = "地下" + no + "層";
                     components.IsBasement = true;
@@ -364,10 +365,17 @@ partial class PostalAddress
                 }
             }
 
+            // 「B3」：沒寫「樓」的地下樓層，只認門牌之後的
+            if (string.IsNullOrEmpty(unit) && components.Number.HasValue && TryParseBasementShorthand(name, out var basement))
+            {
+                components.Floor = "地下" + basement + "樓";
+                components.IsBasement = true;
+            }
+
             // 識別無單位字的地名（眷村、老聚落等）
             if (string.IsNullOrEmpty(unit) && !string.IsNullOrEmpty(name))
             {
-                var knownPrefixes = new[] { "臨", "地下", "之" };
+                var knownPrefixes = new[] { "臨", "地下", "B", "b", "Ｂ", "ｂ", "之" };
 
                 var isRoadLinePrefix = i + 1 < tokens.Count &&
                                       tokens[i + 1][AddressTokenizer.UNIT] == "線";
@@ -385,6 +393,21 @@ partial class PostalAddress
 
         components.SealRoadKey();
         return components;
+    }
+
+    // 地下樓層的前綴：「地下1樓」，或慣寫的「B1樓」
+    private static bool IsBasementPrefix(string? name)
+    {
+        return name is "地下" or "B" or "b" or "Ｂ" or "ｂ";
+    }
+
+    private static bool TryParseBasementShorthand(string? name, out int basement)
+    {
+        basement = 0;
+        return (name is { Length: >= 2 })
+            && IsBasementPrefix(name.Substring(0, 1))
+            && int.TryParse(name.Substring(1), NumberStyles.None, CultureInfo.InvariantCulture, out basement)
+            && (basement > 0);
     }
 
     /// <summary>
