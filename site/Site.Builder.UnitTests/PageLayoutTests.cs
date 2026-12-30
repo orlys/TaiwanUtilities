@@ -176,7 +176,7 @@ public sealed class PageLayoutTests
 
         // Assert
         Assert.Contains("<input id=\"search-input\" type=\"search\" role=\"combobox\" aria-expanded=\"false\" aria-controls=\"search-results\" aria-autocomplete=\"list\" autocomplete=\"off\">", actual);
-        Assert.Contains("<ul id=\"search-results\" role=\"listbox\" aria-label=\"搜尋結果\" hidden></ul>", actual);
+        Assert.Contains("<ul id=\"search-results\" role=\"listbox\" aria-label=\"搜尋結果\" tabindex=\"-1\" hidden></ul>", actual);
         Assert.Contains("<p class=\"sr-only\" aria-live=\"polite\"></p>", actual);
         Assert.EndsWith("</div>\n", actual);
     }

@@ -200,13 +200,17 @@ header nav a[aria-current="page"] {
 }
 
 /* 結果清單疊在內文上面：點按外面關閉清單時內文不會移動，手指下的連結就是點到的連結 */
+/* 高度上限讓手機上清單下方還露出一段頁面可以點；清單裡自己捲動，捲到底也不帶動頁面 */
 .search ul {
   position: absolute;
   top: calc(100% + 10px);
   right: 0;
   left: 0;
   z-index: 1;
-  overflow: hidden;
+  max-height: 50vh;
+  max-height: 50dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   margin: 0;
   padding: 0;
   border: 2px solid var(--ink);
