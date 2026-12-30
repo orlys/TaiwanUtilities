@@ -341,28 +341,13 @@ public partial class PostalAddress
         return validation;
     }
 
-    // 樓層的數字，地下為負（「地下1樓」為 -1）；沒寫樓層或樓層不是阿拉伯數字時為 0
+    // 樓層的數字，地下為負（「地下1樓」為 -1）；沒寫樓層時為 0
     internal int GetFloorNumber()
     {
-        var digits = 0;
-        var floor = 0;
-        foreach (var ch in Floor ?? string.Empty)
-        {
-            if ((ch < '0') || (ch > '9'))
-            {
-                continue;
-            }
-
-            floor = (floor * 10) + (ch - '0');
-
-            // 樓層不會超過三位數，再長就不是樓層
-            if (++digits > 3)
-            {
-                return 0;
-            }
-        }
-
-        return IsBasement ? -floor : floor;
+        var floor = Floor ?? string.Empty;
+        var digits = floor.StartsWith("地下", StringComparison.Ordinal) ? floor.Substring(2) : floor;
+        var number = PostalRulesEngine.ParseNumericPrefix(digits);
+        return IsBasement ? -number : number;
     }
 
     /// <summary>
