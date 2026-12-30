@@ -6,7 +6,7 @@ namespace TaiwanUtilities;
 public static class ChineseCurrencyFormats
 {
     /// <summary>
-    /// 一般貨幣格式（例：壹佰貳拾參元壹角整），精度自動偵測。
+    /// 一般貨幣格式（例：壹佰貳拾參元壹角整），精度自動偵測；中間空著的單位補一個「零」（例：100.05 為壹佰元零伍分）。
     /// </summary>
     public const string Dollar = "twd";
 
