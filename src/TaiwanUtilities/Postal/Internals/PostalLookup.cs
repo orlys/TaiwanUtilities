@@ -578,25 +578,33 @@ internal static class PostalLookup
         var result = new List<PostalRule>(ruleSet.Count);
         for (int i = 0; i < ruleSet.Count; i++)
         {
-            result.Add(new PostalRule
-            {
-                ZipCode    = PostalData.ZipCodePool[ruleSet.ZipCodeIndex(i)],
-                LaneStart  = ruleSet.HasLane(i)  ? ruleSet.LaneStart(i)  : (int?)null,
-                LaneEnd    = ruleSet.HasLane(i)  ? ruleSet.LaneEnd(i)    : (int?)null,
-                AlleyStart = ruleSet.HasAlley(i) ? ruleSet.AlleyStart(i) : (int?)null,
-                AlleyEnd   = ruleSet.HasAlley(i) ? ruleSet.AlleyEnd(i)   : (int?)null,
-                NumberStart    = ruleSet.NumberStart(i) > 0            ? ruleSet.NumberStart(i) : (int?)null,
-                NumberEnd      = ruleSet.NumberEnd(i) < int.MaxValue   ? ruleSet.NumberEnd(i)   : (int?)null,
-                NumberStartSub = ruleSet.SubStart(i) > 0               ? ruleSet.SubStart(i)    : (int?)null,
-                NumberEndSub   = ruleSet.SubEnd(i) < int.MaxValue      ? ruleSet.SubEnd(i)      : (int?)null,
-                NumberParity = PostalRule.ToNumberParity(ruleSet.EvenOdd(i)),
-                Scope      = ruleSet.ScopeIndex(i)  > 0 ? PostalData.Scopes[ruleSet.ScopeIndex(i)]        : null,
-                Department = ruleSet.DeptIndex(i)   > 0 ? PostalData.Departments[ruleSet.DeptIndex(i)]    : null,
-                Office     = ruleSet.OfficeIndex(i) > 0 ? PostalData.Offices[ruleSet.OfficeIndex(i)]      : null,
-            });
+            result.Add(ToPostalRule(ruleSet, i));
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// 把規則組的第 <paramref name="index"/> 條轉成結構化投遞規則
+    /// </summary>
+    internal static PostalRule ToPostalRule(PostalRuleSet ruleSet, int index)
+    {
+        return new PostalRule
+        {
+            ZipCode    = PostalData.ZipCodePool[ruleSet.ZipCodeIndex(index)],
+            LaneStart  = ruleSet.HasLane(index)  ? ruleSet.LaneStart(index)  : (int?)null,
+            LaneEnd    = ruleSet.HasLane(index)  ? ruleSet.LaneEnd(index)    : (int?)null,
+            AlleyStart = ruleSet.HasAlley(index) ? ruleSet.AlleyStart(index) : (int?)null,
+            AlleyEnd   = ruleSet.HasAlley(index) ? ruleSet.AlleyEnd(index)   : (int?)null,
+            NumberStart    = ruleSet.NumberStart(index) > 0            ? ruleSet.NumberStart(index) : (int?)null,
+            NumberEnd      = ruleSet.NumberEnd(index) < int.MaxValue   ? ruleSet.NumberEnd(index)   : (int?)null,
+            NumberStartSub = ruleSet.SubStart(index) > 0               ? ruleSet.SubStart(index)    : (int?)null,
+            NumberEndSub   = ruleSet.SubEnd(index) < int.MaxValue      ? ruleSet.SubEnd(index)      : (int?)null,
+            NumberParity = PostalRule.ToNumberParity(ruleSet.EvenOdd(index)),
+            Scope      = ruleSet.ScopeIndex(index)  > 0 ? PostalData.Scopes[ruleSet.ScopeIndex(index)]        : null,
+            Department = ruleSet.DeptIndex(index)   > 0 ? PostalData.Departments[ruleSet.DeptIndex(index)]    : null,
+            Office     = ruleSet.OfficeIndex(index) > 0 ? PostalData.Offices[ruleSet.OfficeIndex(index)]      : null,
+        };
     }
 
     // ── 二分搜尋（ordinal 序，與 Builder 的排序一致）──────────────────

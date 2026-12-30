@@ -50,7 +50,7 @@ var ok = ZipCode.ValidateAddress("臺北市信義區市府路1號");
 // ok.IsValid: true
 // ok.ZipCode: "110204"
 
-var bad = ZipCode.ValidateAddress("臺北市中正區三元街300號");
+var bad = ZipCode.ValidateAddress("臺北市信義區富陽街200號");
 // bad.IsValid: false
 // bad.FailureReason: PostalValidationFailureReason.NumberOutOfRange
 // bad.Messages[0]: "門牌號碼不在任何投遞規則範圍內"
@@ -133,7 +133,7 @@ public record PostalValidationResult
 | `AddressNotFound` | 認不出是哪裡的地址 | `火星市某區某路1號`、`Hello World` |
 | `DistrictNotFound` | 這個縣市沒有這個行政區 | `臺北市不存在區市府路1號` |
 | `RoadNotFound` | 這個行政區沒有這條路，或地址沒寫路名 | `臺北市信義區不存在路1號`、`臺北市信義區` |
-| `NumberOutOfRange` | 門牌不在這條路的任何投遞範圍內 | `臺北市中正區三元街300號` |
+| `NumberOutOfRange` | 門牌不在這條路的任何投遞範圍內 | `臺北市信義區富陽街200號` |
 | `NumberRuleMismatch` | 門牌不符合規則，或地址沒寫門牌 | `臺北市中正區三元街` |
 | `InvalidFormat` | 空字串，或地址沒寫縣市 | 空字串、`市府路1號` |
 

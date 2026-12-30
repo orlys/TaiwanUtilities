@@ -77,7 +77,8 @@ public sealed class ReadmeSampleTests
         var converter = System.ComponentModel.TypeDescriptor.GetConverter(typeof(PostalAddress));
 
         // Act
-        var outOfRange = ZipCode.ValidateAddress("臺北市中正區三元街300號");
+        // rall1 信義區富陽街只到「單  91號以下」「雙  94號以下」，之後的門牌在大安區
+        var outOfRange = ZipCode.ValidateAddress("臺北市信義區富陽街200號");
         var suggestions = ZipCode.GetSuggestions("臺北市中正區中", maxResults: 5);
         var components = PostalAddress.Parse("臺北市信義區不存在路1號").ValidateComponents();
         var json = System.Text.Json.JsonSerializer.Serialize(simple);
@@ -132,7 +133,7 @@ public sealed class ReadmeSampleTests
     [InlineData("臺北市不存在區市府路1號", PostalValidationFailureReason.DistrictNotFound)]
     [InlineData("臺北市信義區不存在路1號", PostalValidationFailureReason.RoadNotFound)]
     [InlineData("臺北市信義區", PostalValidationFailureReason.RoadNotFound)]
-    [InlineData("臺北市中正區三元街300號", PostalValidationFailureReason.NumberOutOfRange)]
+    [InlineData("臺北市信義區富陽街200號", PostalValidationFailureReason.NumberOutOfRange)]
     [InlineData("臺北市中正區三元街", PostalValidationFailureReason.NumberRuleMismatch)]
     public void ApiReference_FailureReasons_MatchDocumentedInputs(
         string address,

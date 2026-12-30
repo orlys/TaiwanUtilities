@@ -348,7 +348,8 @@ public partial class PostalAddress
     {
         if (string.IsNullOrEmpty(address.City) ||
             string.IsNullOrEmpty(address.District) ||
-            string.IsNullOrEmpty(address.Road))
+            string.IsNullOrEmpty(address.Road) ||
+            !address.Number.HasValue)
         {
             return null;
         }
@@ -369,13 +370,8 @@ public partial class PostalAddress
                 road = road + PostalRulesEngine.ToChineseSection(section);
             }
 
-            var rules = PostalLookup.QueryPostalRules(address.City!, address.District!, address.RoadKey ?? road);
-            if (rules.Count is 0)
-            {
-                rules = PostalLookup.QueryPostalRules(address.City!, address.District!, road);
-            }
-
-            if (rules == null || rules.Count == 0)
+            if (!PostalLookup.TryFind(address.City!, address.District!, address.RoadKey ?? road, out var ruleSet) &&
+                !PostalLookup.TryFind(address.City!, address.District!, road, out ruleSet))
             {
                 // 沒有結構化規則，無法進行精確驗證
                 return null;
@@ -392,64 +388,14 @@ public partial class PostalAddress
                 subNumber = address.SubNumbers[0];
             }
 
-            // 嘗試匹配所有規則
-            foreach (var rule in rules)
+            // 與 ZipCode.Find 用同一個比對，兩邊對同一地址的結論才會一致
+            if (ruleSet.TryMatch(address.Number.Value, subNumber ?? 0, laneNumber ?? 0, alleyNumber ?? 0, out var matched))
             {
-                bool matched = true;
-
-                // 巷號的判準與 ZipCode.Find 使用的 PostalRuleSet 相同：
-                // 規則有巷就必須在範圍內，規則沒有巷就只收沒有巷的地址
-                if (rule.LaneStart.HasValue)
-                {
-                    if (!laneNumber.HasValue || !rule.IsLaneInRange(laneNumber.Value))
-                    {
-                        // 規則要求巷號，但地址沒有或不在範圍內
-                        matched = false;
-                        continue;
-                    }
-                }
-                else if (laneNumber.HasValue)
-                {
-                    // 地址有巷，但這條規則只涵蓋不在巷內的門牌
-                    matched = false;
-                    continue;
-                }
-
-                // 驗證弄號範圍
-                if (alleyNumber.HasValue)
-                {
-                    if (!rule.IsAlleyInRange(alleyNumber.Value))
-                    {
-                        matched = false;
-                        continue;
-                    }
-                }
-                else if (rule.AlleyStart.HasValue)
-                {
-                    // 規則要求弄號，但地址沒有
-                    matched = false;
-                    continue;
-                }
-
-                // 驗證門牌號碼範圍
-                if (address.Number.HasValue)
-                {
-                    if (!rule.IsNumberInRange(address.Number.Value, subNumber))
-                    {
-                        matched = false;
-                        continue;
-                    }
-                }
-
-                // 通過所有驗證
-                if (matched)
-                {
-                    validation.IsValidLane = true;
-                    validation.IsValidAlley = true;
-                    validation.IsValidNumber = true;
-                    validation.MatchedRule = rule;
-                    return validation;
-                }
+                validation.IsValidLane = true;
+                validation.IsValidAlley = true;
+                validation.IsValidNumber = true;
+                validation.MatchedRule = PostalLookup.ToPostalRule(ruleSet, matched);
+                return validation;
             }
 
             // 沒有規則匹配

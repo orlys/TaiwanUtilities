@@ -128,8 +128,7 @@ public static class ZipCode
         int subNumber = (addr.SubNumbers != null && addr.SubNumbers.Count > 0)
                         ? addr.SubNumbers[0] : 0;
 
-        if (!ruleSet.TryMatch(addr.Number.Value, subNumber, lane, alley,
-            out int zipIdx, out _, out _, out _))
+        if (!ruleSet.TryMatch(addr.Number.Value, subNumber, lane, alley, out int matched))
         {
             return Fail(PostalValidationFailureReason.NumberOutOfRange, normalized, "門牌號碼不在任何投遞規則範圍內");
         }
@@ -137,7 +136,7 @@ public static class ZipCode
         return new PostalValidationResult
         {
             IsValid = true,
-            ZipCode = PostalData.ZipCodePool[zipIdx],
+            ZipCode = PostalData.ZipCodePool[ruleSet.ZipCodeIndex(matched)],
             NormalizedAddress = normalized,
             Messages = new List<string> { "驗證通過" }
         };

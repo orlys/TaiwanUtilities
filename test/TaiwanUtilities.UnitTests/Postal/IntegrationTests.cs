@@ -65,7 +65,7 @@ public class IntegrationTests
     }
 
     [Theory]
-    [InlineData("臺北市中正區中華路１段39號", "100")]   // 實際查詢結果
+    [InlineData("臺北市中正區中華路１段49號", "100")]   // 實際查詢結果
     [InlineData("臺北市中正區仁愛路１段1號", "100")]    // 實際查詢結果
     public void TestSpecificAddresses(string address, string expectedPrefix)
     {

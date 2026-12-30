@@ -30,4 +30,115 @@ public sealed class PostalScopeEncodingTests
         // Assert
         Assert.Equal(expected, result.ShouldBeFound().ZipCode);
     }
+
+    [Theory]
+    // 中正區三元街：「雙 170號以下」100060、「雙 172巷以上」100053
+    [InlineData("臺北市中正區三元街170號", "100060")]
+    [InlineData("臺北市中正區三元街172號", "100053")]
+    [InlineData("臺北市中正區三元街180號", "100053")]
+    [InlineData("臺北市中正區三元街172巷1號", "100053")]
+    // 內湖區大湖山莊街：「單 219巷以上」114016、「單 117號至 217號」114018
+    [InlineData("臺北市內湖區大湖山莊街217號", "114018")]
+    [InlineData("臺北市內湖區大湖山莊街221號", "114016")]
+    [InlineData("臺北市內湖區大湖山莊街219巷5號", "114016")]
+    // 松山區三民路：「雙  60號以下」105052、「雙  62巷至  94號」105069
+    [InlineData("臺北市松山區三民路62號", "105069")]
+    [InlineData("臺北市松山區三民路70巷3號", "105069")]
+    // 中正區中華路一段：「單   1巷至  55號」100005
+    [InlineData("臺北市中正區中華路一段49號", "100005")]
+    // 松山區八德路三段：「單  99巷以下」105037、「單 101號以上」105038
+    [InlineData("臺北市松山區八德路三段97號", "105037")]
+    [InlineData("臺北市松山區八德路三段99巷2號", "105037")]
+    [InlineData("臺北市松山區八德路三段101號", "105038")]
+    // 松山區八德路四段：「單 709巷至 759巷」105058
+    [InlineData("臺北市松山區八德路四段711號", "105058")]
+    [InlineData("臺北市松山區八德路四段759巷8號", "105058")]
+    public void Find_RangeWithLaneEndpoint_CoversNumbersAndLanes(string address, string expected)
+    {
+        // Act
+        var result = ZipCode.Find(address);
+
+        // Assert
+        Assert.Equal(expected, result.ShouldBeFound().ZipCode);
+    }
+
+    [Theory]
+    // 松山區八德路三段：「74巷單  13弄至  45弄」105048、「74巷雙  16號至  70號」105046、「74巷單  47號以上」105044
+    [InlineData("臺北市松山區八德路三段74巷13弄2號", "105048")]
+    [InlineData("臺北市松山區八德路三段74巷20號", "105046")]
+    [InlineData("臺北市松山區八德路三段74巷51弄3號", "105044")]
+    // 內湖區民權東路六段：「206巷單 121號至 143弄」114056、「206巷 121弄全」114054
+    [InlineData("臺北市內湖區民權東路六段206巷125號", "114056")]
+    [InlineData("臺北市內湖區民權東路六段206巷121弄8號", "114054")]
+    public void Find_RangeWithAlleyEndpoint_CoversNumbersAndAlleysInTheLane(string address, string expected)
+    {
+        // Act
+        var result = ZipCode.Find(address);
+
+        // Assert
+        Assert.Equal(expected, result.ShouldBeFound().ZipCode);
+    }
+
+    [Theory]
+    // 信義區富陽街：「雙  94號以下」110003
+    [InlineData("臺北市信義區富陽街46巷1號", "110003")]
+    // 大安區仁愛路四段：「單  37號至 101號」106074、「71巷   1號」106444
+    [InlineData("臺北市大安區仁愛路四段71巷3號", "106074")]
+    [InlineData("臺北市大安區仁愛路四段71巷1號", "106444")]
+    // 北投區一心路：「全」112017
+    [InlineData("臺北市北投區一心路20巷3號", "112017")]
+    // 中正區忠孝東路一段：「單全」100009、「雙全」100024
+    [InlineData("臺北市中正區忠孝東路一段49巷2號", "100009")]
+    [InlineData("臺北市中正區忠孝東路一段50巷3號", "100024")]
+    public void Find_LaneInsideARoadRange_FollowsTheRangeOnItsSide(string address, string expected)
+    {
+        // Act
+        var result = ZipCode.Find(address);
+
+        // Assert
+        Assert.Equal(expected, result.ShouldBeFound().ZipCode);
+    }
+
+    [Theory]
+    // 新店區安康路二段：「316號」231048、「雙 316之   1號至 318號」231046
+    [InlineData("新北市新店區安康路二段316號", "231048")]
+    [InlineData("新北市新店區安康路二段316之1號", "231046")]
+    [InlineData("新北市新店區安康路二段318號", "231046")]
+    // 松山區延壽街：「單 143號以下」105067、「單 143之   1號至 401號」105028
+    [InlineData("臺北市松山區延壽街143號", "105067")]
+    [InlineData("臺北市松山區延壽街145號", "105028")]
+    public void Find_SubNumberOnARangeEnd_BoundsOnlyThatEnd(string address, string expected)
+    {
+        // Act
+        var result = ZipCode.Find(address);
+
+        // Assert
+        Assert.Equal(expected, result.ShouldBeFound().ZipCode);
+    }
+
+    [Fact]
+    public void Find_RangeInsideAWiderRange_PrefersTheNarrowerRange()
+    {
+        // Act
+        // 大安區仁愛路四段：「單 107號至 109號」106430 落在「單 103號至 139號」106063 之內
+        var result = ZipCode.Find("臺北市大安區仁愛路四段107號");
+
+        // Assert
+        Assert.Equal("106430", result.ShouldBeFound().ZipCode);
+    }
+
+    [Fact]
+    public void ValidateComponents_LaneCoveredByRoadRange_AgreesWithFind()
+    {
+        // Arrange
+        // 中正區三元街：「雙 172巷以上」100053
+        var address = PostalAddress.Parse("臺北市中正區三元街172巷1號");
+
+        // Act
+        var validation = address.ValidateComponents();
+
+        // Assert
+        Assert.True(validation.IsValidNumber);
+        Assert.Equal("100053", validation.MatchedRule?.ZipCode);
+    }
 }

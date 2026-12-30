@@ -471,7 +471,7 @@ class Program
             var rules = ReadDbfFileStructured(inputPath);
             Console.WriteLine($" {rules.Count:N0} 筆");
 
-            // 依 SCOOP 的意思編碼；結構化欄位有歧義（單一門牌與「以上」都只填 NO_BGN）
+            // 依 SCOOP 的意思編碼；結構化欄位有歧義（單一門牌與「以上」都只填 NO_BGN，前綴巷與巷端點都填 LANE）
             var encodedRules = new Dictionary<PostalRuleData, EncodedRule>(rules.Count);
             foreach (var rule in rules)
             {
@@ -480,7 +480,7 @@ class Program
                     throw new InvalidDataException($"無法解析 SCOOP：{rule.City}{rule.Area}{rule.Road}「{rule.Scope}」");
                 }
 
-                encodedRules[rule] = ScopeRuleEncoder.Encode(rule, scope);
+                encodedRules[rule] = ScopeRuleEncoder.Encode(scope);
             }
 
             // 2. 建立 string pools
@@ -540,7 +540,15 @@ class Program
             // Sort each group by specificity descending
             foreach (var kvp in groups)
             {
-                kvp.Value.Sort((a, b) => GetSpecificity(encodedRules[b]).CompareTo(GetSpecificity(encodedRules[a])));
+                kvp.Value.Sort((a, b) =>
+                {
+                    var left = encodedRules[a];
+                    var right = encodedRules[b];
+                    var bySpecificity = GetSpecificity(right).CompareTo(GetSpecificity(left));
+
+                    // 同分時窄的範圍優先：寬範圍裡另列的一段是例外（如大樓、大宗戶）
+                    return (bySpecificity != 0) ? bySpecificity : GetSpan(left).CompareTo(GetSpan(right));
+                });
             }
 
             // 5. 階層排序（縣市 → 行政區 → 路名，各層 Ordinal，需與 PostalLookup 的二分搜尋一致）
@@ -604,7 +612,7 @@ class Program
                             ns.Add(e.NumberStart);
                             ne.Add(e.NumberEnd);
 
-                            // RuleFlags 位元佈局：bit0 HasLane, bit1 HasAlley, bits2-3 EvenOdd
+                            // RuleFlags 位元佈局：bit0 HasLane, bit1 HasAlley, bits2-3 EvenOdd, bit4 CoversSubstreets
                             int f = 0;
                             if (e.LaneStart.HasValue)
                             {
@@ -626,6 +634,11 @@ class Program
                             if (eoVal < 0 || eoVal > 2)
                                 throw new InvalidOperationException($"EvenOdd 值 {eoVal} 超出 flags 編碼範圍（0-2）");
                             f |= eoVal << 2;
+                            if (e.CoversSubstreets)
+                            {
+                                f |= 16;
+                            }
+
                             ruleFlags.Add(f);
 
                             nss.Add(e.SubStart);
@@ -759,6 +772,11 @@ class Program
         if (rule.NumberStart > 0 || rule.NumberEnd < int.MaxValue) score += 20;
         if (rule.Parity != 0) score += 10;
         return score;
+    }
+
+    static long GetSpan(EncodedRule rule)
+    {
+        return (long)rule.NumberEnd - rule.NumberStart;
     }
 
     static string EscapeString(string s)
