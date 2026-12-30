@@ -4,7 +4,8 @@
 dotnet add package TaiwanUtilities
 ```
 
-支援 .NET 10、.NET 8、.NET Standard 2.0、.NET Framework 4.7.2。所有型別都在 `TaiwanUtilities` 命名空間，裝好就能直接呼叫，不需要初始化。
+支援現行仍受支援的 .NET LTS 版本（每月自動檢查），另支援 .NET Standard 2.0 與 .NET Framework 4.7.2。
+所有型別都在 `TaiwanUtilities` 命名空間，裝好就能直接呼叫，不需要初始化。
 
 ```csharp
 using TaiwanUtilities;

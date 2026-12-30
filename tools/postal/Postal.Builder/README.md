@@ -10,10 +10,10 @@
 編譯進 `TaiwanUtilities.dll`，執行期零讀檔、零反射。
 
 ```bash
-dotnet run --framework net10.0 -- codegen <input.dbf> <output.g.cs>
+dotnet run -- codegen <input.dbf> <output.g.cs>
 
 # 範例（於 repo 根目錄）
-dotnet run --project tools/postal/Postal.Builder --framework net10.0 -- codegen temp/rall1.dbf src/TaiwanUtilities/Postal/PostalData.g.cs
+dotnet run --project tools/postal/Postal.Builder -- codegen temp/rall1.dbf src/TaiwanUtilities/Postal/PostalData.g.cs
 ```
 
 CI（`update-postal-database.yml`）每季自動執行此命令並 commit 生成物。

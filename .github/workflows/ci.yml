@@ -28,7 +28,7 @@ jobs:
     - name: Setup .NET
       uses: actions/setup-dotnet@v4
       with:
-        dotnet-version: 10.x
+        global-json-file: global.json
 
     - name: Install T4 Text Template Tool
       run: dotnet tool install -g dotnet-t4
@@ -42,6 +42,7 @@ jobs:
     - name: Build
       run: dotnet build --configuration Release --no-restore
 
+    # 跑方案裡所有的測試專案，包含 update-dotnet-versions.yml 用的 DotNetVersionUpdater.Tests
     - name: Test
       shell: bash
       run: |
@@ -108,7 +109,7 @@ jobs:
     - name: Setup .NET
       uses: actions/setup-dotnet@v4
       with:
-        dotnet-version: 10.x
+        global-json-file: global.json
 
     - name: Install T4 Text Template Tool
       run: dotnet tool install -g dotnet-t4
@@ -225,7 +226,7 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 10.x
+          global-json-file: global.json
 
       - name: Install T4 Text Template Tool
         run: dotnet tool install -g dotnet-t4

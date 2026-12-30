@@ -193,7 +193,7 @@ var addr = PostalAddress.Parse("臺北市大安區忠孝東路三段217巷3弄1�
 
 解析只看字面，不檢查地址是否存在。`火星市某區某路1號` 解析得出來，要確認存在請用 `ValidateComponents()` 或 `ZipCode.ValidateAddress`。
 
-兩個方法各有一個多帶 `IFormatProvider?` 的版本，是為了實作 `IParsable<PostalAddress>`（.NET 7 以上），傳入的值不影響結果。
+兩個方法各有一個多帶 `IFormatProvider?` 的版本，是為了實作 `IParsable<PostalAddress>`（只有 .NET 的組件才有），傳入的值不影響結果。
 
 ### 屬性
 

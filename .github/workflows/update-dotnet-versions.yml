@@ -1,0 +1,88 @@
+name: Update .NET Versions
+
+on:
+  # 手動觸發
+  workflow_dispatch:
+
+  # 每月 15 日自動執行（UTC 00:00，台灣時間 08:00）
+  # 微軟在每月第二個星期二（8 到 14 日之間）發布更新，新 LTS 正式發行與結束支援也落在這天，15 日一定已經反映
+  schedule:
+    - cron: '0 0 15 * *'
+
+jobs:
+  update-dotnet-versions:
+    name: Track supported .NET LTS versions
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      # 觸發 ci.yml 發佈
+      actions: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # 先用目前 global.json 的 SDK 測試並執行工具
+      - name: Setup .NET for the updater
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Test the updater
+        run: dotnet test tools/dotnet-versions/DotNetVersionUpdater.Tests/ --configuration Release
+
+      # 改寫 Directory.Build.props 的 SupportedNetTargetFrameworks、LatestNetTargetFramework 與 global.json 的 SDK 版本
+      - name: Update target frameworks and SDK
+        id: update
+        run: |
+          dotnet run --project tools/dotnet-versions/DotNetVersionUpdater/ --configuration Release
+          if git diff --quiet -- Directory.Build.props global.json; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            git diff -- Directory.Build.props global.json
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # 以下步驟只在版本有變動時執行；建置或測試失敗就整個 job 失敗，不會推送
+      # global.json 可能剛換成新 LTS 的 SDK，再裝一次
+      - name: Setup .NET from the updated global.json
+        if: steps.update.outputs.changed == 'true'
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Install T4 Text Template Tool
+        if: steps.update.outputs.changed == 'true'
+        run: dotnet tool install -g dotnet-t4
+
+      - name: Generate holiday data
+        if: steps.update.outputs.changed == 'true'
+        run: t4 ${{ github.workspace }}/src/TaiwanUtilities/RocDateTime/RocHolidayDataSet.tt
+
+      # 建置與測試跟 ci.yml 一樣涵蓋整個方案；這裡沒過的版本推上去，main 會一直是紅的
+      - name: Build
+        if: steps.update.outputs.changed == 'true'
+        run: dotnet build --configuration Release
+
+      - name: Test
+        if: steps.update.outputs.changed == 'true'
+        run: dotnet test --configuration Release --no-build
+
+      - name: Commit and push
+        id: commit
+        if: steps.update.outputs.changed == 'true'
+        run: |
+          FRAMEWORKS=$(sed -n 's|.*<SupportedNetTargetFrameworks>\(.*\)</SupportedNetTargetFrameworks>.*|\1|p' Directory.Build.props)
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add Directory.Build.props global.json
+          git commit -m "build: target supported .NET LTS versions ($FRAMEWORKS)"
+          git push
+          echo "pushed=true" >> "$GITHUB_OUTPUT"
+
+      # GITHUB_TOKEN 推送的 commit 不會觸發 push 事件，改用 workflow_dispatch 明確啟動測試與發佈
+      - name: Trigger CI/CD to test and publish
+        if: steps.commit.outputs.pushed == 'true' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run ci.yml --ref main
