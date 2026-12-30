@@ -16,6 +16,8 @@ dotnet run -- codegen <input.dbf> <output.g.cs>
 dotnet run --project tools/postal/Postal.Builder -- codegen temp/rall1.dbf src/TaiwanUtilities/Postal/PostalData.g.cs
 ```
 
+寫檔前會逐筆比對 rall1 的 SCOOP 和結構化欄位（LANE、NO_BGN、NO_END、EVEN、FLOOR 等）：SCOOP 不符已知文法，或欄位不是依 SCOOP 照慣例填的，就列出這些資料列並以結束碼 1 結束，不寫入輸出檔。出現這種情況代表郵局資料有產生器不懂的新寫法，要先更新 `ScopeText`／`ScopeRuleEncoder` 再產生。
+
 CI（`update-postal-database.yml`）每月 2 日自動執行此命令；生成物只差產生日期時視為資料沒有變動，不 commit，有實質變動才 commit 並觸發發佈。
 
 ### 2. 檢查 DBF 結構 (inspect)
