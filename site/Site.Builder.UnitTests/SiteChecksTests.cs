@@ -269,6 +269,26 @@ public sealed class SiteChecksTests
         Assert.Contains("en/zipcode.md", error);
     }
 
+    [Fact]
+    public void CheckCodeParity_WithDifferentPromptBlocks_IgnoresThemButStillComparesCode()
+    {
+        // Arrange
+        var same = Pair(
+            "```prompt 提示詞\n看看這個套件\n```\n\n```csharp 查詢\na();\n```\n",
+            "```prompt Prompt\nCheck this package\nin two lines\n```\n\n```csharp Lookup\na();\n```\n");
+        var changed = Pair(
+            "```prompt 提示詞\n看看這個套件\n```\n\n```csharp 查詢\na();\n```\n",
+            "```prompt Prompt\nCheck this package\n```\n\n```csharp Lookup\nb();\n```\n");
+
+        // Act
+        var sameErrors = SiteChecks.CheckCodeParity(same);
+        var changedErrors = SiteChecks.CheckCodeParity(changed);
+
+        // Assert
+        Assert.Empty(sameErrors);
+        Assert.Contains("第 1 個程式碼區塊", Assert.Single(changedErrors));
+    }
+
     private static IReadOnlyList<string> CheckOutput(IReadOnlyDictionary<string, string> files, params string[] extraFiles)
     {
         var all = new HashSet<string>(files.Keys);
