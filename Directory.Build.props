@@ -15,7 +15,7 @@
   <!-- SupportedNetTargetFrameworks：每個仍受支援的 LTS，新到舊；程式庫另外加上 netstandard2.0 與 net472 -->
   <!-- LatestNetTargetFramework：最新的 LTS，給單一目標的測試與工具專案用 -->
   <PropertyGroup>
-    <SupportedNetTargetFrameworks>net10.0;net8.0</SupportedNetTargetFrameworks>
+    <SupportedNetTargetFrameworks>net10.0</SupportedNetTargetFrameworks>
     <LatestNetTargetFramework>net10.0</LatestNetTargetFramework>
   </PropertyGroup>
 
