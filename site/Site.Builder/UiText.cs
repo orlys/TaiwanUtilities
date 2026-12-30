@@ -13,6 +13,15 @@ internal sealed class UiText
         CodeLabelPrefix = "程式碼：",
         TwinUrlLabel = "網址：",
         MetaLineFormat = "適用 TaiwanUtilities {0} · 最後更新 {1}",
+        SkipLink = "跳到主要內容",
+        MainNavLabel = "主選單",
+        BreadcrumbLabel = "麵包屑",
+        Home = "首頁",
+        LicenseLine = "程式碼採 MIT 授權；郵遞區號資料依中華郵政「3+3 郵遞區號」公開授權聲明；辦公日曆表採 OGDL-Taiwan-1.0。",
+        LicenseLinkText = "授權說明",
+        OgLocale = "zh_TW",
+        OgImage = "og-zh.png",
+        OgImageAlt = "TaiwanUtilities：台灣在地資料的 .NET 工具庫",
     };
 
     /// <summary>
@@ -23,6 +32,15 @@ internal sealed class UiText
         CodeLabelPrefix = "Code: ",
         TwinUrlLabel = "URL: ",
         MetaLineFormat = "For TaiwanUtilities {0} · Last updated {1}",
+        SkipLink = "Skip to main content",
+        MainNavLabel = "Main menu",
+        BreadcrumbLabel = "Breadcrumb",
+        Home = "Home",
+        LicenseLine = "Code: MIT. Postal code data: Chunghwa Post 3+3 postal code open licence. Office calendar: OGDL-Taiwan-1.0.",
+        LicenseLinkText = "License details",
+        OgLocale = "en_US",
+        OgImage = "og-en.png",
+        OgImageAlt = "TaiwanUtilities: Taiwan utilities for .NET",
     };
 
     /// <summary>
@@ -39,6 +57,51 @@ internal sealed class UiText
     /// Markdown 副本的版本與日期行格式，{0} 為主版本、{1} 為日期。
     /// </summary>
     public string MetaLineFormat { get; private init; } = string.Empty;
+
+    /// <summary>
+    /// 跳到主要內容連結文字。
+    /// </summary>
+    public string SkipLink { get; private init; } = string.Empty;
+
+    /// <summary>
+    /// 主選單的 aria-label。
+    /// </summary>
+    public string MainNavLabel { get; private init; } = string.Empty;
+
+    /// <summary>
+    /// 麵包屑的 aria-label。
+    /// </summary>
+    public string BreadcrumbLabel { get; private init; } = string.Empty;
+
+    /// <summary>
+    /// 麵包屑的首頁文字。
+    /// </summary>
+    public string Home { get; private init; } = string.Empty;
+
+    /// <summary>
+    /// 頁尾授權說明。
+    /// </summary>
+    public string LicenseLine { get; private init; } = string.Empty;
+
+    /// <summary>
+    /// 頁尾授權連結文字。
+    /// </summary>
+    public string LicenseLinkText { get; private init; } = string.Empty;
+
+    /// <summary>
+    /// og:locale 值。
+    /// </summary>
+    public string OgLocale { get; private init; } = string.Empty;
+
+    /// <summary>
+    /// 社群預覽圖的檔名。
+    /// </summary>
+    public string OgImage { get; private init; } = string.Empty;
+
+    /// <summary>
+    /// 社群預覽圖的替代文字。
+    /// </summary>
+    public string OgImageAlt { get; private init; } = string.Empty;
 
     /// <summary>
     /// 依頁面語言取得文字：<c>en</c> 用英文，其餘用繁體中文。
