@@ -158,7 +158,7 @@ When your data always uses one format, use `ParseExact`: it reads the text by th
 
 - **Digits**: `yyy` is a year of 1 to 3 digits, optionally preceded by `^` for a year before the era; `ToString` writes 3 digits, and `114`, `99` and `001` are all accepted. `MM`, `dd`, `HH`, `mm` and `ss` take two digits. Only ASCII digits are accepted.
 - **Named and Chinese formats**: formats such as `d`, `D`, `f` and `民國日期` are matched the way `ToString` writes them, with a year before the era written as `^` or 民前 depending on the format. Chinese numerals must be written the way `ToString` writes them: 114 is 一百一十四 and 0 is 〇, so 一一四 is rejected. `g` and `G` accept both the date alone and the date with a time.
-- **Other characters**: matched literally, whitespace included.
+- **Other characters**: matched literally, whitespace included. But 年, 月 and 日 are formats themselves inside a custom format (see [Common pitfalls](#pitfalls)), so `yyy年MM月dd日` can't read 114年10月24日; to read forms such as 114年10月24日 or 114年03月05日, use the format `D`.
 - **Fields the format doesn't write**: the month and day are 1 and the time is 00:00:00, so `m` reads the first day of the month. A format without a year, such as `MM`, `t` or `時間`, can't produce a date and throws `FormatException`.
 - **Several formats**: tried in order; the first that matches wins.
 

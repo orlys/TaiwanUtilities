@@ -692,6 +692,9 @@ public sealed class SiteSampleTests
         var exactLongGeneralWithTime = RocDateTime.ParseExact("114年10月24日 14時30分0秒", "G");
         var exactWhitespace = RocDateTime.TryParseExact("114/10/24  14:30:00", "f", out _);
         var exactNoYear = Record.Exception(() => RocDateTime.ParseExact("10/24", "MM/dd"));
+        var exactLongDate = RocDateTime.ParseExact("114年10月24日", "D");
+        var exactLongDatePadded = RocDateTime.ParseExact("114年03月05日", "D");
+        var exactLiteralUnits = RocDateTime.TryParseExact("114年10月24日", "yyy年MM月dd日", out _);
 
         // 時區
         RocDateTime fromUtc = utcEvening;
@@ -785,6 +788,9 @@ public sealed class SiteSampleTests
         Assert.Equal(new RocDateTime(114, 10, 24, 14, 30, 0), exactLongGeneralWithTime);
         Assert.False(exactWhitespace);
         Assert.IsType<FormatException>(exactNoYear);
+        Assert.Equal(gregorianDate, exactLongDate);
+        Assert.Equal(new RocDateTime(114, 3, 5), exactLongDatePadded);
+        Assert.False(exactLiteralUnits);
 
         // 時區
         Assert.Equal("114年10月25日 4時0分0秒", fromUtcText);
