@@ -31,6 +31,12 @@ public static class ZipCode
     /// <summary>
     /// 查詢地址的郵遞區號
     /// </summary>
+    /// <remarks>
+    /// <list type="bullet">
+    /// <item><description>地址開頭的 3 碼或 6 碼郵遞區號（<c>110</c>、<c>110204</c>、<c>110-204</c>）與「臺灣」「臺灣省」「中華民國」，後面接縣市時會先拿掉，只照地址查，寫的郵遞區號不影響結果；要比對寫的郵遞區號請用 <see cref="ValidateAddress(string)"/>。</description></item>
+    /// <item><description>沒有門牌時，只有整條路都是同一個郵遞區號才查得到；路依門牌分成好幾個郵遞區號時（<c>臺北市信義區市府路</c>）回傳 <see cref="ZipCodeNotFoundResult"/>。</description></item>
+    /// </list>
+    /// </remarks>
     /// <param name="address">台灣地址字串</param>
     /// <returns>查到時為 <see cref="ZipCodeFoundResult"/>，查不到時為 <see cref="ZipCodeNotFoundResult"/></returns>
     public static ZipCodeResult Find(string address)
@@ -59,6 +65,12 @@ public static class ZipCode
     /// <summary>
     /// 驗證地址是否合法且門牌號碼在合理範圍內
     /// </summary>
+    /// <remarks>
+    /// <list type="bullet">
+    /// <item><description>地址要寫到門牌：只寫到路名時，即使 <see cref="Find(string)"/> 查得到（整條路同一個郵遞區號），驗證仍以 <see cref="PostalValidationFailureReason.NumberRuleMismatch"/> 失敗。</description></item>
+    /// <item><description>地址開頭寫的郵遞區號（3 碼或 6 碼）不影響驗證結果；和查到的郵遞區號不一致時驗證照樣通過，<see cref="PostalValidationResult.Messages"/> 多一則說明。</description></item>
+    /// </list>
+    /// </remarks>
     /// <param name="address">完整地址字串</param>
     /// <returns>驗證結果，包含是否有效、郵遞區號、錯誤訊息等</returns>
     public static PostalValidationResult ValidateAddress(string address)
