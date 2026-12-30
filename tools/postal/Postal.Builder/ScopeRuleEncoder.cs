@@ -16,6 +16,12 @@ internal sealed record EncodedRule
 
     public required int? AlleyEnd { get; set; }
 
+    /// <summary>前綴巷的附號（「439之17巷」的 17）；沒有附號時為 0。</summary>
+    public int LaneSub { get; set; }
+
+    /// <summary>前綴弄的附號（「22之12弄」的 12）；沒有附號時為 0。</summary>
+    public int AlleySub { get; set; }
+
     public required int NumberStart { get; set; }
 
     public required int SubStart { get; set; }
@@ -43,6 +49,9 @@ internal sealed record EncodedRule
 
     /// <summary>限定樓層迄（「以上」為 99）；不限樓層時為 <see langword="null"/>。</summary>
     public required int? FloorEnd { get; set; }
+
+    /// <summary>從範圍迄點拆出的附號段（「N之1號至N之k號」），不是 rall1 的一列，見 <see cref="ScopeRuleEncoder.AddEndSubNumberPieces"/>。</summary>
+    public bool IsEndSubNumberPiece { get; init; }
 }
 
 /// <summary>依 SCOOP 的意思把 rall1 資料列編成規則。</summary>
@@ -60,6 +69,8 @@ internal static class ScopeRuleEncoder
             LaneEnd = scope.Lane,
             AlleyStart = scope.Alley,
             AlleyEnd = scope.Alley,
+            LaneSub = scope.LaneSub,
+            AlleySub = scope.AlleySub,
             NumberStart = 0,
             SubStart = 0,
             NumberEnd = int.MaxValue,
@@ -74,16 +85,16 @@ internal static class ScopeRuleEncoder
 
         if (scope.Start is { } start)
         {
-            // 巷弄端點從該巷弄的開頭算起
+            // 巷弄端點從該巷弄的開頭算起；有附號的巷弄（「5之1巷以上」）從那個附號起
             rule.NumberStart = start.Number;
-            rule.SubStart = start.Unit is ScopeUnit.Number ? start.SubNumber : 0;
+            rule.SubStart = start.SubNumber;
         }
 
         if (scope.End is { } end)
         {
             // 「318號」連同其附號、「62巷」連同整條巷；只有寫明附號的迄點才截在該附號
             rule.NumberEnd = end.Number;
-            rule.SubEnd = ((end.Unit is ScopeUnit.Number) && (end.SubNumber > 0)) ? end.SubNumber : int.MaxValue;
+            rule.SubEnd = (end.SubNumber > 0) ? end.SubNumber : int.MaxValue;
         }
 
         return rule;
@@ -107,11 +118,57 @@ internal static class ScopeRuleEncoder
         return flags;
     }
 
-    /// <summary>把同一條路的列排成比對順序（先截掉碰到兄弟列附號起點的迄點，再排序）。</summary>
-    internal static void Order(List<PostalRuleData> group, IReadOnlyDictionary<PostalRuleData, EncodedRule> encoded)
+    /// <summary>把同一條路的列排成比對順序（先補上迄點的附號段、截掉碰到兄弟列附號起點的迄點，再排序）。</summary>
+    internal static void Order(List<PostalRuleData> group, IDictionary<PostalRuleData, EncodedRule> encoded)
     {
+        AddEndSubNumberPieces(group, encoded);
         TrimEndsBeforeSiblingStarts(group.ConvertAll(r => encoded[r]));
-        group.Sort((a, b) => Compare(encoded[a], encoded[b]));
+        group.Sort(CompareRows);
+
+        // 同一個 SCOOP 有兩個郵遞區號（同一門牌的不同大宗戶）時郵遞區號小的在前，和中華郵政官方查詢多數的答案一致；
+        // 其他比不出先後的列也因此有固定順序（List.Sort 不穩定）
+        int CompareRows(PostalRuleData a, PostalRuleData b)
+        {
+            var byRule = Compare(encoded[a], encoded[b]);
+            return (byRule != 0) ? byRule : string.CompareOrdinal(a.ZipCode, b.ZipCode);
+        }
+    }
+
+    /// <summary>範圍迄於「N之k號」而同層另列「N號」時（館南「連 239號至 261之   2號」與「 261號」），補一列「N之1號至N之k號」給範圍。</summary>
+    /// <remarks>
+    /// 「N號」比範圍窄、先比對，又連同附號都收，會把範圍明寫的 N之1 到 N之k 收走；
+    /// 補上的附號段比「N號」更明確、排在它前面，N號 本身和 N之(k+1) 以後仍歸「N號」。補的列沿用範圍那一列的郵遞區號和 SCOOP。
+    /// </remarks>
+    internal static void AddEndSubNumberPieces(List<PostalRuleData> group, IDictionary<PostalRuleData, EncodedRule> encoded)
+    {
+        foreach (var row in group.ToArray())
+        {
+            var rule = encoded[row];
+            var endsAtASubNumber = (rule.SubEnd > 0) && (rule.SubEnd != int.MaxValue) && (rule.NumberStart < rule.NumberEnd) && !rule.FloorStart.HasValue;
+            if (endsAtASubNumber && group.Exists(other => IsWholeNumberRowAt(encoded[other], rule)))
+            {
+                var piece = row.Copy();
+                group.Add(piece);
+                encoded[piece] = rule with
+                {
+                    NumberStart = rule.NumberEnd,
+                    SubStart = 1,
+                    CoversSubstreets = false,
+                    StartsAtSubstreet = false,
+                    EndsAtSubstreet = false,
+                    IsEndSubNumberPiece = true,
+                };
+            }
+        }
+    }
+
+    // 同層、不限樓層、只寫一個號且連同全部附號的列（「 261號」）
+    private static bool IsWholeNumberRowAt(EncodedRule other, EncodedRule rule)
+    {
+        return (other.NumberStart == rule.NumberEnd) && (other.NumberEnd == rule.NumberEnd)
+            && (other.SubStart == 0) && (other.SubEnd == int.MaxValue) && !other.FloorStart.HasValue
+            && (other.LaneStart == rule.LaneStart) && (other.AlleyStart == rule.AlleyStart)
+            && (other.LaneSub == rule.LaneSub) && (other.AlleySub == rule.AlleySub);
     }
 
     /// <summary>規則在同一路段內的比對順序：先比所在巷弄，再比範圍寬窄，窄的在前。</summary>
@@ -140,6 +197,13 @@ internal static class ScopeRuleEncoder
             return byFloor;
         }
 
+        // 只差樓層的列（「2樓以下」「3樓以上」），含 1 樓的在前：沒寫樓層的地址照 1 樓算，巷口門牌只勉強符合時也一樣
+        var byGroundFloor = IncludesGroundFloor(right).CompareTo(IncludesGroundFloor(left));
+        if (byGroundFloor != 0)
+        {
+            return byGroundFloor;
+        }
+
         return GetSpecificity(right).CompareTo(GetSpecificity(left));
     }
 
@@ -157,6 +221,7 @@ internal static class ScopeRuleEncoder
             foreach (var sibling in group)
             {
                 var sameLevel = (sibling.LaneStart == rule.LaneStart) && (sibling.AlleyStart == rule.AlleyStart)
+                    && (sibling.LaneSub == rule.LaneSub) && (sibling.AlleySub == rule.AlleySub)
                     && !sibling.FloorStart.HasValue && !rule.FloorStart.HasValue;
                 var startsInsideTheEnd = (sibling.NumberStart == rule.NumberEnd) && (sibling.SubStart > 0);
                 var spansPastTheNumber = (sibling.NumberEnd > sibling.NumberStart) || (sibling.SubEnd == int.MaxValue);
@@ -210,12 +275,18 @@ internal static class ScopeRuleEncoder
         return score;
     }
 
+    private static bool IncludesGroundFloor(EncodedRule rule)
+    {
+        return (rule.FloorStart <= 1) && (rule.FloorEnd >= 1);
+    }
+
     private static int GetContainerDepth(EncodedRule rule)
     {
         return (rule.LaneStart.HasValue ? 2 : 0) + (rule.AlleyStart.HasValue ? 1 : 0);
     }
 
-    private static long GetSpan(EncodedRule rule)
+    /// <summary>範圍的寬度：起迄的號碼差（單、雙號不另外折算）。</summary>
+    internal static long GetSpan(EncodedRule rule)
     {
         return (long)rule.NumberEnd - rule.NumberStart;
     }
@@ -226,10 +297,13 @@ internal static class ScopeRuleEncoder
         {
             ScopeKind.Point => false,
 
-            // 同一個門牌的附號範圍（「9號含附號」「342號至 342之   1號」）不跨號，也就沒有巷弄
+            // 同一個號的附號範圍不跨號：從 N號 本身起、連同附號的（「9號含附號」「2號至 2之10號」）涵蓋從 N號 岔出去的 N巷，
+            // 但比對時排在涵蓋 N號 的路段範圍之後（PostalRuleSet.LaneOfADoorMatch）；
+            // 只有附號的（「403之1號至之8號」）不涵蓋；單一門牌「N號」也不涵蓋（官方查詢對這種巷查不到 3+3）
             ScopeKind.Between => (scope.Start!.Number != scope.End!.Number)
                 || (scope.Start.Unit is not ScopeUnit.Number)
-                || (scope.End.Unit is not ScopeUnit.Number),
+                || (scope.End.Unit is not ScopeUnit.Number)
+                || ((scope.Start.SubNumber == 0) && (scope.End.SubNumber > 0)),
             _ => true,
         };
     }

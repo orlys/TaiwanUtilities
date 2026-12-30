@@ -8,6 +8,7 @@
 
 將 `rall1.dbf` 展開為 `PostalData.g.cs`（全域 SoA 陣列 + 路名 blob + 階層索引），
 編譯進 `TaiwanUtilities.dll`，執行期零讀檔、零反射。
+規則所在的巷弄有附號時（SCOOP 寫「439之 17巷全」，DBF 的 LANE 欄只存得下 439），附號另存在依規則索引排序的稀疏表 `SubstreetSubRules`／`LaneSubs`／`AlleySubs`。
 
 ```bash
 dotnet run -- codegen <input.dbf> <output.g.cs>

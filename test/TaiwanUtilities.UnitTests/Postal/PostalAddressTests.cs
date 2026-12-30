@@ -312,8 +312,7 @@ public class PostalAddressTests
     public void Parse_AddressWithRoomNumber_ExtractsAllComponents()
     {
         // Arrange & Act
-        // 真實世界的複雜地址格式：包含室號和樓層附號
-        // 注意：空格會影響 token 的解析，"1號之1" 之間的空格可能導致附號無法正確提取
+        // 真實世界的複雜地址格式：包含室號和樓層附號，各段之間有空白
         var comp = PostalAddress.Parse("台北市大安區和平東路二段96巷17弄 1號之1 2樓之5 3室");
 
         // Assert - 基本組件
@@ -328,16 +327,12 @@ public class PostalAddressTests
         // 門牌號碼
         Assert.Equal(1, comp.Number);
 
-        // 附號說明：
-        // 由於 "1號之1" 之間有空格，tokenization 可能會將 "之1" 視為獨立的 token
-        // 而不是號碼的附號。這是目前解析器的已知限制。
-        // 實際應用中，建議去除空格以獲得更好的解析結果。
+        // 附號與樓層：去掉空白前先把「1號之1」重排成「1之1號」，樓層的 2 不會併進附號
+        Assert.Equal(1, Assert.Single(comp.SubNumbers!));
+        Assert.Equal("2樓", comp.Floor);
 
-        // 樓層（注意：樓層的附號 "之5" 可能會被包含在 Floor 中，或者被忽略）
-        // 目前的解析器會提取包含數字的樓層標記
-        // 已知限制：空白在斷詞前就被移除，「1號之1 2樓之5」會變成「1號之12樓之5」，樓層被讀成 12 樓。
-        // 這裡釘住目前的行為；修正斷詞器後應改為 "2樓"
-        Assert.Equal("12樓", comp.Floor);
+        // 已知限制：樓層附號和室號之間的空白也在斷詞前被移除，「2樓之5 3室」的樓層附號讀成 53
+        Assert.Equal(53, comp.SubFloor);
 
         // 原始地址保留
         Assert.Equal("台北市大安區和平東路二段96巷17弄 1號之1 2樓之5 3室", comp.RawAddress);

@@ -56,9 +56,9 @@ public class IntegrationTests
         var normalized = AddressTokenizer.Normalize("信義路一段");
         Assert.Equal("信義路一段", normalized);
 
-        // 測試查詢
-        var zip1 = ZipCode.Find("臺北市中正區信義路一段").ShouldBeFound().ZipCode;
-        var zip2 = ZipCode.Find("臺北市中正區信義路1段").ShouldBeFound().ZipCode;
+        // 測試查詢（信義路一段有 100201、100011 兩個郵遞區號，要寫門牌才查得到）
+        var zip1 = ZipCode.Find("臺北市中正區信義路一段1號").ShouldBeFound().ZipCode;
+        var zip2 = ZipCode.Find("臺北市中正區信義路1段1號").ShouldBeFound().ZipCode;
 
         // 應該得到相同結果
         Assert.Equal(zip1, zip2);

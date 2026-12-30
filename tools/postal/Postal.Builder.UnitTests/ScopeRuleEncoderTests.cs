@@ -174,11 +174,15 @@ public sealed class ScopeRuleEncoderTests
         Assert.Equal(8, rule.SubEnd);
     }
 
+    // 同一個號的附號範圍：從 N號 本身起、連同附號的涵蓋從 N號 岔出去的 N巷
+    // （rall1 中華一路「2號至   2之  10號」，官方查詢 2巷1號 也是它的 804055）；只有附號的不涵蓋
     [Theory]
-    [InlineData("9號含附號", 0, int.MaxValue)]
-    [InlineData("342號至 342之   1號", 0, 1)]
-    [InlineData("151附號", 1, int.MaxValue)]
-    public void Encode_RangeWithinOneNumber_DoesNotCoverLanes(string scope, int subStart, int subEnd)
+    [InlineData("9號含附號", 0, int.MaxValue, true)]
+    [InlineData("342號至 342之   1號", 0, 1, true)]
+    [InlineData("2號至   2之  10號", 0, 10, true)]
+    [InlineData("151附號", 1, int.MaxValue, false)]
+    [InlineData("403之   1號至之   8號", 1, 8, false)]
+    public void Encode_RangeWithinOneNumber_CoversLanesOnlyFromTheNumberItself(string scope, int subStart, int subEnd, bool coversLanes)
     {
         // Act
         var rule = Encode(scope);
@@ -187,7 +191,7 @@ public sealed class ScopeRuleEncoderTests
         Assert.Equal(rule.NumberStart, rule.NumberEnd);
         Assert.Equal(subStart, rule.SubStart);
         Assert.Equal(subEnd, rule.SubEnd);
-        Assert.False(rule.CoversSubstreets);
+        Assert.Equal(coversLanes, rule.CoversSubstreets);
     }
 
     [Theory]
@@ -329,5 +333,86 @@ public sealed class ScopeRuleEncoderTests
 
         // Assert
         Assert.True(order < 0);
+    }
+
+    [Fact]
+    public void Encode_SubNumberedLanePrefix_KeepsTheLaneSubNumber()
+    {
+        // Act（rall1：北屯路「439之 17巷全」）
+        var rule = Encode("439之 17巷全");
+
+        // Assert
+        Assert.Equal(439, rule.LaneStart);
+        Assert.Equal(17, rule.LaneSub);
+        Assert.Equal(0, rule.AlleySub);
+    }
+
+    [Fact]
+    public void Encode_FromSubNumberedLane_StartsAtThatSubNumber()
+    {
+        // Act（rall1：經建路「單   5之  1巷以上」）
+        var rule = Encode("單   5之  1巷以上");
+
+        // Assert
+        Assert.Null(rule.LaneStart);
+        Assert.Equal(0, rule.LaneSub);
+        Assert.Equal(5, rule.NumberStart);
+        Assert.Equal(1, rule.SubStart);
+        Assert.True(rule.StartsAtSubstreet);
+    }
+
+    [Fact]
+    public void Order_RangeEndingAtASubNumberOfAPointRow_AddsTheSubNumberPieceFirst()
+    {
+        // Arrange（rall1 館南：「連 239號至 261之   2號」363006、「 261號」363201）
+        var range = new PostalRuleData { ZipCode = "363006", Scope = "連 239號至 261之   2號", Department = "收件單位", Office = "投遞局" };
+        var point = new PostalRuleData { ZipCode = "363201", Scope = " 261號" };
+        var group = new List<PostalRuleData> { range, point };
+        var encoded = new Dictionary<PostalRuleData, EncodedRule> { [range] = Encode(range.Scope), [point] = Encode(point.Scope) };
+
+        // Act
+        ScopeRuleEncoder.Order(group, encoded);
+
+        // Assert
+        Assert.Equal(3, group.Count);
+        var piece = encoded[group[0]];
+        Assert.Equal("363006", group[0].ZipCode);
+        Assert.Equal(range.Scope, group[0].Scope);
+        // GetDeliveryRules 靠 (SCOOP, 郵遞區號, 收件單位, 投遞局) 認出拆出來的段，四者都要沿用範圍的
+        Assert.Equal((range.Department, range.Office), (group[0].Department, group[0].Office));
+        Assert.Equal((261, 1, 261, 2), (piece.NumberStart, piece.SubStart, piece.NumberEnd, piece.SubEnd));
+        Assert.True(piece.IsEndSubNumberPiece);
+        Assert.Same(point, group[1]);
+        Assert.Same(range, group[2]);
+    }
+
+    [Fact]
+    public void Order_RangeEndingAtASubNumberWithoutAPointRow_AddsNothing()
+    {
+        // Arrange
+        var range = new PostalRuleData { ZipCode = "363006", Scope = "連 239號至 261之   2號" };
+        var group = new List<PostalRuleData> { range };
+        var encoded = new Dictionary<PostalRuleData, EncodedRule> { [range] = Encode(range.Scope) };
+
+        // Act
+        ScopeRuleEncoder.Order(group, encoded);
+
+        // Assert
+        Assert.Single(group);
+    }
+
+    [Fact]
+    public void Compare_FloorRowsOfOneRange_PutsTheRowWithTheGroundFloorFirst()
+    {
+        // Arrange（rall1 民生二路：「雙  58號至  60號 2樓以下」801729、「雙  58號至  60號 3樓以上」801728）
+        var groundFloor = Encode("雙  58號至  60號 2樓以下");
+        var upperFloors = Encode("雙  58號至  60號 3樓以上");
+
+        // Act
+        var order = ScopeRuleEncoder.Compare(groundFloor, upperFloors);
+
+        // Assert
+        Assert.True(order < 0);
+        Assert.True(ScopeRuleEncoder.Compare(upperFloors, groundFloor) > 0);
     }
 }

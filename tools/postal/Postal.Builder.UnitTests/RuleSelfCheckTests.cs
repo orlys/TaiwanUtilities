@@ -118,4 +118,27 @@ public sealed class RuleSelfCheckTests
         Assert.Equal(new[] { "5號", "9號" }, result.Suspects.Select(s => s.Endpoint));
         Assert.All(result.Suspects, s => Assert.Equal("100001", s.Winner!.ZipCode));
     }
+
+    [Fact]
+    public void Run_SubNumberedLaneNextToTheBareLane_EachRowKeepsItsLane()
+    {
+        // Act（「297之8巷」與「297巷」是兩條巷）
+        var result = Check(("297之  8巷   3號", "407775"), ("297巷   3號", "407043"));
+
+        // Assert
+        Assert.Equal(2, result.Own);
+        Assert.Empty(result.Suspects);
+    }
+
+    [Fact]
+    public void Run_RangeEndingAtASubNumberOfAPointRow_KeepsThoseSubNumbers()
+    {
+        // Act（rall1 館南：「連 239號至 261之   2號」363006、「 261號」363201）
+        var result = Check(("連 239號至 261之   2號", "363006"), (" 261號", "363201"));
+
+        // Assert
+        Assert.Equal(3, result.Own);
+        Assert.Equal(0, result.Claimed);
+        Assert.Empty(result.Suspects);
+    }
 }

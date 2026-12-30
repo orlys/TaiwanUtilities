@@ -49,14 +49,14 @@ The entry point is the static class `ZipCode`: `Find` looks up the zip code, `Va
 | Property | Type | Description |
 |---|---|---|
 | `ZipCode` | `string` | The 6-digit 3+3 zip code |
-| `ZipCode3` | `string` | The first 3 digits, which identify the district |
+| `ZipCode3` | `string` | The first 3 digits: the prefix of the post office that delivers there, usually the district's own |
 | `MatchedScope` | `string` | The delivery range that matched |
 | `Department` | `string?` | The bulk recipient or building name, such as `台北市政府` (Taipei City Government) for 市府路1號; `null` for ordinary addresses |
 | `Office` | `string?` | The post office and delivery section that deliver to the address |
 
 ## How is a 3+3 zip code assigned? {#how-it-works}
 
-A 3+3 zip code has 6 digits: the first 3 identify the district, and Chunghwa Post splits the last 3 by road section, lane and alley, odd and even house numbers and number ranges, and for a few buildings by floor. So different numbers on the same street, and even different floors of the same building, can have different zip codes. `Find` matches the address's road, lane and alley, house number and floor against Chunghwa Post's delivery rules to find the one that applies.
+A 3+3 zip code has 6 digits: the first 3 roughly match the district, and Chunghwa Post splits the last 3 by road section, lane and alley, odd and even house numbers and number ranges, and for a few buildings by floor. So different numbers on the same street, and even different floors of the same building, can have different zip codes. `Find` matches the address's road, lane and alley, house number and floor against Chunghwa Post's delivery rules to find the one that applies.
 
 ```csharp Odd and even numbers and floors on one street
 string? ZipOf(string address)
@@ -74,6 +74,8 @@ string? noFloor = ZipOf("臺北市大同區承德路三段83號");      // "1030
 ```
 
 Addresses are [normalized](/en/address#normalization) before the lookup, so county names from before the reorganization and road-name typos recorded in the post office data still match: `台北縣板橋市文化路一段1號`, written with the former Taipei County name, and `新北市板橋區文化路一段1號` get the same zip code. When a road crosses two districts, each district only covers its own stretch of numbers, so `富陽街200號` is only found when written with `大安區` (Da'an District).
+
+Delivery rules sometimes overlap, for example when a building's range and the odd numbers of a whole road section both cover the same door. `Find` then prefers a rule whose written start or end is that door: `學成路351號` takes 「單 351號以下」 (odd numbers up to 351) rather than the building's 「單 305號至 361號」 (odd numbers 305 to 361). When no rule names the door, it takes the narrowest rule. When one door has two bulk recipients with different zip codes, the lower code wins. Picked this way, the answers mostly agree with Chunghwa Post's official lookup, but the post office assigns a few doors from door-level data the public delivery rules don't contain, so those doors can differ from the official answer.
 
 ## How do I validate an address and find out why it fails? {#validate}
 
@@ -114,10 +116,11 @@ Each candidate is a `PostalAddressSuggestion`: `AddressText` is the candidate ro
 Most problems with `ZipCode` come from assuming a lookup always succeeds, or shipping to an incomplete address. Autocomplete candidates stop at the road section and can't replace a lookup with the house number. Before sending mail, handle the not-found case with pattern matching and make sure the address includes the district and the house number.
 
 - **Casting the result straight to `ZipCodeFoundResult`**: `(ZipCodeFoundResult)ZipCode.Find(text)` throws `InvalidCastException` when nothing is found. Use the `is ZipCodeFoundResult found` pattern and handle the not-found branch separately.
-- **An address that stops at the road name**: `ZipCode.Find("臺北市信義區市府路")` still returns `ZipCodeFoundResult`, but its `110204` is just the zip code of the first delivery rule for 市府路 in the data, not necessarily the number you're mailing to. Require a house number before shipping, or check with `ValidateAddress` first, which returns `NumberRuleMismatch` when there's no house number.
+- **An address that stops at the road name**: it's found only when the whole road has a single zip code, such as `817001` for `高雄市旗津區東沙`. When the road's zip codes vary by house number, `ZipCode.Find("臺北市信義區市府路")` returns `ZipCodeNotFoundResult`. Require a house number before shipping, or check with `ValidateAddress` first, which returns `NumberRuleMismatch` when there's no house number.
 - **An address without a district**: `臺北市忠孝東路一段1號` isn't found, and `ValidateAddress` reports `RoadNotFound` without saying the district is missing. Addresses need the township or district; a form can have users pick the city and district first.
 - **Mailing with a candidate's `ZipCode`**: `GetSuggestions("台北市信義區富陽")` returns the candidate `臺北市信義區富陽街` with `110004`, but the zip code for even numbers on 富陽街 is `110003`. Wait until the user adds the house number, then look it up again with `Find`.
 - **Starting autocomplete from the district or road**: `GetSuggestions("信義區市府")` returns an empty list, because matching starts from the city name. Have users pick the city first, or require input to start with the city.
+- **Expecting a zip code written at the start to be used**: `Find` skips a 3- or 6-digit zip code and 臺灣, 臺灣省 or 中華民國 at the start of the address and looks up the address alone. When the written code disagrees with the one found, `ValidateAddress` still passes but adds a note to `Messages`. For example, `242新北市新莊區五工路1號` finds `248016`: 新莊區's prefix is 242, but the 248 post office delivers this part of the road. The old 5-digit 3+2 codes aren't supported, so an address that starts with 5 digits isn't found.
 - **Waiting for `ValidateAddress` to suggest addresses**: the current version never fills `PostalValidationResult.Suggestions`; it's always an empty list. Call `GetSuggestions` for candidates.
 
 ## How does it compare with other approaches? {#comparison}

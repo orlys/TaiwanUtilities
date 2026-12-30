@@ -81,9 +81,9 @@ PostalAddress address = PostalAddress.Parse("臺北市大安區忠孝東路三�
 | `Neighborhood` | `string?` | 鄰，例如 `3鄰` |
 | `Road` | `string?` | 路、街；郵局資料收錄的錯字回傳正名 |
 | `Section` | `string?` | 段，含單位字，例如 `三段` |
-| `Lane` | `string?` | 巷，含單位字，例如 `217巷`；也可能是有名字的巷，例如 `中一巷` |
-| `LaneNumber` | `int?` | 巷的號碼，由 `Lane` 算出；沒有巷或巷有名字時是 `null` |
-| `Alley` | `string?` | 弄，含單位字，例如 `3弄` |
+| `Lane` | `string?` | 巷，含單位字，例如 `217巷`；有附號時含附號，例如 `439之17巷`；也可能是有名字的巷，例如 `中一巷` |
+| `LaneNumber` | `int?` | 巷的號碼，由 `Lane` 算出，`439之17巷` 是 `439`；沒有巷或巷有名字時是 `null` |
+| `Alley` | `string?` | 弄，含單位字，例如 `3弄`；有附號時含附號，例如 `22之12弄` |
 | `AlleyNumber` | `int?` | 弄的號碼，由 `Alley` 算出；沒有弄或弄有名字時是 `null` |
 | `SubAlley` | `string?` | 衖，弄的下一層，例如 `48衖` |
 | `Number` | `int?` | 門牌號 |
@@ -110,7 +110,10 @@ PostalAddress messy = PostalAddress.Parse("台北市，信義區，市府路１�
 
 int? number = PostalAddress.Parse("臺北市信義區市府路一號").Number;        // 1
 string? section = PostalAddress.Parse("臺北市中正區忠孝東路1段1號").Section; // "一段"
+string? floor = PostalAddress.Parse("臺北市大同區承德路三段83號B1F").Floor;  // "地下1樓"
 ```
+
+門牌、巷弄與樓層的中文數字整串轉換，`一百二十二之一號` 會變成 `122之1號`，`廿二號` 是 `22號`；門牌後面寫成 `1F`、`B1F` 的樓層改成 `1樓`、`地下1樓`，中間隔著棟別（`1號B棟5F`）也一樣。附號寫在「號」後面又接著樓層時（`1號之1 2F`），會先改成 `1之1號`，附號和樓層的數字不會黏在一起。大寫的段號（`參段`）改成 `三段`，常被誤打的「巿」改成「市」，簡體的「号」「楼」「层」改成「號」「樓」「層」。地址開頭的 3 碼或 6 碼郵遞區號與「臺灣」「臺灣省」「中華民國」，後面接縣市時會拿掉，`110 臺北市信義區市府路1號` 解析出來的 `City` 是 `臺北市`。
 
 ```csharp 舊縣名、錯字與村里別名
 PostalAddress legacy = PostalAddress.Parse("臺北縣板橋市文化路一段1號");

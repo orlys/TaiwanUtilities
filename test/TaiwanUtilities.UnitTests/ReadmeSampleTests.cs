@@ -90,8 +90,8 @@ public sealed class ReadmeSampleTests
         Assert.Equal(PostalValidationFailureReason.NumberOutOfRange, outOfRange.FailureReason);
         Assert.Equal("門牌號碼不在任何投遞規則範圍內", outOfRange.Messages[0]);
         Assert.Empty(outOfRange.Suggestions);
-        Assert.Equal("110204", Assert.IsType<ZipCodeFoundResult>(ZipCode.Find("臺北市信義區市府路")).ZipCode);
-        Assert.IsType<ZipCodeFoundResult>(ZipCode.Find("高雄市旗津區東沙"));
+        Assert.IsType<ZipCodeNotFoundResult>(ZipCode.Find("臺北市信義區市府路"));
+        Assert.Equal("817001", Assert.IsType<ZipCodeFoundResult>(ZipCode.Find("高雄市旗津區東沙")).ZipCode);
         Assert.IsType<ZipCodeNotFoundResult>(ZipCode.Find("臺北市信義區"));
         Assert.Equal("臺北市中正區中山北路一段", suggestions[0].AddressText);
         Assert.Equal("100009", suggestions[0].ZipCode);

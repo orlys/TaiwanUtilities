@@ -337,10 +337,17 @@ partial class PostalAddress
         return sb.ToString();
     }
 
+    // 有附號的巷弄（「439之17巷」）照門牌的寫法譯成「Ln. 439-17」
     private static string? FormatNumericComponent(string prefix, string? value)
     {
         var n = PostalRulesEngine.ParseNumericPrefix(value);
-        return n > 0 ? prefix + " " + n : null;
+        if (n <= 0)
+        {
+            return null;
+        }
+
+        var sub = GetSubNumber(value);
+        return (sub > 0) ? $"{prefix} {n}-{sub}" : prefix + " " + n;
     }
 
     private static void AddIfNotEmpty(List<string> parts, string? value)

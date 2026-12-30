@@ -539,18 +539,6 @@ class Program
             return idx;
         }
 
-        // 3. 找出特殊路名（不以路/街/道結尾）
-        var normalSuffixes = new[] { "路", "街", "道" };
-        var specialRoadNames = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var rule in rules)
-        {
-            if (!string.IsNullOrEmpty(rule.Road) &&
-                !normalSuffixes.Any(s => rule.Road!.EndsWith(s, StringComparison.Ordinal)))
-            {
-                specialRoadNames.Add(rule.Road!);
-            }
-        }
-
         // 4. 按 city|area|road 分組，各組按特異性排序
         var groups = new Dictionary<string, List<PostalRuleData>>(5200, StringComparer.Ordinal);
         foreach (var rule in rules)
@@ -611,6 +599,9 @@ class Program
         var zi  = new List<int>(total); var di  = new List<int>(total);
         var oi  = new List<int>(total); var sci = new List<int>(total);
 
+        // 有附號的前綴巷弄（「439之17巷」）很少，另存稀疏表：全域規則索引（遞增）與巷、弄的附號
+        var subRules = new List<int>(); var laneSubs = new List<int>(); var alleySubs = new List<int>();
+
         foreach (var cityGroup in flatGroups.GroupBy(e => e.city))
         {
             cityNames.Add(cityGroup.Key);
@@ -633,6 +624,13 @@ class Program
                         var e = encodedRules[r];
                         ns.Add(e.NumberStart);
                         ne.Add(e.NumberEnd);
+
+                        if ((e.LaneSub > 0) || (e.AlleySub > 0))
+                        {
+                            subRules.Add(ns.Count - 1);
+                            laneSubs.Add(e.LaneSub);
+                            alleySubs.Add(e.AlleySub);
+                        }
 
                         if (e.LaneStart.HasValue)
                         {
@@ -713,14 +711,6 @@ class Program
         sw.WriteLine("    }");
         sw.WriteLine();
 
-        // SpecialRoadNames
-        sw.Write("    internal static readonly System.Collections.Generic.HashSet<string> SpecialRoadNames =");
-        sw.WriteLine();
-        sw.Write("        new System.Collections.Generic.HashSet<string>(System.StringComparer.Ordinal) { ");
-        sw.Write(string.Join(", ", specialRoadNames.OrderBy(r => r).Select(r => $"\"{EscapeString(r)}\"")));
-        sw.WriteLine(" };");
-        sw.WriteLine();
-
         // ── 階層索引（ordinal 排序，供 PostalLookup 二分搜尋）──
         WriteStringArray(sw, "CityNames", cityNames);
         WriteStringArray(sw, "EnglishCityNames", englishCityNames);
@@ -751,6 +741,9 @@ class Program
         WriteNumericArray(sw, PickType(di),  "DeptIdx", di);
         WriteNumericArray(sw, PickType(oi),  "OfficeIdx", oi);
         WriteNumericArray(sw, PickType(sci), "ScopeIdx", sci);
+        WriteNumericArray(sw, "int", "SubstreetSubRules", subRules);
+        WriteNumericArray(sw, "ushort", "LaneSubs", laneSubs);
+        WriteNumericArray(sw, "ushort", "AlleySubs", alleySubs);
 
         sw.WriteLine("}");
 
