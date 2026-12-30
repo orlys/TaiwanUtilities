@@ -265,8 +265,10 @@ internal readonly struct PostalRuleSet
             return NoMatch;
         }
 
-        // 附號只在端點上有意義：「143之1號至 401號」不收 143號，但收 145號
-        if (position == numberStart && positionSub < subStart)
+        // 附號只在端點上有意義：「143之1號至 401號」不收 143號，但收 145號。
+        // 起點是有附號的巷時，附號只跟巷比：「單 5之1巷以上」不收 5巷，但收同號的門牌 5號（官方查詢如此）
+        var comparesStartSub = (below != 0) || ((flags & FlagStartsAtSubstreet) == 0);
+        if (position == numberStart && positionSub < subStart && comparesStartSub)
         {
             return NoMatch;
         }
