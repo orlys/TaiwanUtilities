@@ -32,7 +32,7 @@
   <PropertyGroup>
     <PackageReadmeFile>readme.md</PackageReadmeFile>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <PackageProjectUrl>https://github.com/Orlys/TaiwanUtilities</PackageProjectUrl>
+    <PackageProjectUrl>https://orlys.github.io/TaiwanUtilities/</PackageProjectUrl>
     <PackageTags>Taiwan;ROC;zipcode;postal-code;address;address-parser;english-address;national-id;id-validation;unified-business-number;e-invoice;roc-calendar;minguo;holiday;chinese-numerals;chinese-currency;profanity-filter;台灣;郵遞區號;身分證;統一編號;民國</PackageTags>
     <!-- 版號：major.minor 來自根目錄 Directory.Build.props 的 VersionPrefix；patch 由 CI 於發佈時以 -p:Version 覆寫為 <yyyyMMdd><NN> -->
   </PropertyGroup>

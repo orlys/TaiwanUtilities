@@ -1,6 +1,8 @@
 # 🇹🇼 TaiwanUtilities
 
-[![CI/CD](https://github.com/Orlys/TaiwanUtilities/actions/workflows/ci.yml/badge.svg)](https://github.com/Orlys/TaiwanUtilities/actions/workflows/ci.yml) [![NuGet Version](https://img.shields.io/nuget/v/TaiwanUtilities)](https://www.nuget.org/packages/TaiwanUtilities) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![CI/CD](https://github.com/orlys/TaiwanUtilities/actions/workflows/ci.yml/badge.svg)](https://github.com/orlys/TaiwanUtilities/actions/workflows/ci.yml) [![NuGet Version](https://img.shields.io/nuget/v/TaiwanUtilities)](https://www.nuget.org/packages/TaiwanUtilities) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+文件網站：[orlys.github.io/TaiwanUtilities](https://orlys.github.io/TaiwanUtilities/)（[English](https://orlys.github.io/TaiwanUtilities/en/)）· 給 AI 工具讀的 [llms.txt](https://orlys.github.io/TaiwanUtilities/llms.txt)
 
 處理台灣在地資料的 .NET 程式庫：地址與郵遞區號、中文數字與金額、民國日期與國定假日、證號的驗證與產生、中文髒話過濾。資料都編在套件裡，執行期不讀檔也不連線，裝好就能直接呼叫。
 
