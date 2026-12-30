@@ -31,6 +31,12 @@ internal sealed record EncodedRule
 
     /// <summary>範圍是否也涵蓋其中的巷弄：巷號、弄號與門牌號共用同一條號碼序列。</summary>
     public required bool CoversSubstreets { get; set; }
+
+    /// <summary>起點寫的是巷或弄（「101巷以上」），不是門牌。</summary>
+    public required bool StartsAtSubstreet { get; set; }
+
+    /// <summary>迄點寫的是巷或弄（「至 320巷」），不是門牌。</summary>
+    public required bool EndsAtSubstreet { get; set; }
 }
 
 /// <summary>依 SCOOP 的意思把 rall1 資料列編成規則。</summary>
@@ -54,6 +60,8 @@ internal static class ScopeRuleEncoder
             SubEnd = int.MaxValue,
             Parity = scope.Parity,
             CoversSubstreets = CoversSubstreets(scope),
+            StartsAtSubstreet = scope.Start is { Unit: not ScopeUnit.Number },
+            EndsAtSubstreet = scope.End is { Unit: not ScopeUnit.Number },
         };
 
         if (scope.Start is { } start)
@@ -71,6 +79,23 @@ internal static class ScopeRuleEncoder
         }
 
         return rule;
+    }
+
+    /// <summary>PostalData.RuleFlags 的位元：bit0 有前綴巷、bit1 有前綴弄、bits2-3 單雙號、bit4 涵蓋巷弄、bit5 起點是巷弄、bit6 迄點是巷弄。</summary>
+    internal static int GetFlags(EncodedRule rule)
+    {
+        if ((rule.Parity < 0) || (rule.Parity > 2))
+        {
+            throw new InvalidOperationException($"EvenOdd 值 {rule.Parity} 超出 flags 編碼範圍（0-2）");
+        }
+
+        var flags = rule.Parity << 2;
+        flags |= rule.LaneStart.HasValue ? 1 : 0;
+        flags |= rule.AlleyStart.HasValue ? 2 : 0;
+        flags |= rule.CoversSubstreets ? 16 : 0;
+        flags |= rule.StartsAtSubstreet ? 32 : 0;
+        flags |= rule.EndsAtSubstreet ? 64 : 0;
+        return flags;
     }
 
     /// <summary>規則在同一路段內的比對順序：先比所在巷弄，再比範圍寬窄，窄的在前。</summary>

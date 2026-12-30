@@ -270,4 +270,35 @@ public sealed class ScopeRuleEncoderTests
         // Assert
         Assert.Equal(int.MaxValue, number.SubEnd);
     }
+
+    [Theory]
+    [InlineData("連 101巷以上", true, false)]
+    [InlineData("連 101號以下", false, false)]
+    [InlineData("單 263巷至 441之   2號", true, false)]
+    [InlineData("單 249號至 263號", false, false)]
+    [InlineData("雙 254巷至 320巷", true, true)]
+    [InlineData("74巷單  13弄至  45弄", true, true)]
+    public void Encode_EndpointUnits_AreKeptForTheBoundaryTieBreak(string scope, bool startsAtSubstreet, bool endsAtSubstreet)
+    {
+        // Act
+        var rule = Encode(scope);
+
+        // Assert
+        Assert.Equal(startsAtSubstreet, rule.StartsAtSubstreet);
+        Assert.Equal(endsAtSubstreet, rule.EndsAtSubstreet);
+    }
+
+    [Fact]
+    public void GetFlags_RangeFromALaneToANumber_SetsEveryBit()
+    {
+        // Arrange
+        var rule = Encode("12巷雙 254弄至 320號");
+
+        // Act
+        var flags = ScopeRuleEncoder.GetFlags(rule);
+
+        // Assert
+        // bit0 HasLane、bits2-3 雙號、bit4 涵蓋巷弄、bit5 起點是巷弄
+        Assert.Equal(1 | (2 << 2) | 16 | 32, flags);
+    }
 }

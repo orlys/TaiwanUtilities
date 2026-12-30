@@ -632,11 +632,8 @@ class Program
                         ns.Add(e.NumberStart);
                         ne.Add(e.NumberEnd);
 
-                        // RuleFlags 位元佈局：bit0 HasLane, bit1 HasAlley, bits2-3 EvenOdd, bit4 CoversSubstreets
-                        int f = 0;
                         if (e.LaneStart.HasValue)
                         {
-                            f |= 1;
                             ls.Add(e.LaneStart.Value);
                             le.Add(e.LaneEnd!.Value);
                         }
@@ -644,22 +641,12 @@ class Program
 
                         if (e.AlleyStart.HasValue)
                         {
-                            f |= 2;
                             als.Add(e.AlleyStart.Value);
                             ale.Add(e.AlleyEnd!.Value);
                         }
                         else { als.Add(0); ale.Add(0); }
 
-                        int eoVal = e.Parity;
-                        if (eoVal < 0 || eoVal > 2)
-                            throw new InvalidOperationException($"EvenOdd 值 {eoVal} 超出 flags 編碼範圍（0-2）");
-                        f |= eoVal << 2;
-                        if (e.CoversSubstreets)
-                        {
-                            f |= 16;
-                        }
-
-                        ruleFlags.Add(f);
+                        ruleFlags.Add(ScopeRuleEncoder.GetFlags(e));
 
                         nss.Add(e.SubStart);
                         nse.Add(e.SubEnd);

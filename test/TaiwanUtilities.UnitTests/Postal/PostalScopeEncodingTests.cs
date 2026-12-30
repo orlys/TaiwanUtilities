@@ -155,6 +155,35 @@ public sealed class PostalScopeEncodingTests
         Assert.Equal(expected, result.ShouldBeFound().ZipCode);
     }
 
+    // 兩列在同一個號碼交界、一邊寫「N號」一邊寫「N巷」：N號歸寫「號」的那列，N巷歸寫「巷」的那列，不論 rall1 的排列順序
+    [Theory]
+    // 彰化縣埔鹽鄉好金路：「連 101號以下」516020、「連 101巷以上」516019
+    [InlineData("彰化縣埔鹽鄉好金路101號", "516020")]
+    [InlineData("彰化縣埔鹽鄉好金路101巷1號", "516019")]
+    // 新北市三重區重新路三段：「單  49號以下」241031、「單  49巷以上」241040
+    [InlineData("新北市三重區重新路三段49號", "241031")]
+    [InlineData("新北市三重區重新路三段49巷1號", "241040")]
+    // 新北市新店區中正路：「單 249號至 263號」231031、「單 263巷至 441之   2號」231024
+    [InlineData("新北市新店區中正路263號", "231031")]
+    [InlineData("新北市新店區中正路263巷1號", "231024")]
+    // 臺北市中正區福州街：「雙  10號以下」100508、「雙  10巷以上」100027
+    [InlineData("臺北市中正區福州街10號", "100508")]
+    [InlineData("臺北市中正區福州街10巷1號", "100027")]
+    // 臺北市萬華區西園路二段：「雙 254巷至 320巷」108035、「雙 320之   1號至 394號」108036
+    [InlineData("臺北市萬華區西園路二段320巷1號", "108035")]
+    [InlineData("臺北市萬華區西園路二段320之1號", "108036")]
+    // 新北市板橋區瑞安街：「單  59巷以下」220036、「單  59號以上」220039
+    [InlineData("新北市板橋區瑞安街59號", "220039")]
+    [InlineData("新北市板橋區瑞安街59巷1號", "220036")]
+    public void Find_NumberAndLaneMeetingAtOneNumber_GoToTheRowWithTheirUnit(string address, string expected)
+    {
+        // Act
+        var result = ZipCode.Find(address);
+
+        // Assert
+        Assert.Equal(expected, result.ShouldBeFound().ZipCode);
+    }
+
     [Fact]
     public void ValidateComponents_LaneCoveredByRoadRange_AgreesWithFind()
     {
