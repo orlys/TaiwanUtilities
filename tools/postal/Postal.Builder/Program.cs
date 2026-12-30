@@ -564,18 +564,11 @@ class Program
             list.Add(rule);
         }
 
-        // Sort each group by specificity descending
+        // 每條路的規則依比對順序排好，第一條命中的就是答案
         foreach (var kvp in groups)
         {
-            kvp.Value.Sort((a, b) =>
-            {
-                var left = encodedRules[a];
-                var right = encodedRules[b];
-                var bySpecificity = GetSpecificity(right).CompareTo(GetSpecificity(left));
-
-                // 同分時窄的範圍優先：寬範圍裡另列的一段是例外（如大樓、大宗戶）
-                return (bySpecificity != 0) ? bySpecificity : GetSpan(left).CompareTo(GetSpan(right));
-            });
+            ScopeRuleEncoder.TrimEndsBeforeSiblingStarts(kvp.Value.Select(r => encodedRules[r]).ToList());
+            kvp.Value.Sort((a, b) => ScopeRuleEncoder.Compare(encodedRules[a], encodedRules[b]));
         }
 
         // 5. 階層排序（縣市 → 行政區 → 路名，各層 Ordinal，需與 PostalLookup 的二分搜尋一致）
@@ -779,24 +772,6 @@ class Program
         Console.WriteLine($"路名別名: {supplement.RoadAliasOffsets.Count - 1:N0}");
 
         return 0;
-    }
-
-    static int GetSpecificity(EncodedRule rule)
-    {
-        int score = 0;
-        if (rule.LaneStart.HasValue)  score += 1000;
-        if (rule.AlleyStart.HasValue) score += 500;
-        if (rule.SubStart > 0) score += 100;
-        if (rule.SubEnd > 0 && rule.SubEnd < int.MaxValue) score += 100;
-        if (rule.NumberStart == rule.NumberEnd) score += 50;
-        if (rule.NumberStart > 0 || rule.NumberEnd < int.MaxValue) score += 20;
-        if (rule.Parity != 0) score += 10;
-        return score;
-    }
-
-    static long GetSpan(EncodedRule rule)
-    {
-        return (long)rule.NumberEnd - rule.NumberStart;
     }
 
     static string EscapeString(string s)

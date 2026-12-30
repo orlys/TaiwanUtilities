@@ -127,6 +127,34 @@ public sealed class PostalScopeEncodingTests
         Assert.Equal("106430", result.ShouldBeFound().ZipCode);
     }
 
+    [Theory]
+    // 臺中市北區三民路三段：「129號」404336、「單 143號至 173號」404335、「單 177號至 189號」404335、「單  63之 1號以上」404010
+    [InlineData("臺中市北區三民路三段129號", "404336")]
+    [InlineData("臺中市北區三民路三段143號", "404335")]
+    [InlineData("臺中市北區三民路三段189號", "404335")]
+    // 高雄市前金區中正四路：「103號」801604、「139號」801607、「151號」801609、「單  79之 1號至 261號」801006
+    [InlineData("高雄市前金區中正四路103號", "801604")]
+    [InlineData("高雄市前金區中正四路139號", "801607")]
+    [InlineData("高雄市前金區中正四路151號", "801609")]
+    // 臺北市中山區長春路：「雙 318號至 328號」104508、「雙 206之 2號至 350號」104108
+    [InlineData("臺北市中山區長春路320號", "104508")]
+    // 南投縣集集鎮民生路：「61號」552201、「單  31之 5號至 327號」552001
+    [InlineData("南投縣集集鎮民生路61號", "552201")]
+    // 南投縣埔里鎮中山路一段：「連  11號以下」545117、「單 427號以下」545017
+    [InlineData("南投縣埔里鎮中山路一段1號", "545117")]
+    // 桃園市龜山區復興三路：「連 348號至 669號」333611、「單 131號至 999號」333004
+    [InlineData("桃園市龜山區復興三路669號", "333611")]
+    // 南投縣中寮鄉永平路：「連  50號至  55號」541116、「單   5號至 297號」541016
+    [InlineData("南投縣中寮鄉永平路55號", "541116")]
+    public void Find_NarrowRowInsideAWideRange_WinsWhateverTheWideRangeSpells(string address, string expected)
+    {
+        // Act
+        var result = ZipCode.Find(address);
+
+        // Assert
+        Assert.Equal(expected, result.ShouldBeFound().ZipCode);
+    }
+
     [Fact]
     public void ValidateComponents_LaneCoveredByRoadRange_AgreesWithFind()
     {

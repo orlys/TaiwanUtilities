@@ -1,5 +1,8 @@
 namespace TaiwanUtilities.Builder;
 
+using System;
+using System.Collections.Generic;
+
 using TaiwanUtilities;
 
 /// <summary>一筆 rall1 資料列編進 PostalData 規則陣列的值。</summary>
@@ -68,6 +71,104 @@ internal static class ScopeRuleEncoder
         }
 
         return rule;
+    }
+
+    /// <summary>規則在同一路段內的比對順序：先比所在巷弄，再比範圍寬窄，窄的在前。</summary>
+    /// <remarks>
+    /// 寬範圍裡另列的門牌或一小段是例外（大樓、大宗戶、另一個投遞區），不論寬範圍的端點帶不帶附號、限不限單雙號都該先比；
+    /// 寬度相同時才看附號、單雙號等明確程度。
+    /// </remarks>
+    internal static int Compare(EncodedRule left, EncodedRule right)
+    {
+        var byContainer = GetContainerDepth(right).CompareTo(GetContainerDepth(left));
+        if (byContainer != 0)
+        {
+            return byContainer;
+        }
+
+        var bySpan = GetSpan(left).CompareTo(GetSpan(right));
+        if (bySpan != 0)
+        {
+            return bySpan;
+        }
+
+        return GetSpecificity(right).CompareTo(GetSpecificity(left));
+    }
+
+    /// <summary>範圍的迄點若正好是同層另一列的起點附號（「316號」旁另列「雙 316之   1號至 318號」），把迄點截在那個附號之前。</summary>
+    /// <remarks>否則較窄的「316號」會連 316之1號 一起收走；只寫一個號的附號範圍（「285之   1號至之   8號」）不截，它比「285號」先比對就夠了。</remarks>
+    internal static void TrimEndsBeforeSiblingStarts(IReadOnlyList<EncodedRule> group)
+    {
+        foreach (var rule in group)
+        {
+            if ((rule.SubEnd != int.MaxValue) || (rule.NumberEnd == int.MaxValue))
+            {
+                continue;
+            }
+
+            foreach (var sibling in group)
+            {
+                var sameLevel = (sibling.LaneStart == rule.LaneStart) && (sibling.AlleyStart == rule.AlleyStart);
+                var startsInsideTheEnd = (sibling.NumberStart == rule.NumberEnd) && (sibling.SubStart > 0);
+                var spansPastTheNumber = (sibling.NumberEnd > sibling.NumberStart) || (sibling.SubEnd == int.MaxValue);
+                var parityAllowsTheNumber = (sibling.Parity == 0) || ((sibling.NumberStart & 1) == (sibling.Parity & 1));
+                if (!ReferenceEquals(sibling, rule) && sameLevel && startsInsideTheEnd && spansPastTheNumber && parityAllowsTheNumber)
+                {
+                    rule.SubEnd = Math.Min(rule.SubEnd, sibling.SubStart - 1);
+                }
+            }
+        }
+    }
+
+    private static int GetSpecificity(EncodedRule rule)
+    {
+        var score = 0;
+        if (rule.LaneStart.HasValue)
+        {
+            score += 1000;
+        }
+
+        if (rule.AlleyStart.HasValue)
+        {
+            score += 500;
+        }
+
+        if (rule.SubStart > 0)
+        {
+            score += 100;
+        }
+
+        if ((rule.SubEnd > 0) && (rule.SubEnd < int.MaxValue))
+        {
+            score += 100;
+        }
+
+        if (rule.NumberStart == rule.NumberEnd)
+        {
+            score += 50;
+        }
+
+        if ((rule.NumberStart > 0) || (rule.NumberEnd < int.MaxValue))
+        {
+            score += 20;
+        }
+
+        if (rule.Parity != 0)
+        {
+            score += 10;
+        }
+
+        return score;
+    }
+
+    private static int GetContainerDepth(EncodedRule rule)
+    {
+        return (rule.LaneStart.HasValue ? 2 : 0) + (rule.AlleyStart.HasValue ? 1 : 0);
+    }
+
+    private static long GetSpan(EncodedRule rule)
+    {
+        return (long)rule.NumberEnd - rule.NumberStart;
     }
 
     private static bool CoversSubstreets(ScopeText scope)

@@ -1,5 +1,7 @@
 namespace TaiwanUtilities.Builder.UnitTests;
 
+using System.Collections.Generic;
+
 using Xunit;
 
 public sealed class ScopeRuleEncoderTests
@@ -186,5 +188,86 @@ public sealed class ScopeRuleEncoderTests
         Assert.Equal(subStart, rule.SubStart);
         Assert.Equal(subEnd, rule.SubEnd);
         Assert.False(rule.CoversSubstreets);
+    }
+
+    [Theory]
+    [InlineData("129號", "單  63之 1號以上")]
+    [InlineData("雙 318號至 328號", "雙 206之 2號至 350號")]
+    [InlineData("連  11號以下", "單 427號以下")]
+    [InlineData("連 348號至 669號", "單 131號至 999號")]
+    [InlineData("52巷全", "單   1號至 999號")]
+    public void Compare_NarrowerOrInnerRule_SortsFirst(string first, string second)
+    {
+        // Arrange
+        var narrow = Encode(first);
+        var wide = Encode(second);
+
+        // Act
+        var order = ScopeRuleEncoder.Compare(narrow, wide);
+
+        // Assert
+        Assert.True(order < 0);
+        Assert.True(ScopeRuleEncoder.Compare(wide, narrow) > 0);
+    }
+
+    [Fact]
+    public void Compare_SubNumberRangeOfOneNumber_SortsBeforeThatNumber()
+    {
+        // Arrange
+        var subRange = Encode("285之   1號至之   8號");
+        var number = Encode("285號");
+
+        // Act
+        var order = ScopeRuleEncoder.Compare(subRange, number);
+
+        // Assert
+        Assert.True(order < 0);
+    }
+
+    [Fact]
+    public void TrimEndsBeforeSiblingStarts_SiblingStartsAtASubNumber_StopsTheEndBeforeIt()
+    {
+        // Arrange
+        var number = Encode("316號");
+        var upTo = Encode("單 143號以下");
+        var sibling = Encode("雙 316之   1號至 318號");
+        var oddSibling = Encode("單 143之   1號至 401號");
+        var group = new List<EncodedRule> { number, upTo, sibling, oddSibling };
+
+        // Act
+        ScopeRuleEncoder.TrimEndsBeforeSiblingStarts(group);
+
+        // Assert
+        Assert.Equal(0, number.SubEnd);
+        Assert.Equal(0, upTo.SubEnd);
+        Assert.Equal(int.MaxValue, sibling.SubEnd);
+    }
+
+    [Fact]
+    public void TrimEndsBeforeSiblingStarts_SubRangeOfOneNumber_LeavesTheNumberOpen()
+    {
+        // Arrange
+        var number = Encode("285號");
+        var subRange = Encode("285之   1號至之   8號");
+
+        // Act
+        ScopeRuleEncoder.TrimEndsBeforeSiblingStarts(new List<EncodedRule> { number, subRange });
+
+        // Assert
+        Assert.Equal(int.MaxValue, number.SubEnd);
+    }
+
+    [Fact]
+    public void TrimEndsBeforeSiblingStarts_SiblingInAnotherLane_LeavesTheEndOpen()
+    {
+        // Arrange
+        var number = Encode("316號");
+        var sibling = Encode("12巷雙 316之   1號至 318號");
+
+        // Act
+        ScopeRuleEncoder.TrimEndsBeforeSiblingStarts(new List<EncodedRule> { number, sibling });
+
+        // Assert
+        Assert.Equal(int.MaxValue, number.SubEnd);
     }
 }
