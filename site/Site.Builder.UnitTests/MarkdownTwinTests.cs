@@ -75,4 +75,39 @@ public sealed class MarkdownTwinTests
         Assert.Contains("## 問\n", actual);
         Assert.DoesNotContain("{#q}", actual);
     }
+
+    [Theory]
+    [InlineData("````md 範例\n```\n[a](/zipcode)\n```\n[a](/zipcode)\n````")]
+    [InlineData("~~~md 範例\n```\n[a](/zipcode)\n~~~")]
+    [InlineData("```md 範例\n~~~\n[a](/zipcode)\n```")]
+    public void Create_WithNestedFences_LeavesInnerLinksUnchanged(string block)
+    {
+        // Act
+        var actual = Create("# 標題\n\n" + block + "\n\n[b](/zipcode)\n");
+
+        // Assert
+        Assert.Contains(block, actual);
+        Assert.Contains("[b](https://orlys.github.io/TaiwanUtilities/zipcode.md)", actual);
+    }
+
+    [Fact]
+    public void Create_WithDoubleBacktickSpan_LeavesItUnchanged()
+    {
+        // Act
+        var actual = Create("# 標題\n\n``a ` [a](/zipcode)`` 與 [b](/zipcode)\n");
+
+        // Assert
+        Assert.Contains("``a ` [a](/zipcode)``", actual);
+        Assert.Contains("[b](https://orlys.github.io/TaiwanUtilities/zipcode.md)", actual);
+    }
+
+    [Fact]
+    public void Create_WithLoneBacktickInProse_StillRewritesLinks()
+    {
+        // Act
+        var actual = Create("# 標題\n\n單一 ` 反引號 [b](/zipcode)\n");
+
+        // Assert
+        Assert.Contains("[b](https://orlys.github.io/TaiwanUtilities/zipcode.md)", actual);
+    }
 }

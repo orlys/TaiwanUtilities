@@ -24,7 +24,9 @@ internal static partial class MarkdownTwin
         builder.Append(text.TwinUrlLabel).Append(SiteUrls.ToAbsoluteUrl(page.SitePath)).Append('\n');
         builder.Append(string.Format(text.MetaLineFormat, majorVersion, page.LastModified.ToString("yyyy-MM-dd"))).Append("\n\n");
 
-        var inFence = false;
+        // 開啟圍欄的字元與長度，0 表示不在圍欄內
+        var fenceChar = '\0';
+        var fenceLength = 0;
         var started = false;
 
         for (var i = h1Index + 1; i < lines.Length; i++)
@@ -38,14 +40,19 @@ internal static partial class MarkdownTwin
 
             started = true;
 
-            if (IsFence(line))
+            if (fenceLength > 0)
             {
-                inFence = inFence is false;
+                // 只有同字元、至少同長度、後面沒有其他文字的圍欄才會關閉
+                if (TryGetFence(line, out var closeChar, out var closeLength, out var rest) && closeChar == fenceChar && closeLength >= fenceLength && rest.Trim().Length is 0)
+                {
+                    fenceLength = 0;
+                }
+
                 builder.Append(line).Append('\n');
                 continue;
             }
 
-            if (inFence)
+            if (TryGetFence(line, out fenceChar, out fenceLength, out _))
             {
                 builder.Append(line).Append('\n');
                 continue;
@@ -67,24 +74,98 @@ internal static partial class MarkdownTwin
         return builder.ToString().TrimEnd('\n') + "\n";
     }
 
-    private static bool IsFence(string line)
+    // 圍欄行：縮排至多 3 格，後接 3 個以上相同的 ` 或 ~。
+    private static bool TryGetFence(string line, out char fenceChar, out int length, out string rest)
     {
-        var trimmed = line.TrimStart();
+        var trimmed = line.TrimStart(' ');
+        fenceChar = trimmed.Length > 0 ? trimmed[0] : '\0';
+        length = 0;
+        rest = string.Empty;
 
-        return trimmed.StartsWith("```", StringComparison.Ordinal) || trimmed.StartsWith("~~~", StringComparison.Ordinal);
-    }
-
-    // shortcut: 以單一反引號切分行內程式碼，不處理雙反引號包住反引號的寫法；內容出現時再改成真正的解析。
-    private static string RewriteLinks(string line)
-    {
-        var parts = line.Split('`');
-
-        for (var i = 0; i < parts.Length; i += 2)
+        if (line.Length - trimmed.Length > 3 || fenceChar is not ('`' or '~'))
         {
-            parts[i] = InternalLinkPattern().Replace(parts[i], ToTwinLink);
+            return false;
         }
 
-        return string.Join('`', parts);
+        while (length < trimmed.Length && trimmed[length] == fenceChar)
+        {
+            length++;
+        }
+
+        rest = trimmed[length..];
+
+        // 反引號圍欄的資訊字串不能含反引號，否則是行內程式碼
+        return length >= 3 && (fenceChar is '~' || rest.Contains('`') is false);
+    }
+
+    // 行內程式碼：長度相同的反引號串成對才算；找不到配對的反引號串是普通文字。
+    private static string RewriteLinks(string line)
+    {
+        var builder = new StringBuilder();
+        var plainStart = 0;
+        var i = 0;
+
+        while (i < line.Length)
+        {
+            if (line[i] != '`')
+            {
+                i++;
+                continue;
+            }
+
+            var runStart = i;
+
+            while (i < line.Length && line[i] == '`')
+            {
+                i++;
+            }
+
+            var runLength = i - runStart;
+            var closeEnd = FindClosingRun(line, i, runLength);
+
+            if (closeEnd < 0)
+            {
+                continue;
+            }
+
+            builder.Append(InternalLinkPattern().Replace(line[plainStart..runStart], ToTwinLink));
+            builder.Append(line, runStart, closeEnd - runStart);
+            plainStart = closeEnd;
+            i = closeEnd;
+        }
+
+        builder.Append(InternalLinkPattern().Replace(line[plainStart..], ToTwinLink));
+
+        return builder.ToString();
+    }
+
+    // 從 from 起找長度剛好是 length 的反引號串，回傳它的結尾位置；找不到回傳 -1。
+    private static int FindClosingRun(string line, int from, int length)
+    {
+        var i = from;
+
+        while (i < line.Length)
+        {
+            if (line[i] != '`')
+            {
+                i++;
+                continue;
+            }
+
+            var start = i;
+
+            while (i < line.Length && line[i] == '`')
+            {
+                i++;
+            }
+
+            if (i - start == length)
+            {
+                return i;
+            }
+        }
+
+        return -1;
     }
 
     private static string ToTwinLink(Match match)

@@ -172,4 +172,17 @@ public sealed class MarkdownRenderingTests
         // Assert
         Assert.Equal("標題", actual.H1);
     }
+
+    [Theory]
+    [InlineData("文字 {style=\"display:none\"}")]
+    [InlineData("## T {#a}\n\n文字 {hidden=\"hidden\"}")]
+    [InlineData("[x](/a){hidden}")]
+    public void Render_WithGenericAttributeStyleOrHidden_ReportsError(string markdown)
+    {
+        // Act
+        var actual = Render(markdown);
+
+        // Assert
+        Assert.Contains(actual.Errors, error => error.Contains("style") && error.Contains("hidden"));
+    }
 }

@@ -138,6 +138,22 @@ internal static partial class MarkdownRendering
             }
         }
 
+        // generic attributes（{style=...}、{hidden}）不經過原始 HTML，要另外檢查
+        foreach (var node in document.Descendants())
+        {
+            var properties = node.TryGetAttributes()?.Properties;
+
+            if (properties is null)
+            {
+                continue;
+            }
+
+            foreach (var property in properties.Where(property => property.Key is "style" or "hidden"))
+            {
+                errors.Add($"{page.SitePath}: 屬性「{property.Key}」不允許（style、hidden 會隱藏內容）");
+            }
+        }
+
         foreach (var inline in document.Descendants<HtmlInline>())
         {
             if (HasHiddenAttribute(inline.Tag))
