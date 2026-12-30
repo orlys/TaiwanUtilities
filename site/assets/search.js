@@ -1,4 +1,4 @@
-// 站內搜尋：第一次取得焦點才下載索引；清單照 ARIA 1.2 的 combobox 模式
+// 站內搜尋（ARIA 1.2 combobox）
 (() => {
   const box = document.querySelector(".search");
 
@@ -15,7 +15,6 @@
   let results = [];
   let active = -1;
 
-  // 選取第 position 筆，-1 是不選
   const select = (position) => {
     active = position;
 
@@ -37,10 +36,23 @@
     select(-1);
   };
 
-  // 頁面標題命中排最前，其次段落標題，最後內文；同級保留索引順序，最多 10 筆
+  // 失敗就清掉 request，下次聚焦或打字再試
+  const load = () => {
+    request ??= fetch(text.index)
+      .then((response) => response.json())
+      .then((data) => {
+        entries = data;
+        search();
+      })
+      .catch(() => {
+        request = null;
+      });
+  };
+
+  // 頁面標題 > 段落標題 > 內文，最多 10 筆
   const search = () => {
     if (!entries) {
-      return;
+      return load();
     }
 
     const query = input.value.trim().toLowerCase();
@@ -62,7 +74,7 @@
       const link = document.createElement("a");
       const title = document.createElement("b");
 
-      // 選項就是連結本身：放在 role="option" 的 li 裡會變成巢狀控制項
+      // 連結當選項：放在選項裡會是巢狀控制項
       item.setAttribute("role", "none");
       link.id = "search-result-" + position;
       link.setAttribute("role", "option");
@@ -78,20 +90,12 @@
     status.textContent = !query ? "" : results.length === 1 ? text.one : results.length ? text.count.replace("{0}", results.length) : text.none;
   };
 
-  // 下載失敗時清掉 request，下次取得焦點再試
-  input.addEventListener("focus", () => {
-    request ??= fetch(text.index)
-      .then((response) => response.json())
-      .then((data) => {
-        entries = data;
-        search();
-      })
-      .catch(() => {
-        request = null;
-      });
-  });
+  input.addEventListener("focus", load);
 
-  // 選字中的半成品不拿來搜尋，選完字（compositionend）再搜尋
+  // 點搜尋框重開清單（iOS 點外面後焦點可能還在）
+  input.addEventListener("click", search);
+
+  // 選字中不搜尋
   input.addEventListener("input", (event) => {
     if (!event.isComposing) {
       search();
@@ -100,7 +104,7 @@
   input.addEventListener("compositionend", search);
 
   input.addEventListener("keydown", (event) => {
-    // 選字時的 Enter、方向鍵屬於輸入法；Safari 確認選字是 isComposing false、keyCode 229
+    // 選字中的按鍵屬於輸入法（Safari 確認選字是 keyCode 229）
     if (event.isComposing || event.keyCode === 229 || list.hidden) {
       return;
     }
@@ -110,19 +114,24 @@
       select(event.key === "ArrowDown" ? (active + 1) % results.length : (active > 0 ? active : results.length) - 1);
     } else if (event.key === "Enter" && active >= 0) {
       event.preventDefault();
-      location.href = results[active].u;
+      list.children[active].firstChild.click();
     } else if (event.key === "Escape") {
       event.preventDefault();
       toggle(false);
     }
   });
 
-  // 手機沒有 Esc：點按搜尋區塊外面就關閉；不用 blur，Safari 會點不到結果
-  document.addEventListener("pointerdown", (event) => {
-    if (!box.contains(event.target)) {
-      toggle(false);
-    }
-  });
+  // 同頁結果只捲動，清單要自己關
+  list.addEventListener("click", () => toggle(false));
+
+  // 點按或焦點移到外面就關閉；不用 blur（Safari 會點不到結果）
+  for (const type of ["pointerdown", "focusin"]) {
+    document.addEventListener(type, (event) => {
+      if (!box.contains(event.target)) {
+        toggle(false);
+      }
+    });
+  }
 
   box.hidden = false;
 })();
