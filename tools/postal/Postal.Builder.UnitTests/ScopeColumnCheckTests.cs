@@ -123,6 +123,52 @@ public sealed class ScopeColumnCheckTests
         Assert.Contains("NO_BGN", issue.Message);
     }
 
+    // 以上的迄、以下的起、含附號、以上樓層的迄都是郵局填的佔位值，編碼只看 SCOOP，佔位值換了也不該擋住更新
+    [Fact]
+    public void CheckScopeColumns_FillerValuesOtherThanTheUsualOnes_Pass()
+    {
+        // Arrange
+        var from = Row("雙 172號以上");
+        from.NumberStart = 172;
+        from.NumberEnd = 99999;
+        from.EvenOdd = 2;
+        var upTo = Row("單 147號以下");
+        upTo.NumberEnd = 147;
+        upTo.EvenOdd = 1;
+        var withSub = Row("單 147號至 149號含附號");
+        withSub.NumberStart = 147;
+        withSub.NumberEnd = 149;
+        withSub.EvenOdd = 1;
+        var floorFrom = Row("374號 2樓以上");
+        floorFrom.NumberStart = 374;
+        floorFrom.NumberEnd = 374;
+        floorFrom.FloorStart = 2;
+        floorFrom.FloorEnd = 999;
+
+        // Act
+        var issues = DatasetValidator.CheckScopeColumns(new[] { from, upTo, withSub, floorFrom });
+
+        // Assert
+        Assert.Empty(issues);
+    }
+
+    [Fact]
+    public void CheckScopeColumns_FloorThatDiffersFromTheScope_ReportsTheColumn()
+    {
+        // Arrange
+        var row = Row("83號 1樓");
+        row.NumberStart = 83;
+        row.FloorStart = 2;
+        row.FloorEnd = 2;
+
+        // Act
+        var issues = DatasetValidator.CheckScopeColumns(new[] { row });
+
+        // Assert
+        var issue = Assert.Single(issues);
+        Assert.Contains("FLOOR 依 SCOOP 應為 1，實際為 2", issue.Message);
+    }
+
     [Fact]
     public void CheckScopeColumns_UnknownScopeWording_ReportsTheRow()
     {

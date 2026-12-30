@@ -89,6 +89,9 @@ internal sealed record ScopeText
     /// <summary>樓層迄，沿用 DBF 的 FLOOR1 寫法（「以上」為 99）。</summary>
     public required int? FloorEnd { get; set; }
 
+    /// <summary>樓層的寫法：單一樓層、以上、以下或至；不限樓層時為 <see langword="null"/>。</summary>
+    public required ScopeKind? FloorKind { get; set; }
+
     /// <summary>解析 SCOOP；不符文法時回傳 <see langword="false"/>。</summary>
     internal static bool TryParse(string? text, [NotNullWhen(true)] out ScopeText? scope)
     {
@@ -161,7 +164,7 @@ internal sealed record ScopeText
             }
         }
 
-        var (floorStart, floorEnd) = Floors(match);
+        var (floorStart, floorEnd, floorKind) = Floors(match);
         scope = new ScopeText
         {
             Lane = OptionalInt(match, "lane"),
@@ -177,28 +180,29 @@ internal sealed record ScopeText
             End = end,
             FloorStart = floorStart,
             FloorEnd = floorEnd,
+            FloorKind = floorKind,
         };
         return true;
     }
 
-    private static (int? Start, int? End) Floors(Match match)
+    private static (int? Start, int? End, ScopeKind? Kind) Floors(Match match)
     {
         if (!match.Groups["floor"].Success)
         {
-            return (null, null);
+            return (null, null, null);
         }
 
         var first = ToInt(match.Groups["floorStart"].Value) * (match.Groups["basement"].Success ? -1 : 1);
         if (match.Groups["floorEnd"].Success)
         {
-            return (first, ToInt(match.Groups["floorEnd"].Value) * (match.Groups["floorEndBasement"].Success ? -1 : 1));
+            return (first, ToInt(match.Groups["floorEnd"].Value) * (match.Groups["floorEndBasement"].Success ? -1 : 1), ScopeKind.Between);
         }
 
         return match.Groups["floorDirection"].Value switch
         {
-            "以上" => (first, 99),
-            "以下" => (1, first),
-            _ => (first, first),
+            "以上" => (first, 99, ScopeKind.From),
+            "以下" => (1, first, ScopeKind.UpTo),
+            _ => (first, first, ScopeKind.Point),
         };
     }
 

@@ -38,27 +38,27 @@ public class DatasetValidator
     /// <summary>rall1 結構化欄位裡和 SCOOP 有關的值；0 為空白。</summary>
     private sealed record ScopeColumns
     {
-        public int Lane { get; set; }
+        public int? Lane { get; set; }
 
-        public int Lane1 { get; set; }
+        public int? Lane1 { get; set; }
 
-        public int Alley { get; set; }
+        public int? Alley { get; set; }
 
-        public int Alley1 { get; set; }
+        public int? Alley1 { get; set; }
 
-        public int NoBgn { get; set; }
+        public int? NoBgn { get; set; }
 
-        public int NoBgn1 { get; set; }
+        public int? NoBgn1 { get; set; }
 
-        public int NoEnd { get; set; }
+        public int? NoEnd { get; set; }
 
-        public int NoEnd1 { get; set; }
+        public int? NoEnd1 { get; set; }
 
-        public int Even { get; set; }
+        public int? Even { get; set; }
 
-        public int Floor { get; set; }
+        public int? Floor { get; set; }
 
-        public int Floor1 { get; set; }
+        public int? Floor1 { get; set; }
     }
 
     /// <summary>
@@ -87,7 +87,7 @@ public class DatasetValidator
             }
 
             var expected = ExpectedColumns(scope);
-            var columns = new (string Name, int Expected, int? Actual)[]
+            var columns = new (string Name, int? Expected, int? Actual)[]
             {
                 ("LANE", expected.Lane, row.LaneStart),
                 ("LANE1", expected.Lane1, row.LaneEnd),
@@ -102,7 +102,7 @@ public class DatasetValidator
                 ("FLOOR1", expected.Floor1, row.FloorEnd),
             };
             var differences = columns
-                .Where(c => c.Expected != (c.Actual ?? 0))
+                .Where(c => c.Expected.HasValue && (c.Expected != (c.Actual ?? 0)))
                 .Select(c => $"{c.Name} 依 SCOOP 應為 {c.Expected}，實際為 {c.Actual ?? 0}")
                 .ToList();
             if (differences.Count > 0)
@@ -120,17 +120,24 @@ public class DatasetValidator
         return issues;
     }
 
-    // 郵局依 SCOOP 填欄位的慣例：以上的迄填 9999（雙號 9998）、以下的起填 1（雙號 2）、
-    // 含全部附號填 9999、單一門牌只填起；巷弄端點和前綴巷弄同樣填在 LANE／ALLEY
+    // 只比 SCOOP 明寫的值；巷弄端點和前綴巷弄同樣填在 LANE／ALLEY。
+    // 郵局填的佔位值（以上的迄 9999／9998、以下的起 1／2、含全部附號 9999、樓層以上的 99、以下的 1、單一門牌的迄）
+    // 編碼用不到，為 null 不比，換了寫法也不擋更新
     private static ScopeColumns ExpectedColumns(ScopeText scope)
     {
         var columns = new ScopeColumns
         {
             Lane = scope.Lane ?? 0,
+            Lane1 = 0,
             Alley = scope.Alley ?? 0,
+            Alley1 = 0,
+            NoBgn = 0,
+            NoBgn1 = 0,
+            NoEnd = 0,
+            NoEnd1 = 0,
             Even = scope.Parity,
-            Floor = scope.FloorStart ?? 0,
-            Floor1 = scope.FloorEnd ?? 0,
+            Floor = (scope.FloorKind is ScopeKind.UpTo) ? null : (scope.FloorStart ?? 0),
+            Floor1 = (scope.FloorKind is ScopeKind.From) ? null : (scope.FloorEnd ?? 0),
         };
 
         if (scope.Start is { } start)
@@ -162,18 +169,23 @@ public class DatasetValidator
                     break;
                 default:
                     columns.NoEnd = end.Number;
-                    columns.NoEnd1 = (end.SubNumber == ScopeText.AllSubNumbers) ? 9999 : end.SubNumber;
+                    columns.NoEnd1 = (end.SubNumber == ScopeText.AllSubNumbers) ? null : end.SubNumber;
                     break;
             }
         }
 
-        if (scope.Kind is ScopeKind.From)
+        if (scope.Kind is ScopeKind.Point)
         {
-            columns.NoEnd = (scope.Parity == 2) ? 9998 : 9999;
+            columns.NoEnd = null;
+            columns.NoEnd1 = null;
+        }
+        else if (scope.Kind is ScopeKind.From)
+        {
+            columns.NoEnd = null;
         }
         else if (scope.Kind is ScopeKind.UpTo)
         {
-            columns.NoBgn = (scope.Parity == 2) ? 2 : 1;
+            columns.NoBgn = null;
         }
 
         return columns;
