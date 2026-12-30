@@ -303,6 +303,8 @@ public sealed class PostalInputFormsTests
         Assert.True(validation.IsValid);
         Assert.Equal(expected, validation.ZipCode);
         Assert.Equal(mismatch, validation.Messages.Any(m => m.Contains("郵遞區號")));
+        Assert.Equal("驗證通過", validation.Messages[0]);
+        Assert.Equal(mismatch ? 2 : 1, validation.Messages.Count);
     }
 
     // 3+2 五碼的舊郵遞區號目前不處理（官方資料已下架、無法對照）：開頭寫五碼仍查不到
