@@ -215,7 +215,8 @@ partial struct RocDateTime
 
         // 移除空白
         var text = str.ToString();
-        var emptyRemoved = Regex.Replace(text, @"\s", string.Empty);
+        // 緊湊日期與時間之間的連字號（1141024-1430）和空白一樣拿掉：正規表示式在日與時之間不收分隔，留著會把日期的末位拆成時
+        var emptyRemoved = Regex.Replace(Regex.Replace(text, @"\s", string.Empty), @"^([0-9０-９]{6,7})-(?=[0-9０-９])", "$1");
         var normalized = NormalizeNumerals(emptyRemoved);
 
         var m = GetPattern().Match(emptyRemoved);
