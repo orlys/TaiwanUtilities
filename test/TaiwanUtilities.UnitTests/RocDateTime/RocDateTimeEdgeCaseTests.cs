@@ -675,4 +675,273 @@ public sealed class RocDateTimeEdgeCaseTests
         // Assert
         Assert.Equal("114/03/09", text);
     }
+
+    // ParseExact 讀得回 ToString 用同一個格式寫出的字串；fields 是格式寫到的欄位：1 只有年、2 到月、3 到日、6 到秒，
+    // 沒寫到的欄位是月 1、日 1、00:00:00
+    [Theory]
+    [InlineData(RocDateTimeFormats.ShortDate, 3)]
+    [InlineData(RocDateTimeFormats.LongDate, 3)]
+    [InlineData(RocDateTimeFormats.ShortFull, 6)]
+    [InlineData(RocDateTimeFormats.LongFull, 6)]
+    [InlineData(RocDateTimeFormats.ShortGeneral, 6)]
+    [InlineData(RocDateTimeFormats.LongGeneral, 6)]
+    [InlineData(RocDateTimeFormats.ShortYearMonth, 2)]
+    [InlineData(RocDateTimeFormats.LongYearMonth, 2)]
+    [InlineData(RocDateTimeFormats.EraDate, 3)]
+    [InlineData(RocDateTimeFormats.Date, 3)]
+    [InlineData(RocDateTimeFormats.EraYear, 1)]
+    [InlineData(RocDateTimeFormats.Year, 1)]
+    [InlineData("yyy", 1)]
+    [InlineData("year", 1)]
+    [InlineData("date", 3)]
+    [InlineData("DATE", 3)]
+    [InlineData("full", 6)]
+    [InlineData("FULL", 6)]
+    [InlineData("yyy/MM/dd", 3)]
+    [InlineData("yyyMMdd", 3)]
+    [InlineData("yyy-MM-dd HH:mm:ss", 6)]
+    // 自訂格式裡的「年」「月」「日」本身是格式，年月日各寫兩次
+    [InlineData("yyy年MM月dd日", 3)]
+    [InlineData("民國日期時間", 6)]
+    [InlineData("datetime", 6)]
+    [InlineData("Mdd", 3)]
+    public void ParseExact_OutputOfTheSameFormat_RestoresTheWrittenFields(string format, int fields)
+    {
+        // Arrange
+        RocDateTime[] samples =
+        [
+            new RocDateTime(114, 12, 31, 23, 59, 59),
+            new RocDateTime(113, 2, 29, 9, 5, 7),
+            new RocDateTime(110, 10, 10),
+            new RocDateTime(1, 1, 1),
+            new RocDateTime(-1, 12, 31, 23, 59, 59),
+            new RocDateTime(-4, 6, 9, 9, 5, 7),
+            new RocDateTime(-999, 1, 1),
+            new RocDateTime(999, 12, 31, 23, 59, 59),
+        ];
+
+        foreach (var sample in samples)
+        {
+            var expected = new RocDateTime(
+                sample.Year,
+                (fields >= 2) ? sample.Month : 1,
+                (fields >= 3) ? sample.Day : 1,
+                (fields >= 6) ? sample.Hour : 0,
+                (fields >= 6) ? sample.Minute : 0,
+                (fields >= 6) ? sample.Second : 0);
+
+            // Act
+            var text = sample.ToString(format);
+            var value = RocDateTime.ParseExact(text, format);
+            var parsed = RocDateTime.TryParseExact(text, format, out var tried);
+            var parsedFromList = RocDateTime.TryParseExact(text, [format], out var triedFromList);
+
+            // Assert
+            Assert.True(expected == value, $"'{text}' (format {format}) read as {value:F}, expected {expected:F}");
+            Assert.True(parsed);
+            Assert.Equal(expected, tried);
+            Assert.True(parsedFromList);
+            Assert.Equal(expected, triedFromList);
+        }
+    }
+
+    // 沒寫年的格式讀不出 RocDateTime
+    [Theory]
+    [InlineData(RocDateTimeFormats.ShortTime)]
+    [InlineData(RocDateTimeFormats.LongTime)]
+    [InlineData(RocDateTimeFormats.Time)]
+    [InlineData(RocDateTimeFormats.Month)]
+    [InlineData(RocDateTimeFormats.Day)]
+    [InlineData(RocDateTimeFormats.Hour)]
+    [InlineData(RocDateTimeFormats.Minute)]
+    [InlineData(RocDateTimeFormats.Second)]
+    [InlineData("time")]
+    [InlineData("TIME")]
+    [InlineData("MM")]
+    [InlineData("MM/dd HH:mm")]
+    public void ParseExact_OutputOfFormatWithoutYear_IsRejected(string format)
+    {
+        // Arrange
+        var text = new RocDateTime(114, 12, 31, 23, 59, 59).ToString(format);
+
+        // Act
+        var error = Record.Exception(delegate
+        {
+            RocDateTime.ParseExact(text, format);
+        });
+        var parsed = RocDateTime.TryParseExact(text, format, out var value);
+
+        // Assert
+        Assert.IsType<FormatException>(error);
+        Assert.False(parsed);
+        Assert.Equal(default(RocDateTime), value);
+    }
+
+    [Theory]
+    // 字面字元要完全相同，空白也是
+    [InlineData("114-12-01", "yyy/MM/dd")]
+    [InlineData("114x12x01", "yyy.MM.dd")]
+    [InlineData(" 114/12/01", "d")]
+    [InlineData("114/12/01  10:23:45", "f")]
+    [InlineData("114年12月1日10時23分45秒", "G")]
+    // MM、dd、HH、mm、ss 都是兩位數
+    [InlineData("114/1/01", "yyy/MM/dd")]
+    [InlineData("114/12/1", "yyy/MM/dd")]
+    [InlineData("114/12/01 9:05:07", "f")]
+    // 多出來的字
+    [InlineData("114/12/01x", "yyy/MM/dd")]
+    [InlineData("114/12/01\n", "d")]
+    [InlineData("114/12/01 10:23:45", "d")]
+    // 日期不存在或超出範圍
+    [InlineData("114/02/30", "yyy/MM/dd")]
+    [InlineData("114/13/01", "yyy/MM/dd")]
+    [InlineData("114/12/01 24:00:00", "f")]
+    [InlineData("114/12/01 10:60:00", "f")]
+    [InlineData("000/01/01", "yyy/MM/dd")]
+    [InlineData("^0/01/01", "d")]
+    // 年最多三位數，數字只收半形
+    [InlineData("2025/01/01", "yyy/MM/dd")]
+    [InlineData("１１４/12/01", "yyy/MM/dd")]
+    // 空字串
+    [InlineData("", "d")]
+    // 中文數字要照 ToString 的寫法
+    [InlineData("一一四年", "年")]
+    [InlineData("民國一百十四年", "民國年")]
+    [InlineData("民國114年", "民國年")]
+    [InlineData("民國一百一十年十月十日零時零分零秒", "民國日期時間")]
+    // 民前的寫法跟著格式：數字格式用 ^，D 用「民前」
+    [InlineData("民前4/06/09", "d")]
+    [InlineData("^4年6月9日", "D")]
+    // 同一個欄位寫兩次時要相同
+    [InlineData("114一百一十三年12十二月01一日", "yyy年MM月dd日")]
+    // 不是格式
+    [InlineData("114", "Q")]
+    [InlineData("114", "")]
+    [InlineData("114", " ")]
+    public void ParseExact_TextThatDoesNotMatchTheFormat_IsRejected(string input, string format)
+    {
+        // Act
+        var error = Record.Exception(delegate
+        {
+            RocDateTime.ParseExact(input, format);
+        });
+        var listError = Record.Exception(delegate
+        {
+            RocDateTime.ParseExact(input, format, format);
+        });
+        var parsed = RocDateTime.TryParseExact(input, format, out var value);
+        var parsedFromList = RocDateTime.TryParseExact(input, [format], out _);
+
+        // Assert
+        Assert.IsType<FormatException>(error);
+        Assert.IsType<FormatException>(listError);
+        Assert.False(parsed);
+        Assert.False(parsedFromList);
+        Assert.Equal(default(RocDateTime), value);
+    }
+
+    [Theory]
+    // yyy 是 1 到 3 位數，ToString 寫的是 3 位
+    [InlineData("114/12/01", "yyy/MM/dd", 114, 12, 1)]
+    [InlineData("99/12/01", "yyy/MM/dd", 99, 12, 1)]
+    [InlineData("001/01/01", "yyy/MM/dd", 1, 1, 1)]
+    [InlineData("^4/06/09", "yyy/MM/dd", -4, 6, 9)]
+    // 後面直接接數字時，年的位數依後面的欄位決定
+    [InlineData("991201", "yyyMMdd", 99, 12, 1)]
+    [InlineData("民前四年", RocDateTimeFormats.Year, -4, 1, 1)]
+    [InlineData("民國前四年", RocDateTimeFormats.EraYear, -4, 1, 1)]
+    // g 與 G 兩種寫法都收
+    [InlineData("114/12/01", RocDateTimeFormats.ShortGeneral, 114, 12, 1)]
+    [InlineData("114年12月1日", RocDateTimeFormats.LongGeneral, 114, 12, 1)]
+    public void ParseExact_WrittenDate_ReturnsTheDate(string input, string format, int year, int month, int day)
+    {
+        // Act
+        var value = RocDateTime.ParseExact(input, format);
+
+        // Assert
+        Assert.Equal(new RocDateTime(year, month, day), value);
+    }
+
+    [Theory]
+    [InlineData(new[] { "yyyMMdd", "ddMMyyy" }, 101, 1, 1)]
+    [InlineData(new[] { "ddMMyyy", "yyyMMdd" }, 101, 10, 10)]
+    [InlineData(new[] { "yyy/MM/dd", "Q", "yyyMMdd" }, 101, 1, 1)]
+    public void ParseExact_SeveralFormats_FirstMatchingFormatWins(string[] formats, int year, int month, int day)
+    {
+        // Act
+        var value = RocDateTime.ParseExact("1010101", formats);
+        var parsed = RocDateTime.TryParseExact("1010101", formats, out var tried);
+
+        // Assert
+        Assert.Equal(new RocDateTime(year, month, day), value);
+        Assert.True(parsed);
+        Assert.Equal(new RocDateTime(year, month, day), tried);
+    }
+
+    [Fact]
+    public void ParseExact_NoFormatMatches_IsRejected()
+    {
+        // Arrange
+        string[][] formatLists =
+        [
+            ["yyy/MM/dd", RocDateTimeFormats.ShortDate, RocDateTimeFormats.LongDate],
+            [],
+        ];
+
+        foreach (var formats in formatLists)
+        {
+            // Act
+            var error = Record.Exception(delegate
+            {
+                RocDateTime.ParseExact("114-12-01", formats);
+            });
+            var parsed = RocDateTime.TryParseExact("114-12-01", formats, out _);
+
+            // Assert
+            Assert.IsType<FormatException>(error);
+            Assert.False(parsed);
+        }
+    }
+
+    [Fact]
+    public void ParseExact_NullArgument_ThrowsArgumentNullException()
+    {
+        // Act
+        var nullText = Record.Exception(delegate
+        {
+            RocDateTime.ParseExact(null!, "d");
+        });
+        var nullFormat = Record.Exception(delegate
+        {
+            RocDateTime.ParseExact("114/12/01", (string)null!);
+        });
+        var nullFormats = Record.Exception(delegate
+        {
+            RocDateTime.ParseExact("114/12/01", (string[])null!);
+        });
+        var nullInFormats = Record.Exception(delegate
+        {
+            RocDateTime.ParseExact("114/12/01", "d", null!);
+        });
+        var tryNullFormat = Record.Exception(delegate
+        {
+            RocDateTime.TryParseExact("114/12/01", (string)null!, out _);
+        });
+        var tryNullFormats = Record.Exception(delegate
+        {
+            RocDateTime.TryParseExact("114/12/01", (string[])null!, out _);
+        });
+        var tryNullText = RocDateTime.TryParseExact(null, "d", out _);
+        var tryNullTextFromList = RocDateTime.TryParseExact(null, ["d"], out _);
+
+        // Assert
+        Assert.Equal("s", Assert.IsType<ArgumentNullException>(nullText).ParamName);
+        Assert.Equal("format", Assert.IsType<ArgumentNullException>(nullFormat).ParamName);
+        Assert.Equal("formats", Assert.IsType<ArgumentNullException>(nullFormats).ParamName);
+        Assert.Equal("formats", Assert.IsType<ArgumentNullException>(nullInFormats).ParamName);
+        Assert.Equal("format", Assert.IsType<ArgumentNullException>(tryNullFormat).ParamName);
+        Assert.Equal("formats", Assert.IsType<ArgumentNullException>(tryNullFormats).ParamName);
+        Assert.False(tryNullText);
+        Assert.False(tryNullTextFromList);
+    }
 }
