@@ -50,7 +50,8 @@ partial struct RocDateTime
     /// <item><description>開頭可加「民國」；民前寫成「民前」「民國前」「前」、<c>^</c> 或 <c>-</c>。</description></item>
     /// <item><description>有分隔的日期：年 1–3 位、月與日 1–2 位，用「年」「月」「日」、<c>/</c> 或 <c>-</c> 分隔，可以混用或省略其中一個（<c>114年10-24</c>、<c>114/1024</c>）。</description></item>
     /// <item><description>緊湊日期：6 位數是 yyMMdd、7 位數是 yyyMMdd；直接接時間時，時寫兩位數再接分、秒，總位數偶數時日期取 6 位、奇數取 7 位（<c>11410241430</c>）；
-    /// 時只有一位數時後面要接 <c>:</c>、<c>-</c>、「時」或「點」（<c>11410249:30</c>）。拆不出合法的月、日、時、分、秒就是格式錯誤。
+    /// 時只有一位數時後面要接 <c>:</c>、<c>-</c>、「時」或「點」（<c>11410249:30</c>），或是 8 位數拆成 6 位日期不合法，改讀成 7 位日期加一位數的時（<c>11410249</c>）。
+    /// 拆不出合法的月、日、時、分、秒就是格式錯誤。
     /// 少於 6 位數時月與日可以只有一位數（<c>11410</c> 是民國 11 年 4 月 10 日）。</description></item>
     /// <item><description>時間接在日期後面，可以直接相連或隔空白，緊湊日期後面也可以隔 <c>-</c>（<c>990101 9</c>、<c>1141024-1430</c>）；
     /// 時、分、秒用 <c>:</c>、<c>-</c>、「時」「點」「分」「秒」分隔或不分隔。</description></item>
@@ -63,7 +64,7 @@ partial struct RocDateTime
     /// <item><description>剛好四位數、介於 1800–2099，後面接 <c>/</c>、<c>-</c>、「年」或空白（<c>2025/1024</c>）。</description></item>
     /// <item><description>8、10、12 或 14 位數，後面是結尾或空白，整段讀得成年份在 1800–2099 的 yyyyMMdd、yyyyMMddHH、yyyyMMddHHmm 或 yyyyMMddHHmmss（<c>20251024</c>）。</description></item>
     /// </list>
-    /// 1800 年以前、2099 年以後的年份只用一個分隔或寫成 8 位數時不會被認成西元，照民國的寫法讀（<c>1799/1231</c> 是民國 179 年 9 月 1 日 2:31，<c>17010101</c> 是民國 17 年 1 月 1 日 1 時）。
+    /// 1800 年以前、2099 年以後的年份只用一個分隔或寫成 8 位數時不會被認成西元，照民國的寫法讀（<c>1799/1231</c> 是民國 179 年 9 月 1 日 2:31，<c>17010101</c> 是民國 17 年 1 月 1 日 1 時，<c>21001231</c> 是民國 210 年 1 月 23 日 1 時）。
     /// </remarks>
     public static RocDateTime Parse(string s)
     {
@@ -291,7 +292,8 @@ partial struct RocDateTime
         // 正規表示式自己拆會把月、日拆成一位數（17991231 → 民國 17 年 9 月 9 日 12:31）。
         // - 6 或 7 位數後面接空白或連字號：整段是日期（yyMMdd、yyyMMdd），分隔後面是時間（990101 9、1141024-1430）；
         // - 其餘：偶數位時前 6 位、奇數位時前 7 位是日期，剩下的是兩位數的時再接分、秒；
-        //   時只有一位數時後面要接「-」「:」或「時」（11410249:30），這時改取另一種長度的日期。
+        //   時只有一位數時後面要接「-」「:」或「時」（11410249:30），這時改取另一種長度的日期；
+        //   8 位數拆成 6 位日期不合法時，也可以讀成 7 位日期加一位數的時（11410249）。7 位數照舊是 yyyMMdd。
         // 拆不出合法的月、日、時、分、秒回傳 null；不是這種寫法原樣回傳
         static string? ExpandCompactDate(string text)
         {
@@ -321,7 +323,8 @@ partial struct RocDateTime
             {
                 var time = digits.Substring(Math.Min(dateLength, digits.Length));
                 var hourLength = (time.Length % 2 == 0) ? 2 : 1;
-                if ((dateLength > digits.Length) || (time.Length > 6) || ((hourLength == 1) && !timeFollows))
+                if ((dateLength > digits.Length) || (time.Length > 6) ||
+                    ((hourLength == 1) && !timeFollows && !((dateLength == 7) && (time.Length == 1))))
                 {
                     continue;
                 }

@@ -245,9 +245,7 @@ public sealed class RocDateTimeEdgeCaseTests
     // 緊湊寫法照位數拆：偶數位是 yyMMdd、奇數位是 yyyMMdd，後面是兩位數的時、分、秒；兩種拆法都不合法就丟例外
     [InlineData("19991231-1")]
     [InlineData("17991231")]
-    [InlineData("21001231")]
     [InlineData("114102")]
-    [InlineData("11410249")]
     // 其他認不得的寫法：無效字元、四位數的民國年、日期與時間黏在一起的西元
     [InlineData("114.10.24")]
     [InlineData("１１４／１０／２４")]
@@ -351,6 +349,8 @@ public sealed class RocDateTimeEdgeCaseTests
     [InlineData("20010114:30", 20, 1, 1, 14, 30, 0)]
     [InlineData("20010114時", 20, 1, 1, 14, 0, 0)]
     [InlineData("11410249:30", 114, 10, 24, 9, 30, 0)]
+    // 8 位數拆成 6 位日期不合法時，讀成 7 位日期加一位數的時
+    [InlineData("11410249", 114, 10, 24, 9, 0, 0)]
     // 說明頁「要注意」的兩種寫法
     [InlineData("200101 14:00", 20, 1, 1, 14, 0, 0)]
     [InlineData("20010114:00", 20, 1, 1, 14, 0, 0)]
@@ -430,6 +430,7 @@ public sealed class RocDateTimeEdgeCaseTests
     [Theory]
     [InlineData("1799/1231", 179, 9, 1, 2, 31, 0)]
     [InlineData("17010101", 17, 1, 1, 1, 0, 0)]
+    [InlineData("21001231", 210, 1, 23, 1, 0, 0)]
     [InlineData("21010101", 21, 1, 1, 1, 0, 0)]
     public void TryParse_GregorianYearOutsideTheRejectedRange_IsSplitAsAnRocDate(
         string input,

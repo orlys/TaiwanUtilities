@@ -86,7 +86,7 @@ Neither the `IFormatProvider` argument of `Parse` nor the current culture affect
 
 - **Before the era**: the string may start with 民國; years before the era are written 民前, 民國前, 前, `^` or `-`, as in 民前4年6月9日 or ^0040609.
 - **Separated dates**: a 1- to 3-digit year and a 1- or 2-digit month and day, separated by 年, 月 and 日, `/` or `-`, mixed or with one separator left out, as in 114年10-24 or 114/1024.
-- **Compact dates**: 6 digits are `yyMMdd` and 7 digits `yyyMMdd`. When the time follows directly, the hour has two digits and is followed by minutes and seconds; an even total takes a 6-digit date and an odd total a 7-digit one, as in 11410241430. A one-digit hour must be followed by `:`, `-`, 時 or 點, as in 11410249:30. If no split gives a valid month, day, hour, minute and second, `Parse` throws. With fewer than 6 digits the month and day can have one digit: 11410 is April 10 of ROC year 11.
+- **Compact dates**: 6 digits are `yyMMdd` and 7 digits `yyyMMdd`. When the time follows directly, the hour has two digits and is followed by minutes and seconds; an even total takes a 6-digit date and an odd total a 7-digit one, as in 11410241430. A one-digit hour must be followed by `:`, `-`, 時 or 點, as in 11410249:30, unless the run has 8 digits and the 6-digit date is invalid: then it reads as a 7-digit date and a one-digit hour, so 11410249 is 9:00 on October 24 of ROC year 114. If no split gives a valid month, day, hour, minute and second, `Parse` throws. With fewer than 6 digits the month and day can have one digit: 11410 is April 10 of ROC year 11.
 - **Time**: after the date, either directly or after whitespace, and after a compact date also after `-`, as in 990101 9 or 1141024-1430. Hours, minutes and seconds are separated by `:`, `-`, 時, 點, 分 and 秒, or not at all.
 - **Whitespace**: removed before matching; after a compact date it marks where the time starts, and between two Chinese numerals it keeps them apart, so 一一四/十/二十四 十四:三十 is 14:30.
 
@@ -96,7 +96,7 @@ Gregorian dates throw `FormatException`, judged by the first run of digits after
 - Exactly four digits from 1800 to 2099 followed by `/`, `-`, 年 or whitespace, as in 2025/1024 or 2025 1024.
 - A run of 8, 10, 12 or 14 digits that ends the string or is followed by whitespace and reads in full as `yyyyMMdd`, `yyyyMMddHH`, `yyyyMMddHHmm` or `yyyyMMddHHmmss` with a year from 1800 to 2099, such as 20251024.
 
-Years before 1800 or after 2099 written with one separator or as 8 digits aren't recognized as Gregorian and are read as ROC forms: 1799/1231 reads as 2:31 on September 1 of ROC year 179, and 17010101 as 1:00 on January 1 of ROC year 17. The [pitfalls](#pitfalls) show how to convert Gregorian strings.
+Years before 1800 or after 2099 written with one separator or as 8 digits aren't recognized as Gregorian and are read as ROC forms: 1799/1231 reads as 2:31 on September 1 of ROC year 179, 17010101 as 1:00 on January 1 of ROC year 17, and 21001231 as 1:00 on January 23 of ROC year 210. The [pitfalls](#pitfalls) show how to convert Gregorian strings.
 
 ## What format strings are available? {#formats}
 
