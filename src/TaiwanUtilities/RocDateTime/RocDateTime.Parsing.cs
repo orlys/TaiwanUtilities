@@ -217,17 +217,22 @@ partial struct RocDateTime
         }
 
         var text = str.ToString();
-        var emptyRemoved = RemoveSpaces(text);
         // 先換數字再去空白；先去空白會把「二十四 十四」併成一段，換成 64
-        var normalized = RemoveSpaces(NormalizeNumerals(text));
+        var normalized = NormalizeNumerals(text).Trim();
+        var expanded = ExpandCompactDate(normalized);
 
-        // 空白隔開的兩段中文數字，原樣去掉空白就黏成一段（二 十四 → 二十四），只比對換過數字的字串
-        var m = Regex.IsMatch(text, $"[{CHINESE_NUMERALS}]\\s+[{CHINESE_NUMERALS}]") ? Match.Empty : GetPattern().Match(emptyRemoved);
-        if (!m.Success)
+        // 原樣比對只留給含中文數字的寫法（二〇〇一〇一十四時 整段換不成阿拉伯數字）；緊湊日期照固定位數拆開，
+        // 空白隔開的兩段中文數字原樣去掉空白會黏成一段（二 十四 → 二十四），這兩種只比對換過數字的字串
+        var m = ((expanded == normalized) &&
+                (text.IndexOfAny(CHINESE_NUMERALS.ToCharArray()) >= 0) &&
+                !Regex.IsMatch(text, $"[{CHINESE_NUMERALS}]\\s+[{CHINESE_NUMERALS}]"))
+            ? GetPattern().Match(Regex.Replace(text, @"\s", string.Empty))
+            : Match.Empty;
+        if (!m.Success && (expanded is not null))
         {
             // 原樣比對不到時，把全形數字與中文數字（一百一十、十二）換成阿拉伯數字再試一次；
             // ToString("日期")、ToString("民國日期") 的輸出就屬於這種寫法
-            m = GetPattern().Match(normalized);
+            m = GetPattern().Match(Regex.Replace(expanded, @"\s", string.Empty));
         }
 
         if (!m.Success || IsGregorianDate(NormalizeNumerals(text)))
@@ -266,10 +271,32 @@ partial struct RocDateTime
 
         return true;
 
-        // 移除空白；緊湊日期與時間之間的連字號（1141024-1430）也和空白一樣拿掉：正規表示式在日與時之間不收分隔，留著會把日期的末位拆成時
-        static string RemoveSpaces(string value)
+        // 6 或 7 位數的緊湊日期後面接空白或連字號時，分隔是日期與時間的分界：日期照 yyMMdd、yyyMMdd 改寫成「年月日」，
+        // 時間接在「日」後面，去掉空白後不會跟日期黏在一起（990101 9 → 99年01月01日9，不會讀成 990/10/19）。
+        // 日期的月或日不合法回傳 null；不是這種寫法原樣回傳
+        static string? ExpandCompactDate(string text)
         {
-            return Regex.Replace(Regex.Replace(value, @"\s", string.Empty), @"^([0-9０-９]{6,7})-(?=[0-9０-９])", "$1");
+            var match = Regex.Match(text, @"^(?<PREFIX>(民[國国]?)?[前\-\^]?)(?<DATE>[0-9]{6,7})(\s*-\s*|\s+)(?<TIME>.*)$", RegexOptions.Singleline);
+            if (!match.Success)
+            {
+                return text;
+            }
+
+            return FormatDate(match.Groups["DATE"].Value) is { } date
+                ? match.Groups["PREFIX"].Value + date + match.Groups["TIME"].Value
+                : null;
+        }
+
+        // yyMMdd、yyyMMdd 改寫成「年月日」；月不在 1–12 或日不在 1–31 時回傳 null
+        static string? FormatDate(string digits)
+        {
+            var yearLength = digits.Length - 4;
+            var month = digits.Substring(yearLength, 2);
+            var day = digits.Substring(yearLength + 2, 2);
+            return (int.Parse(month, CultureInfo.InvariantCulture) is >= 1 and <= 12) &&
+                (int.Parse(day, CultureInfo.InvariantCulture) is >= 1 and <= 31)
+                ? $"{digits.Substring(0, yearLength)}年{month}月{day}日"
+                : null;
         }
 
         static int ParseNumeric(Match match, string groupName, bool throwError, int defaultValue)
