@@ -106,6 +106,9 @@ internal static partial class PageLayout
     /// <summary>
     /// 組出版頭的搜尋區塊：預設 <c>hidden</c>，由 search.js 顯示；索引跟著頁面語言，介面文字放在 data 屬性給 search.js 用。
     /// </summary>
+    /// <remarks>
+    /// 結果清單會在框內捲動，瀏覽器會把可捲動的區塊排進 Tab 順序；<c>tabindex="-1"</c> 讓 Tab 直接離開搜尋區塊，選項用方向鍵選。
+    /// </remarks>
     public static string BuildSearch(ContentPage page)
     {
         var text = UiText.For(page.Language);
@@ -115,7 +118,7 @@ internal static partial class PageLayout
             + $" data-count=\"{Encode(text.SearchResultCountFormat)}\" data-one=\"{Encode(text.SearchSingleResult)}\" data-none=\"{Encode(text.SearchNoResults)}\">\n"
             + $"<label for=\"search-input\">{Encode(text.SearchLabel)}</label>\n"
             + "<input id=\"search-input\" type=\"search\" role=\"combobox\" aria-expanded=\"false\" aria-controls=\"search-results\" aria-autocomplete=\"list\" autocomplete=\"off\">\n"
-            + $"<ul id=\"search-results\" role=\"listbox\" aria-label=\"{Encode(text.SearchResultsLabel)}\" hidden></ul>\n"
+            + $"<ul id=\"search-results\" role=\"listbox\" aria-label=\"{Encode(text.SearchResultsLabel)}\" tabindex=\"-1\" hidden></ul>\n"
             + "<p class=\"sr-only\" aria-live=\"polite\"></p>\n"
             + "</div>\n";
     }

@@ -80,8 +80,8 @@
       link.setAttribute("role", "option");
       link.href = entry.u;
       link.tabIndex = -1;
-      title.textContent = entry.p;
-      link.append(title, " ", entry.h);
+      title.textContent = entry.h || entry.p;
+      link.append(title, entry.h && " — " + entry.p);
       item.append(link);
 
       return item;
