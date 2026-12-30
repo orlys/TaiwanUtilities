@@ -55,10 +55,10 @@ internal sealed class PostalRule
     /// <summary>範圍說明</summary>
     public string? Scope { get; set; }
 
-    /// <summary>投遞單位</summary>
+    /// <summary>大宗戶或大樓名稱；只有專屬郵遞區號的機構或建築才有</summary>
     public string? Department { get; set; }
 
-    /// <summary>郵局</summary>
+    /// <summary>投遞單位（郵局的投遞股與路線）</summary>
     public string? Office { get; set; }
 
     /// <summary>

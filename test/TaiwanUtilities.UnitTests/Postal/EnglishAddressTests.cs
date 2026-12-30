@@ -405,13 +405,81 @@ public class EnglishAddressTests
     public void ToEnglish_VillageAddressWithoutRoad_UsesOfficialVillageName()
     {
         // Arrange
-        var address = PostalAddress.Parse("臺北市文山區木柵里10鄰5號");
+        var address = PostalAddress.Parse("臺北市文山區木柵里5號");
 
         // Act
         var english = address.ToEnglish();
 
         // Assert
         Assert.Equal("No. 5, Muzha Vil., Wenshan Dist., Taipei City", english);
+    }
+
+    // 中華郵政「地址英譯寫法」對照表：室 Rm.、衖 Sub-Alley、鄰 Neighborhood
+    // https://www.post.gov.tw/post/internet/Postal/sz_a_e_ta1.jsp
+    [Theory]
+    [InlineData(
+        "臺北市中正區忠孝東路一段1號5樓501室",
+        "Rm. 501, 5F., No. 1, Sec. 1, Zhongxiao E. Rd., Zhongzheng Dist., Taipei City")]
+    [InlineData(
+        "臺北市大安區忠孝東路三段217巷3弄5衖1號",
+        "No. 1, Sub-Alley 5, Aly. 3, Ln. 217, Sec. 3, Zhongxiao E. Rd., Da'an Dist., Taipei City")]
+    [InlineData(
+        "臺北市文山區木柵里10鄰5號",
+        "No. 5, Neighborhood 10, Muzha Vil., Wenshan Dist., Taipei City")]
+    public void ToEnglish_RoomSubAlleyOrNeighborhood_UsesChunghwaPostTerms(string chinese, string expected)
+    {
+        // Arrange
+        var address = PostalAddress.Parse(chinese);
+
+        // Act
+        var english = address.ToEnglish();
+
+        // Assert
+        Assert.Equal(expected, english);
+    }
+
+    [Fact]
+    public void ToEnglish_NeighborhoodOnARoadAddress_IsDroppedWithTheVillage()
+    {
+        // Arrange
+        // 鄰是村里的一部分：有路名時村里不輸出，鄰也不輸出
+        var address = PostalAddress.Parse("臺北市中正區黎明里5鄰忠孝東路一段1號");
+
+        // Act
+        var english = address.ToEnglish();
+
+        // Assert
+        Assert.Equal("No. 1, Sec. 1, Zhongxiao E. Rd., Zhongzheng Dist., Taipei City", english);
+    }
+
+    [Theory]
+    [InlineData("臺北市中正區忠孝東路一段1號地下1樓", "B1F., No. 1, Sec. 1, Zhongxiao E. Rd., Zhongzheng Dist., Taipei City")]
+    [InlineData("臺北市中正區忠孝東路一段1號地下2樓之3", "B2F.-3, No. 1, Sec. 1, Zhongxiao E. Rd., Zhongzheng Dist., Taipei City")]
+    [InlineData("新北市板橋區實踐路5號B1樓", "B1F., No. 5, Shijian Rd., Banqiao Dist., New Taipei City")]
+    public void ToEnglish_BasementFloor_WritesTheFloorWithB(string chinese, string expected)
+    {
+        // Arrange
+        var address = PostalAddress.Parse(chinese);
+
+        // Act
+        var english = address.ToEnglish();
+
+        // Assert
+        Assert.Equal(expected, english);
+    }
+
+    [Fact]
+    public void ToEnglish_UnitCodeAfterTheFloor_KeepsTheFloor()
+    {
+        // Arrange
+        // 「5樓B3」是 5 樓的 B3 戶，不是地下 3 樓
+        var address = PostalAddress.Parse("臺北市信義區市府路1號5樓B3");
+
+        // Act
+        var english = address.ToEnglish();
+
+        // Assert
+        Assert.Equal("5F., No. 1, Shifu Rd., Xinyi Dist., Taipei City", english);
     }
 
     [Fact]

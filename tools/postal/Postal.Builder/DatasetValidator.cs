@@ -6,6 +6,8 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 
+using TaiwanUtilities;
+
 /// <summary>
 /// 驗證郵遞區號資料集的工具類別
 /// </summary>
@@ -31,6 +33,162 @@ public class DatasetValidator
         public bool IsValid { get; set; }
         public List<ValidationIssue> Issues { get; set; } = new();
         public Dictionary<string, object> Statistics { get; set; } = new();
+    }
+
+    /// <summary>rall1 結構化欄位裡和 SCOOP 有關的值；0 為空白。</summary>
+    private sealed record ScopeColumns
+    {
+        public int? Lane { get; set; }
+
+        public int? Lane1 { get; set; }
+
+        public int? Alley { get; set; }
+
+        public int? Alley1 { get; set; }
+
+        public int? NoBgn { get; set; }
+
+        public int? NoBgn1 { get; set; }
+
+        public int? NoEnd { get; set; }
+
+        public int? NoEnd1 { get; set; }
+
+        public int? Even { get; set; }
+
+        public int? Floor { get; set; }
+
+        public int? Floor1 { get; set; }
+    }
+
+    /// <summary>
+    /// 逐筆比對 rall1 的 SCOOP 和結構化欄位；SCOOP 不符已知文法，或欄位不是依 SCOOP 照慣例填的，都列出來。
+    /// </summary>
+    /// <remarks>
+    /// 產生器依 SCOOP 編碼，這項檢查確認 SCOOP 的寫法全都認得，且郵局填欄位的慣例沒變；
+    /// 有列出任何一筆，就代表資料出現產生器不懂的寫法，不能產出 PostalData.g.cs。
+    /// </remarks>
+    internal static List<ValidationIssue> CheckScopeColumns(IEnumerable<PostalRuleData> rows)
+    {
+        var issues = new List<ValidationIssue>();
+        foreach (var row in rows)
+        {
+            var location = $"{row.City}{row.Area}{row.Road}「{row.Scope}」";
+            if (!ScopeText.TryParse(row.Scope, out var scope))
+            {
+                issues.Add(new ValidationIssue
+                {
+                    Severity = "Error",
+                    Category = "Scope",
+                    Message = "SCOOP 不符已知文法",
+                    Location = location,
+                });
+                continue;
+            }
+
+            var expected = ExpectedColumns(scope);
+            var columns = new (string Name, int? Expected, int? Actual)[]
+            {
+                ("LANE", expected.Lane, row.LaneStart),
+                ("LANE1", expected.Lane1, row.LaneEnd),
+                ("ALLEY", expected.Alley, row.AlleyStart),
+                ("ALLEY1", expected.Alley1, row.AlleyEnd),
+                ("NO_BGN", expected.NoBgn, row.NumberStart),
+                ("NO_BGN1", expected.NoBgn1, row.NumberStartSub),
+                ("NO_END", expected.NoEnd, row.NumberEnd),
+                ("NO_END1", expected.NoEnd1, row.NumberEndSub),
+                ("EVEN", expected.Even, row.EvenOdd),
+                ("FLOOR", expected.Floor, row.FloorStart),
+                ("FLOOR1", expected.Floor1, row.FloorEnd),
+            };
+            var differences = columns
+                .Where(c => c.Expected.HasValue && (c.Expected != (c.Actual ?? 0)))
+                .Select(c => $"{c.Name} 依 SCOOP 應為 {c.Expected}，實際為 {c.Actual ?? 0}")
+                .ToList();
+            if (differences.Count > 0)
+            {
+                issues.Add(new ValidationIssue
+                {
+                    Severity = "Error",
+                    Category = "Scope",
+                    Message = string.Join("；", differences),
+                    Location = location,
+                });
+            }
+        }
+
+        return issues;
+    }
+
+    // 只比 SCOOP 明寫的值；巷弄端點和前綴巷弄同樣填在 LANE／ALLEY。
+    // 郵局填的佔位值（以上的迄 9999／9998、以下的起 1／2、含全部附號 9999、樓層以上的 99、以下的 1、單一門牌的迄）
+    // 編碼用不到，為 null 不比，換了寫法也不擋更新
+    private static ScopeColumns ExpectedColumns(ScopeText scope)
+    {
+        var columns = new ScopeColumns
+        {
+            Lane = scope.Lane ?? 0,
+            Lane1 = 0,
+            Alley = scope.Alley ?? 0,
+            Alley1 = 0,
+            NoBgn = 0,
+            NoBgn1 = 0,
+            NoEnd = 0,
+            NoEnd1 = 0,
+            Even = scope.Parity,
+            Floor = (scope.FloorKind is ScopeKind.UpTo) ? null : (scope.FloorStart ?? 0),
+            Floor1 = (scope.FloorKind is ScopeKind.From) ? null : (scope.FloorEnd ?? 0),
+        };
+
+        if (scope.Start is { } start)
+        {
+            switch (start.Unit)
+            {
+                case ScopeUnit.Lane:
+                    columns.Lane = start.Number;
+                    break;
+                case ScopeUnit.Alley:
+                    columns.Alley = start.Number;
+                    break;
+                default:
+                    columns.NoBgn = start.Number;
+                    columns.NoBgn1 = start.SubNumber;
+                    break;
+            }
+        }
+
+        if ((scope.End is { } end) && (scope.Kind is not ScopeKind.Point))
+        {
+            switch (end.Unit)
+            {
+                case ScopeUnit.Lane:
+                    columns.Lane1 = end.Number;
+                    break;
+                case ScopeUnit.Alley:
+                    columns.Alley1 = end.Number;
+                    break;
+                default:
+                    columns.NoEnd = end.Number;
+                    columns.NoEnd1 = (end.SubNumber == ScopeText.AllSubNumbers) ? null : end.SubNumber;
+                    break;
+            }
+        }
+
+        if (scope.Kind is ScopeKind.Point)
+        {
+            columns.NoEnd = null;
+            columns.NoEnd1 = null;
+        }
+        else if (scope.Kind is ScopeKind.From)
+        {
+            columns.NoEnd = null;
+        }
+        else if (scope.Kind is ScopeKind.UpTo)
+        {
+            columns.NoBgn = null;
+        }
+
+        return columns;
     }
 
     /// <summary>
