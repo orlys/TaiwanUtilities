@@ -69,7 +69,7 @@ Numeric formats mark years before the era with `^` (`RocDateTime.BeforeEraSymbol
 
 ## How do I parse an ROC date string? {#parse}
 
-`RocDateTime.Parse` understands 114/10/24 with slashes or hyphens, the compact 1141024, 民國114年10月24日 and 民前4年6月9日, as well as forms written in Chinese numerals or full-width digits, optionally followed by a time. Unrecognized strings and dates that don't exist throw `FormatException`; use `TryParse` if you'd rather not handle exceptions. A Gregorian 2025-10-24, however, is parsed as an ROC year without any exception.
+`RocDateTime.Parse` understands 114/10/24 with slashes or hyphens, the compact 1141024, 民國114年10月24日 and 民前4年6月9日, as well as forms written in Chinese numerals or full-width digits, optionally followed by a time. Unrecognized strings, Gregorian dates and dates that don't exist all throw `FormatException`; use `TryParse` if you'd rather not handle exceptions.
 
 ```csharp Parse ROC dates
 DateTime slash = RocDateTime.Parse("114/10/24");                   // 2025-10-24
@@ -82,7 +82,7 @@ DateTime withTime = RocDateTime.Parse("114/10/24 14:30");          // 2025-10-24
 bool ok = RocDateTime.TryParse("88/02/29", out _);                 // false (ROC year 88 has no February 29)
 ```
 
-Whitespace in the string is removed first, and neither the `IFormatProvider` argument of `Parse` nor the current culture affects the result. Don't pass Gregorian date strings to `Parse`; the [pitfalls](#pitfalls) explain why.
+Whitespace in the string is removed first, and neither the `IFormatProvider` argument of `Parse` nor the current culture affects the result. A string whose year has four digits is treated as a Gregorian date; the [pitfalls](#pitfalls) show how to convert one.
 
 ## What format strings are available? {#formats}
 
@@ -137,9 +137,9 @@ So even when your code runs on a cloud host set to UTC, `RocDateTime.Today` is s
 
 ## Common pitfalls {#pitfalls}
 
-Most `RocDateTime` problems come from input: Gregorian strings parsed as ROC years, UTC times read from a database without a time zone marker, and default values such as `DateTime.MinValue`. On output, watch out for 年, 月 and 日 inside custom formats, format strings copied from `DateTime`, and how JSON writes the value.
+Most `RocDateTime` problems come from input: Gregorian strings passed to `Parse`, UTC times read from a database without a time zone marker, and default values such as `DateTime.MinValue`. On output, watch out for 年, 月 and 日 inside custom formats, format strings copied from `DateTime`, and how JSON writes the value.
 
-- **Passing a Gregorian date string to `RocDateTime.Parse`**: `Parse("2025/10/24")` throws `FormatException`, but `Parse("2025-10-24")` doesn't throw — it parses as May 1 of ROC year 202. Parse Gregorian strings with `DateTime.Parse` or `DateTime.ParseExact` first, then assign the result to a `RocDateTime`.
+- **Passing a Gregorian date string to `RocDateTime.Parse`**: `Parse` reads only ROC years, so 2025/10/24, 2025-10-24 and 20251024 all throw `FormatException`. Parse Gregorian strings with `DateTime.Parse` or `DateTime.ParseExact` first, then assign the result to a `RocDateTime`.
 - **Converting UTC times from a database directly**: a `DateTime` read from a database is usually `Unspecified`, so it is treated as Taipei time and ends up 8 hours off. If the stored value is UTC, mark it with `DateTime.SpecifyKind(value, DateTimeKind.Utc)` first, or store a `DateTimeOffset` instead.
 - **Using `DateTime.MinValue` to mean "no date"**: it is outside the supported range and throws `ArgumentOutOfRangeException` on conversion; conversely, `default(RocDateTime)` is January 1 of ROC year 1, which isn't an empty value either. Use `RocDateTime?` when there is no date; `RocDateTime.From(DateTime?)` returns `null` when given `null`.
 - **Writing 年, 月 or 日 literally in a custom format**: these characters are format strings themselves, so `ToString("yyy年MM月dd日")` gives `112一百一十二年03三月05五日`. For 112年3月5日 use `D`; for the zero-padded 112年03月05日 use string interpolation: `$"{date:yyy}年{date:MM}月{date:dd}日"`.

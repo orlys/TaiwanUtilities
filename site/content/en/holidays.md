@@ -98,7 +98,8 @@ RocHolidayDataSet.Add(
 // Mark a day as not a day off
 RocHolidayDataSet.Remove(new RocDateTime(114, 12, 24));
 
-// Update from the internet: fetch the holiday file from this project's GitHub Release first, then fill in from the government open data platform if this year or next year is still missing
+// Update from the internet: fetch the holiday file from this project's GitHub Release first, then fill in from the government open data platform if this year or next year is still missing;
+// throws HttpRequestException when it can't connect, and the existing data stays as it was
 await RocHolidayDataSet.UpdateAsync();
 
 // Update from your own CSV file or stream
@@ -109,7 +110,7 @@ await RocHolidayDataSet.UpdateFromStreamAsync(stream);
 RocHolidayDataSet.Reload();
 ```
 
-The CSV starts with a header line; each following line holds the date (`yyyyMMdd`), whether it is a day off (`true` or `false`), who it applies to (`all`, `labor`, `soldier`, `teacher` or `none`) and a description, separated by commas — the same layout as the files in this project's `data/holidays/`. `UpdateAsync` is the only method in the package that goes online; see the FAQ entry on [whether it reads files or goes online at run time](/en/faq#offline).
+Each of the three update methods replaces whole years of previously updated data with the years it reads, while changes made with `Add` and `Remove` stay in effect. The CSV starts with a header line; each following line holds the date (`yyyyMMdd`), whether it is a day off (`true` or `false`), who it applies to (`all`, `labor`, `soldier`, `teacher` or `none`) and a description, separated by commas — the same layout as the files in this project's `data/holidays/`. `UpdateAsync` is the only method in the package that goes online; see the FAQ entry on [whether it reads files or goes online at run time](/en/faq#offline).
 
 ## What isn't in the office calendar? {#limits}
 
@@ -120,12 +121,12 @@ The office calendar is the full-year calendar that the Directorate-General of Pe
 
 ## Common pitfalls {#pitfalls}
 
-Problems with holiday data usually come from looking only at `IsHoliday`, querying years with no data, or assuming that a run-time update always succeeds and is kept. Year parameters on `RocHolidayDataSet` are Gregorian, `UpdateAsync` doesn't throw when the network is unreachable, and holidays added by hand affect the whole process.
+Problems with holiday data usually come from looking only at `IsHoliday`, querying years with no data, or assuming that a run-time update always succeeds and is kept. Year parameters on `RocHolidayDataSet` are Gregorian, `UpdateAsync` throws `HttpRequestException` when the network is unreachable, and holidays added by hand affect the whole process.
 
 - **Looking only at `IsHoliday`, not `Role`**: Armed Forces Day on September 3, 2025 (ROC 114), has `IsHoliday` set to `true`, but `Role` is `Soldier`, and ordinary office workers work as usual. When counting workdays for workers, check `holiday.IsHoliday && holiday.Role.HasFlag(RocHolidayRole.Labor)` instead.
 - **Querying years with no data**: unless you've added or updated data, every day before ROC year 87 and after the last embedded year returns `RocHoliday.None`, so even weekends have `IsHoliday` set to `false`. Check with `RocHolidayDataSet.ContainsYear` that the year has data before querying it.
 - **Passing an ROC year as the year parameter**: `RocHolidayDataSet.ContainsYear(114)` returns `false` because the parameter is a Gregorian year; pass `2025`. `EmbeddedMinYear` and `EmbeddedMaxYear` are Gregorian years too.
-- **Expecting `UpdateAsync` to throw when it fails**: when the network is unreachable, the request times out, the server returns an error or the call is canceled, `UpdateAsync` still completes normally and the data stays as it was; it may throw if the format of the downloaded data has changed. After updating, check with `ContainsYear` that the years you need now have data.
+- **Calling `UpdateAsync` without catching its exception**: when the network is unreachable, the request times out, the server returns an error or the response is in a format it doesn't recognize, `UpdateAsync` throws `HttpRequestException`; called at startup without `try`/`catch`, it makes the app fail to start offline. On failure the existing data stays as it was and the embedded data still works, so catch the exception and log it; then check with `ContainsYear` whether the years you need have data.
 - **Putting one customer's or tenant's holidays into `Add`**: `Add` and `Remove` change data shared by the whole process, so every user in that process sees the change. Store per-customer holidays in your own table and check it before reading `Holiday`.
 - **Using `IsHoliday` to detect typhoon days off**: closures aren't in the office calendar; see [what isn't in the office calendar](#limits). For typhoon days, consume each city or county government's closure announcements separately.
 

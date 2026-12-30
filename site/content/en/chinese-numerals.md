@@ -98,10 +98,11 @@ Zero is written 〇 in lowercase and 零 in uppercase. `ChineseNumeric` writes 1
 | 15 | `壹拾伍元整` | `壹拾伍元整` |
 | 100000 | `壹拾萬元整` | `壹拾萬元整` |
 | 1005 | `壹仟零伍元整` | `壹仟零伍元整` |
+| 100.05 | `壹佰元零伍分` | `壹佰元整` |
 | 0.5 | `零元伍角整` | `零元整` |
 | -100 | `負壹佰元整` | `負壹佰元整` |
 
-`twd` writes down to the last non-zero unit, as small as 塵 (the 10th decimal place), and ends with 整 when it stops at 角 or the amount has no decimals. `TWD` simply drops jiao and fen, without rounding. The format constants are `ChineseCurrencyFormats.Dollar` (`twd`) and `ChineseCurrencyFormats.Check` (`TWD`).
+`twd` writes down to the last non-zero unit, as small as 塵 (the 10th decimal place); an empty unit in the middle gets one 零, so 100.05 is written 壹佰元零伍分; it ends with 整 when it stops at 角 or the amount has no decimals. `TWD` simply drops jiao and fen, without rounding. The format constants are `ChineseCurrencyFormats.Dollar` (`twd`) and `ChineseCurrencyFormats.Check` (`TWD`).
 
 In the other direction, use `ChineseCurrency.Parse`; the string must contain 元 or 圓:
 
