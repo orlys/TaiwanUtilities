@@ -377,7 +377,7 @@ public sealed class ScopeRuleEncoderTests
     public void Order_RangeEndingAtASubNumberOfAPointRow_AddsTheSubNumberPieceFirst()
     {
         // Arrange（rall1 館南：「連 239號至 261之   2號」363006、「 261號」363201）
-        var range = new PostalRuleData { ZipCode = "363006", Scope = "連 239號至 261之   2號" };
+        var range = new PostalRuleData { ZipCode = "363006", Scope = "連 239號至 261之   2號", Department = "收件單位", Office = "投遞局" };
         var point = new PostalRuleData { ZipCode = "363201", Scope = " 261號" };
         var group = new List<PostalRuleData> { range, point };
         var encoded = new Dictionary<PostalRuleData, EncodedRule> { [range] = Encode(range.Scope), [point] = Encode(point.Scope) };
@@ -390,6 +390,8 @@ public sealed class ScopeRuleEncoderTests
         var piece = encoded[group[0]];
         Assert.Equal("363006", group[0].ZipCode);
         Assert.Equal(range.Scope, group[0].Scope);
+        // GetDeliveryRules 靠 (SCOOP, 郵遞區號, 收件單位, 投遞局) 認出拆出來的段，四者都要沿用範圍的
+        Assert.Equal((range.Department, range.Office), (group[0].Department, group[0].Office));
         Assert.Equal((261, 1, 261, 2), (piece.NumberStart, piece.SubStart, piece.NumberEnd, piece.SubEnd));
         Assert.True(piece.IsEndSubNumberPiece);
         Assert.Same(point, group[1]);
