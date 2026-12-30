@@ -16,7 +16,7 @@ dotnet run -- codegen <input.dbf> <output.g.cs>
 dotnet run --project tools/postal/Postal.Builder -- codegen temp/rall1.dbf src/TaiwanUtilities/Postal/PostalData.g.cs
 ```
 
-CI（`update-postal-database.yml`）每季自動執行此命令並 commit 生成物。
+CI（`update-postal-database.yml`）每月 2 日自動執行此命令；生成物只差產生日期時視為資料沒有變動，不 commit，有實質變動才 commit 並觸發發佈。
 
 ### 2. 檢查 DBF 結構 (inspect)
 

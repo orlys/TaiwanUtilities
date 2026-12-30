@@ -807,7 +807,7 @@ class Program
             if (ch == '\\') { sb.Append("\\\\"); continue; }
             if (ch == '"') { sb.Append("\\\""); continue; }
             // 控制字元（< 0x20）與 Unicode 行終止符（NEL 0x85、LS 0x2028、PS 0x2029）會讓
-            // 生成的字串字面值編譯失敗（CS1010），逸出為 \uXXXX。防的是損壞/惡意 DBF 讓季更
+            // 生成的字串字面值編譯失敗（CS1010），逸出為 \uXXXX。防的是損壞/惡意 DBF 讓每月
             // codegen 產出無法編譯的檔案。
             if (ch < 0x20 || ch == (char)0x85 || ch == (char)0x2028 || ch == (char)0x2029)
                 sb.Append("\\u").Append(((int)ch).ToString("x4"));
