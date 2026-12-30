@@ -46,8 +46,17 @@ internal readonly struct PostalRuleSet
     /// <summary><see cref="Verify"/> 的結果：只在端點上、且單位不同（「N號」對上「N巷以上」），或規則限定樓層而地址沒寫或不在那些樓層；沒有更好的規則時才用。</summary>
     internal const int WeakMatch = 1;
 
+    /// <summary><see cref="Verify"/> 的結果：地址沒寫樓層，這列限定的樓層含 1 樓；比勉強符合的列優先，也不讓給所在層級較淺的列（見 <see cref="PostalMatchPicker"/>）。</summary>
+    internal const int GroundFloorMatch = 2;
+
     /// <summary><see cref="Verify"/> 的結果：符合。</summary>
-    internal const int ExactMatch = 2;
+    internal const int ExactMatch = 3;
+
+    /// <summary>規則所在層級的深度：路段 0、弄 1、巷 2、巷弄 3。</summary>
+    internal static int GetDepth(int flags)
+    {
+        return (((flags & FlagLane) != 0) ? 2 : 0) + (((flags & FlagAlley) != 0) ? 1 : 0);
+    }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)] public bool HasLane(int i)      => (PostalData.RuleFlags[Offset + i] & FlagLane) != 0;
     [MethodImpl(MethodImplOptions.AggressiveInlining)] public bool HasAlley(int i)     => (PostalData.RuleFlags[Offset + i] & FlagAlley) != 0;
@@ -67,7 +76,7 @@ internal readonly struct PostalRuleSet
     [MethodImpl(MethodImplOptions.AggressiveInlining)] public int  OfficeIndex(int i)  => PostalData.OfficeIdx[Offset + i];
     [MethodImpl(MethodImplOptions.AggressiveInlining)] public int  ScopeIndex(int i)   => PostalData.ScopeIdx[Offset + i];
 
-    /// <summary>找出第一條涵蓋此門牌的規則（規則已依比對順序排序）；沒有完全符合的規則時，退而用第一條勉強符合的。</summary>
+    /// <summary>依比對順序找出涵蓋此門牌的規則，挑法見 <see cref="PostalMatchPicker"/>。</summary>
     /// <param name="floor">樓層，地下為負；沒寫樓層時為 0。</param>
     /// <param name="index">命中規則在此規則組內的位置；找不到時為 -1。</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -75,7 +84,7 @@ internal readonly struct PostalRuleSet
     {
         int count = Count;
         int i = 0;
-        int weak = -1;
+        var picker = new PostalMatchPicker();
 
 #if NET8_0_OR_GREATER
         // 預篩只比門牌號；地址在巷弄裡時，路段規則比的是巷弄號，只能逐條驗證
@@ -94,16 +103,10 @@ internal readonly struct PostalRuleSet
                 {
                     int bit = BitOperations.TrailingZeroCount(mask);
                     int idx = i + bit;
-                    var match = ScalarVerify(idx, number, subNumber, lane, alley, floor);
-                    if (match == ExactMatch)
+                    if (picker.Offer(idx, ScalarVerify(idx, number, subNumber, lane, alley, floor), PostalData.RuleFlags[Offset + idx]))
                     {
-                        index = idx;
+                        index = picker.Result;
                         return true;
-                    }
-
-                    if ((match == WeakMatch) && (weak < 0))
-                    {
-                        weak = idx;
                     }
 
                     mask &= mask - 1;
@@ -114,21 +117,15 @@ internal readonly struct PostalRuleSet
 
         for (; i < count; i++)
         {
-            var match = ScalarVerify(i, number, subNumber, lane, alley, floor);
-            if (match == ExactMatch)
+            if (picker.Offer(i, ScalarVerify(i, number, subNumber, lane, alley, floor), PostalData.RuleFlags[Offset + i]))
             {
-                index = i;
+                index = picker.Result;
                 return true;
-            }
-
-            if ((match == WeakMatch) && (weak < 0))
-            {
-                weak = i;
             }
         }
 
-        index = weak;
-        return weak >= 0;
+        index = picker.Result;
+        return index >= 0;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -142,14 +139,15 @@ internal readonly struct PostalRuleSet
     }
 
     /// <summary>一條規則是否涵蓋此門牌；產生器也用它檢查編出來的規則。</summary>
-    /// <returns><see cref="NoMatch"/>、<see cref="WeakMatch"/> 或 <see cref="ExactMatch"/>。</returns>
+    /// <returns><see cref="NoMatch"/>、<see cref="WeakMatch"/>、<see cref="GroundFloorMatch"/> 或 <see cref="ExactMatch"/>。</returns>
     /// <remarks>
     /// 巷號、弄號與門牌號共用同一條號碼序列：「雙 172巷以上」涵蓋 172號、180號，也涵蓋 172巷 整條巷。
     /// 地址在規則所在層級之下還有巷弄時，只有涵蓋巷弄的範圍規則（全、以上、以下、跨號的至）能收，比的是那個巷弄號；
     /// 單一門牌與同號附號範圍只收該層級的門牌。附號只在範圍端點上比較。
     /// 「N號」與「N巷」在序列上同一個位置，郵局兩種排法都有（「連 101號以下」「連 101巷以上」），
     /// 所以端點單位和地址不同時只算勉強符合，同號另有單位相同的規則就讓給它。
-    /// 限定樓層的列（「83號 1樓」）在地址沒寫樓層或不在那些樓層時也只算勉強符合，讓不限樓層的列先收。
+    /// 限定樓層的列（「83號 1樓」）在地址不在那些樓層時只算勉強符合，讓不限樓層的列先收；
+    /// 地址沒寫樓層時，含 1 樓的列算 <see cref="GroundFloorMatch"/>，其他樓層的列算勉強符合。
     /// </remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static int Verify(
@@ -235,7 +233,16 @@ internal readonly struct PostalRuleSet
         var isSubstreet = below != 0;
         var startUnitDiffers = (position == numberStart) && (((flags & FlagStartsAtSubstreet) != 0) != isSubstreet);
         var endUnitDiffers = (position == numberEnd) && (((flags & FlagEndsAtSubstreet) != 0) != isSubstreet);
-        var floorDiffers = ((flags & FlagFloor) != 0) && (floor == 0 || floor < floorStart || floor > floorEnd);
-        return (startUnitDiffers || endUnitDiffers || floorDiffers) ? WeakMatch : ExactMatch;
+        if (startUnitDiffers || endUnitDiffers)
+        {
+            return WeakMatch;
+        }
+
+        if (((flags & FlagFloor) == 0) || ((floor != 0) && (floor >= floorStart) && (floor <= floorEnd)))
+        {
+            return ExactMatch;
+        }
+
+        return ((floor == 0) && (floorStart <= 1) && (floorEnd >= 1)) ? GroundFloorMatch : WeakMatch;
     }
 }

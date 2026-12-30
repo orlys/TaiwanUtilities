@@ -72,6 +72,19 @@ public sealed class RuleSelfCheckTests
     }
 
     [Fact]
+    public void Run_LaneEndpointWithFloorRowsInThatLane_UsesTheRuntimePickOrder()
+    {
+        // Act
+        // 「2巷」端點查 2巷1號、沒寫樓層：巷裡涵蓋 1 樓的列優先，不跳回路段的列
+        var result = Check(("雙   2巷至  10巷", "100001"), ("2巷   1號 1樓", "100002"), ("2巷   1號 2樓以上", "100003"));
+
+        // Assert
+        Assert.Equal(3, result.Own);
+        Assert.Equal(1, result.Claimed);
+        Assert.Empty(result.Suspects);
+    }
+
+    [Fact]
     public void Run_SubNumbersOfOneNumber_DoesNotProbeTheNumberItself()
     {
         // Act

@@ -209,6 +209,26 @@ public sealed class PostalScopeEncodingTests
         Assert.Equal(expected, result.ShouldBeFound().ZipCode);
     }
 
+    // 沒寫樓層時，同一門牌限定樓層的列裡涵蓋 1 樓的那列優先，也不會跳出所在的巷改用路段的列；
+    // 同一層級另有不限樓層的列時仍用它（承德路三段83號 → 103045，見上）
+    [Theory]
+    // 新北市三重區重新路五段：「609巷   4號至   4之  20號 1樓以上」241402、「單 497號以上」241017
+    [InlineData("新北市三重區重新路五段609巷4號", "241402")]
+    // 臺北市信義區忠孝東路五段：「236巷   6號 1樓」110067、「236巷   6號 2樓以上」110064
+    [InlineData("臺北市信義區忠孝東路五段236巷6號", "110067")]
+    // 新北市板橋區實踐路：「5號 1樓以上」220240、「5號地下1樓」220241
+    [InlineData("新北市板橋區實踐路5號", "220240")]
+    // 新北市三重區三和路三段：只有「83巷   9號 4樓以上」241653，不含 1 樓，照路段「單  37號至  99號」241054
+    [InlineData("新北市三重區三和路三段83巷9號", "241054")]
+    public void Find_NoFloorAtAFloorSplitBuilding_PrefersTheRowThatTakesTheGroundFloor(string address, string expected)
+    {
+        // Act
+        var result = ZipCode.Find(address);
+
+        // Assert
+        Assert.Equal(expected, result.ShouldBeFound().ZipCode);
+    }
+
     [Fact]
     public void Find_NumberWithOnlyFloorRows_StillFindsACodeWithoutAFloor()
     {

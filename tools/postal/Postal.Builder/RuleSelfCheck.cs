@@ -103,31 +103,27 @@ internal static class RuleSelfCheck
         return true;
     }
 
-    // 與 PostalRuleSet.TryMatch 相同：第一條完全符合的列，沒有就第一條勉強符合的
+    // 與 PostalRuleSet.TryMatch 共用 PostalMatchPicker 的挑法
     private static PostalRuleData? Match(IReadOnlyList<PostalRuleData> group, IReadOnlyDictionary<PostalRuleData, EncodedRule> encoded, Probe probe)
     {
-        PostalRuleData? weak = null;
-        foreach (var candidate in group)
+        var picker = new PostalMatchPicker();
+        for (var i = 0; i < group.Count; i++)
         {
-            var rule = encoded[candidate];
+            var rule = encoded[group[i]];
+            var flags = ScopeRuleEncoder.GetFlags(rule);
             var match = PostalRuleSet.Verify(
-                ScopeRuleEncoder.GetFlags(rule),
+                flags,
                 rule.NumberStart, rule.NumberEnd,
                 rule.LaneStart ?? 0, rule.LaneEnd ?? 0, rule.AlleyStart ?? 0, rule.AlleyEnd ?? 0,
                 rule.SubStart, rule.SubEnd, rule.FloorStart ?? 0, rule.FloorEnd ?? 0,
                 probe.Number, probe.SubNumber, probe.Lane, probe.Alley, probe.Floor);
-            if (match == PostalRuleSet.ExactMatch)
+            if (picker.Offer(i, match, flags))
             {
-                return candidate;
-            }
-
-            if ((match == PostalRuleSet.WeakMatch) && (weak is null))
-            {
-                weak = candidate;
+                break;
             }
         }
 
-        return weak;
+        return (picker.Result >= 0) ? group[picker.Result] : null;
     }
 
     private static bool IsNarrower(EncodedRule winner, EncodedRule rule)
