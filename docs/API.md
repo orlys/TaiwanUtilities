@@ -279,7 +279,7 @@ public record PostalAddressValidation
 PostalDatabaseVersionInfo version = ZipCode.DataVersion;
 ```
 
-套件內嵌的中華郵政資料是哪一版。資料每季由 CI 更新後隨套件發佈，執行期不會改變；要拿到新資料就升級套件。
+套件內嵌的中華郵政資料是哪一版。CI 每月檢查中華郵政的資料，有變動就更新並隨套件發佈，執行期不會改變；要拿到新資料就升級套件。
 
 | 屬性 | 型別 | 說明 |
 |------|------|------|

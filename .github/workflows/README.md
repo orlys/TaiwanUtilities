@@ -35,17 +35,17 @@
 
 ## update-postal-database.yml
 
-每季更新郵遞區號資料庫。
+每月檢查並更新郵遞區號資料庫。
 
 ### 觸發方式
-- **定期執行**: 每季首日（1/1, 4/1, 7/1, 10/1）
+- **定期執行**: 每月 2 日 UTC 00:00（台灣時間 08:00）
 - **手動觸發**: workflow_dispatch
 
 ### 執行步驟
 1. 下載中華郵政最新安裝檔，取出 rall1.dbf 與三個補充表（village1.DBF、village.DBF、uroad.dbf）
 2. 使用 Postal.Builder codegen 產生 `PostalData.g.cs`（同時讀取 rall1.dbf 同目錄的三個補充表）
 3. 用產生的資料建置函式庫驗證
-4. commit 並推送 `PostalData.g.cs`，再觸發 CI 發佈
+4. 資料有變動（不只產生日期）才 commit 並推送 `PostalData.g.cs`，再觸發 CI 發佈
 
 ### 系統需求
 - **Runner**: `windows-latest`（安裝檔僅支援 Windows）
