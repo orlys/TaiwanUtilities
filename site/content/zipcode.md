@@ -57,9 +57,9 @@ if (result is ZipCodeFoundResult found)
 
 ## 3+3 郵遞區號怎麼決定？ {#how-it-works}
 
-3+3 郵遞區號共 6 碼，前 3 碼代表行政區，後 3 碼由中華郵政依路段、巷弄、門牌的單雙號與號碼範圍細分。所以同一條街的不同門牌，郵遞區號可能不同。`Find` 會用地址的路名、巷弄與門牌比對中華郵政的投遞規則，找出符合的那一條。
+3+3 郵遞區號共 6 碼，前 3 碼代表行政區，後 3 碼由中華郵政依路段、巷弄、門牌的單雙號與號碼範圍細分，少數大樓再依樓層分。所以同一條街的不同門牌，甚至同一棟的不同樓層，郵遞區號都可能不同。`Find` 會用地址的路名、巷弄、門牌與樓層比對中華郵政的投遞規則，找出符合的那一條。
 
-```csharp 同一條街的單雙號
+```csharp 同一條街的單雙號與樓層
 string? ZipOf(string address)
 {
     return ZipCode.Find(address) is ZipCodeFoundResult found ? found.ZipCode : null;
@@ -68,6 +68,10 @@ string? ZipOf(string address)
 string? odd = ZipOf("臺北市信義區富陽街1號");    // "110004"（單號）
 string? even = ZipOf("臺北市信義區富陽街2號");   // "110003"（雙號）
 string? none = ZipOf("臺北市信義區富陽街200號"); // null（信義區只到 94 號，之後的門牌屬於大安區）
+
+string? firstFloor = ZipOf("臺北市大同區承德路三段83號1樓"); // "103247"（83號 1 樓另有區號）
+string? fifthFloor = ZipOf("臺北市大同區承德路三段83號5樓"); // "103045"（其他樓層照門牌）
+string? noFloor = ZipOf("臺北市大同區承德路三段83號");      // "103045"（沒寫樓層就照門牌）
 ```
 
 查詢前地址會先[正規化](/address#normalization)，所以改制前的縣名與郵局資料收錄的錯字路名也查得到：`台北縣板橋市文化路一段1號` 和 `新北市板橋區文化路一段1號` 查到的是同一個郵遞區號。同一條路跨兩個行政區時，各區只收自己那一段的門牌，所以 `富陽街200號` 要寫 `大安區` 才查得到。

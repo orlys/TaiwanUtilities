@@ -28,5 +28,6 @@
     <Project Path="tools/dotnet-versions/DotNetVersionUpdater.Tests/DotNetVersionUpdater.Tests.csproj" />
     <Project Path="tools/dotnet-versions/DotNetVersionUpdater/DotNetVersionUpdater.csproj" />
     <Project Path="tools/postal/Postal.Builder/Postal.Builder.csproj" />
+    <Project Path="tools/postal/Postal.Builder.UnitTests/Postal.Builder.UnitTests.csproj" />
   </Folder>
 </Solution>

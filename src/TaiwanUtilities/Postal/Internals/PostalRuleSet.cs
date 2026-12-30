@@ -29,14 +29,38 @@ internal readonly struct PostalRuleSet
         Count = count;
     }
 
-    // RuleFlags 位元佈局：bit0 = HasLane, bit1 = HasAlley, bits2-3 = EvenOdd(0=不限,1=單,2=雙)
+    // RuleFlags 位元佈局：bit0 = HasLane, bit1 = HasAlley, bits2-3 = EvenOdd(0=不限,1=單,2=雙), bit4 = CoversSubstreets,
+    // bit5 = 起點是巷弄, bit6 = 迄點是巷弄, bit7 = 限定樓層
     private const byte FlagLane  = 1;
     private const byte FlagAlley = 2;
     private const int  EvenOddShift = 2;
+    private const int  EvenOddMask  = 3;
+    private const byte FlagCoversSubstreets = 16;
+    private const byte FlagStartsAtSubstreet = 32;
+    private const byte FlagEndsAtSubstreet = 64;
+    private const byte FlagFloor = 128;
+
+    /// <summary><see cref="Verify"/> 的結果：不符。</summary>
+    internal const int NoMatch = 0;
+
+    /// <summary><see cref="Verify"/> 的結果：只在端點上、且單位不同（「N號」對上「N巷以上」），或規則限定樓層而地址沒寫或不在那些樓層；沒有更好的規則時才用。</summary>
+    internal const int WeakMatch = 1;
+
+    /// <summary><see cref="Verify"/> 的結果：地址沒寫樓層，這列限定的樓層含 1 樓；比勉強符合的列優先，也不讓給所在層級較淺的列（見 <see cref="PostalMatchPicker"/>）。</summary>
+    internal const int GroundFloorMatch = 2;
+
+    /// <summary><see cref="Verify"/> 的結果：符合。</summary>
+    internal const int ExactMatch = 3;
+
+    /// <summary>規則所在層級的深度：路段 0、弄 1、巷 2、巷弄 3。</summary>
+    internal static int GetDepth(int flags)
+    {
+        return (((flags & FlagLane) != 0) ? 2 : 0) + (((flags & FlagAlley) != 0) ? 1 : 0);
+    }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)] public bool HasLane(int i)      => (PostalData.RuleFlags[Offset + i] & FlagLane) != 0;
     [MethodImpl(MethodImplOptions.AggressiveInlining)] public bool HasAlley(int i)     => (PostalData.RuleFlags[Offset + i] & FlagAlley) != 0;
-    [MethodImpl(MethodImplOptions.AggressiveInlining)] public int  EvenOdd(int i)      => PostalData.RuleFlags[Offset + i] >> EvenOddShift;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)] public int  EvenOdd(int i)      => (PostalData.RuleFlags[Offset + i] >> EvenOddShift) & EvenOddMask;
     [MethodImpl(MethodImplOptions.AggressiveInlining)] public int  NumberStart(int i)  => PostalData.NumberStarts[Offset + i];
     [MethodImpl(MethodImplOptions.AggressiveInlining)] public int  NumberEnd(int i)    => PostalData.NumberEnds[Offset + i];
     [MethodImpl(MethodImplOptions.AggressiveInlining)] public int  LaneStart(int i)    => PostalData.LaneStarts[Offset + i];
@@ -45,20 +69,26 @@ internal readonly struct PostalRuleSet
     [MethodImpl(MethodImplOptions.AggressiveInlining)] public int  AlleyEnd(int i)     => PostalData.AlleyEnds[Offset + i];
     [MethodImpl(MethodImplOptions.AggressiveInlining)] public int  SubStart(int i)     => PostalData.SubStarts[Offset + i];
     [MethodImpl(MethodImplOptions.AggressiveInlining)] public int  SubEnd(int i)       => PostalData.SubEnds[Offset + i];
+    [MethodImpl(MethodImplOptions.AggressiveInlining)] public int  FloorStart(int i)   => PostalData.FloorStarts[Offset + i];
+    [MethodImpl(MethodImplOptions.AggressiveInlining)] public int  FloorEnd(int i)     => PostalData.FloorEnds[Offset + i];
     [MethodImpl(MethodImplOptions.AggressiveInlining)] public int  ZipCodeIndex(int i) => PostalData.ZipIdx[Offset + i];
     [MethodImpl(MethodImplOptions.AggressiveInlining)] public int  DeptIndex(int i)    => PostalData.DeptIdx[Offset + i];
     [MethodImpl(MethodImplOptions.AggressiveInlining)] public int  OfficeIndex(int i)  => PostalData.OfficeIdx[Offset + i];
     [MethodImpl(MethodImplOptions.AggressiveInlining)] public int  ScopeIndex(int i)   => PostalData.ScopeIdx[Offset + i];
 
+    /// <summary>依比對順序找出涵蓋此門牌的規則，挑法見 <see cref="PostalMatchPicker"/>。</summary>
+    /// <param name="floor">樓層，地下為負；沒寫樓層時為 0。</param>
+    /// <param name="index">命中規則在此規則組內的位置；找不到時為 -1。</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal bool TryMatch(int number, int subNumber, int lane, int alley,
-        out int zipCodeIdx, out int deptIdx, out int officeIdx, out int scopeIdx)
+    internal bool TryMatch(int number, int subNumber, int lane, int alley, int floor, out int index)
     {
         int count = Count;
         int i = 0;
+        var picker = new PostalMatchPicker();
 
 #if NET8_0_OR_GREATER
-        if (Vector256.IsHardwareAccelerated && count >= 8)
+        // 預篩只比門牌號；地址在巷弄裡時，路段規則比的是巷弄號，只能逐條驗證
+        if (Vector256.IsHardwareAccelerated && (count >= 8) && (lane == 0) && (alley == 0))
         {
             var vNum = Vector256.Create(number);
             for (; i <= count - 8; i += 8)
@@ -73,14 +103,12 @@ internal readonly struct PostalRuleSet
                 {
                     int bit = BitOperations.TrailingZeroCount(mask);
                     int idx = i + bit;
-                    if (ScalarVerify(idx, number, subNumber, lane, alley))
+                    if (picker.Offer(idx, ScalarVerify(idx, number, subNumber, lane, alley, floor), PostalData.RuleFlags[Offset + idx]))
                     {
-                        zipCodeIdx = ZipCodeIndex(idx);
-                        deptIdx    = DeptIndex(idx);
-                        officeIdx  = OfficeIndex(idx);
-                        scopeIdx   = ScopeIndex(idx);
+                        index = picker.Result;
                         return true;
                     }
+
                     mask &= mask - 1;
                 }
             }
@@ -89,52 +117,132 @@ internal readonly struct PostalRuleSet
 
         for (; i < count; i++)
         {
-            if (ScalarVerify(i, number, subNumber, lane, alley))
+            if (picker.Offer(i, ScalarVerify(i, number, subNumber, lane, alley, floor), PostalData.RuleFlags[Offset + i]))
             {
-                zipCodeIdx = ZipCodeIndex(i);
-                deptIdx    = DeptIndex(i);
-                officeIdx  = OfficeIndex(i);
-                scopeIdx   = ScopeIndex(i);
+                index = picker.Result;
                 return true;
             }
         }
 
-        zipCodeIdx = deptIdx = officeIdx = scopeIdx = -1;
-        return false;
+        index = picker.Result;
+        return index >= 0;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private bool ScalarVerify(int i, int number, int subNumber, int lane, int alley)
+    private int ScalarVerify(int i, int number, int subNumber, int lane, int alley, int floor)
     {
-        byte flags = PostalData.RuleFlags[Offset + i];
+        return Verify(
+            PostalData.RuleFlags[Offset + i],
+            NumberStart(i), NumberEnd(i), LaneStart(i), LaneEnd(i), AlleyStart(i), AlleyEnd(i),
+            SubStart(i), SubEnd(i), FloorStart(i), FloorEnd(i),
+            number, subNumber, lane, alley, floor);
+    }
 
-        // Lane
+    /// <summary>一條規則是否涵蓋此門牌；產生器也用它檢查編出來的規則。</summary>
+    /// <returns><see cref="NoMatch"/>、<see cref="WeakMatch"/>、<see cref="GroundFloorMatch"/> 或 <see cref="ExactMatch"/>。</returns>
+    /// <remarks>
+    /// 巷號、弄號與門牌號共用同一條號碼序列：「雙 172巷以上」涵蓋 172號、180號，也涵蓋 172巷 整條巷。
+    /// 地址在規則所在層級之下還有巷弄時，只有涵蓋巷弄的範圍規則（全、以上、以下、跨號的至）能收，比的是那個巷弄號；
+    /// 單一門牌與同號附號範圍只收該層級的門牌。附號只在範圍端點上比較。
+    /// 「N號」與「N巷」在序列上同一個位置，郵局兩種排法都有（「連 101號以下」「連 101巷以上」），
+    /// 所以端點單位和地址不同時只算勉強符合，同號另有單位相同的規則就讓給它。
+    /// 限定樓層的列（「83號 1樓」）在地址不在那些樓層時只算勉強符合，讓不限樓層的列先收；
+    /// 地址沒寫樓層時，含 1 樓的列算 <see cref="GroundFloorMatch"/>，其他樓層的列算勉強符合。
+    /// </remarks>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Verify(
+        int flags,
+        int numberStart, int numberEnd, int laneStart, int laneEnd, int alleyStart, int alleyEnd, int subStart, int subEnd,
+        int floorStart, int floorEnd,
+        int number, int subNumber, int lane, int alley, int floor)
+    {
+        // 地址在規則所在層級之下的巷弄號；0 為門牌就在這一層
+        int below;
         if ((flags & FlagLane) != 0)
         {
-            if (lane < LaneStart(i) || lane > LaneEnd(i)) return false;
+            if (lane < laneStart || lane > laneEnd)
+            {
+                return NoMatch;
+            }
+
+            if ((flags & FlagAlley) != 0)
+            {
+                if (alley < alleyStart || alley > alleyEnd)
+                {
+                    return NoMatch;
+                }
+
+                below = 0;
+            }
+            else
+            {
+                below = alley;
+            }
         }
-        else if (lane != 0)
+        else if ((flags & FlagAlley) != 0)
         {
-            return false;
-        }
+            // 前綴只有弄（路名本身是巷，如 中港路中慶巷 27弄）
+            if (lane != 0 || alley < alleyStart || alley > alleyEnd)
+            {
+                return NoMatch;
+            }
 
-        // Alley: no constraint means rule covers whole lane (any alley allowed)
-        if ((flags & FlagAlley) != 0)
+            below = 0;
+        }
+        else
         {
-            if (alley < AlleyStart(i) || alley > AlleyEnd(i)) return false;
+            below = (lane != 0) ? lane : alley;
         }
 
-        // Number range (needed for scalar-only path)
-        if (number < NumberStart(i) || number > NumberEnd(i)) return false;
+        int position = number;
+        if (below != 0)
+        {
+            if ((flags & FlagCoversSubstreets) == 0)
+            {
+                return NoMatch;
+            }
 
-        // EvenOdd
-        int eo = flags >> EvenOddShift;
-        if (eo != 0 && (number & 1) != (eo == 1 ? 1 : 0)) return false;
+            position = below;
+        }
 
-        // SubNumber
-        if (SubStart(i) > 0 && subNumber < SubStart(i)) return false;
-        if (SubEnd(i) < int.MaxValue && subNumber > SubEnd(i)) return false;
+        if (position < numberStart || position > numberEnd)
+        {
+            return NoMatch;
+        }
 
-        return true;
+        // 附號只在端點上有意義：「143之1號至 401號」不收 143號，但收 145號
+        if (below == 0)
+        {
+            if (position == numberStart && subNumber < subStart)
+            {
+                return NoMatch;
+            }
+
+            if (position == numberEnd && subNumber > subEnd)
+            {
+                return NoMatch;
+            }
+        }
+
+        int eo = (flags >> EvenOddShift) & EvenOddMask;
+        if (eo != 0 && (position & 1) != (eo == 1 ? 1 : 0))
+        {
+            return NoMatch;
+        }
+
+        var isSubstreet = below != 0;
+        var startUnitDiffers = (position == numberStart) && (((flags & FlagStartsAtSubstreet) != 0) != isSubstreet);
+        var endUnitDiffers = (position == numberEnd) && (((flags & FlagEndsAtSubstreet) != 0) != isSubstreet);
+        if (startUnitDiffers || endUnitDiffers)
+        {
+            return WeakMatch;
+        }
+
+        if (((flags & FlagFloor) == 0) || ((floor != 0) && (floor >= floorStart) && (floor <= floorEnd)))
+        {
+            return ExactMatch;
+        }
+
+        return ((floor == 0) && (floorStart <= 1) && (floorEnd >= 1)) ? GroundFloorMatch : WeakMatch;
     }
 }

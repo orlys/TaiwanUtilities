@@ -72,6 +72,9 @@ public sealed class SiteSampleTests
         var even = ZipCode.Find("臺北市信義區富陽街2號");
         var outOfRange = ZipCode.Find(outOfRangeAddress);
         var otherDistrict = ZipCode.Find("臺北市大安區富陽街200號");
+        var firstFloor = ZipCode.Find("臺北市大同區承德路三段83號1樓");
+        var fifthFloor = ZipCode.Find("臺北市大同區承德路三段83號5樓");
+        var noFloor = ZipCode.Find("臺北市大同區承德路三段83號");
         var legacy = ZipCode.Find("台北縣板橋市文化路一段1號");
         var current = ZipCode.Find("新北市板橋區文化路一段1號");
         var ok = ZipCode.ValidateAddress(cityHall);
@@ -97,6 +100,9 @@ public sealed class SiteSampleTests
         Assert.Equal("110003", Assert.IsType<ZipCodeFoundResult>(even).ZipCode);
         Assert.IsType<ZipCodeNotFoundResult>(outOfRange);
         Assert.IsType<ZipCodeFoundResult>(otherDistrict);
+        Assert.Equal("103247", Assert.IsType<ZipCodeFoundResult>(firstFloor).ZipCode);
+        Assert.Equal("103045", Assert.IsType<ZipCodeFoundResult>(fifthFloor).ZipCode);
+        Assert.Equal("103045", Assert.IsType<ZipCodeFoundResult>(noFloor).ZipCode);
         Assert.Equal(Assert.IsType<ZipCodeFoundResult>(current).ZipCode, Assert.IsType<ZipCodeFoundResult>(legacy).ZipCode);
         Assert.True(ok.IsValid);
         Assert.Equal("110204", ok.ZipCode);
@@ -310,7 +316,7 @@ public sealed class SiteSampleTests
         Assert.Equal("5F.-3, No. 1-2, Aly. 3, Ln. 217, Sec. 3, Zhongxiao E. Rd., Da'an Dist., Taipei City", laneAlley);
         Assert.Equal("No. 1, Sec. 1, Wenhua Rd., Banqiao Dist., New Taipei City", legacy);
         Assert.Equal("No. 1, Jiaxing St., Xinyi Dist., Taipei City", typo);
-        Assert.Equal("No. 5, Muzha Vil., Wenshan Dist., Taipei City", village);
+        Assert.Equal("No. 5, Neighborhood 10, Muzha Vil., Wenshan Dist., Taipei City", village);
         Assert.Equal("No. 23, Zaixing, Alian Dist., Kaohsiung City", place);
         Assert.Null(noDistrict);
         Assert.Null(unknownRoad);
@@ -320,10 +326,12 @@ public sealed class SiteSampleTests
             "5F., No. 1, Sec. 1, Zhongxiao E. Rd., Zhongzheng Dist., Taipei City 100231",
             $"{english} {Assert.IsType<ZipCodeFoundResult>(found).ZipCode}");
 
-        // 「要注意」：不輸出的部分，以及不檢查門牌
-        Assert.Equal("No. 1-2, Aly. 3, Ln. 217, Sec. 3, Zhongxiao E. Rd., Da'an Dist., Taipei City", basement);
-        Assert.Equal("No. 15, Aly. 53, Ln. 243, Sec. 3, Longgang Rd., Zhongli Dist., Taoyuan City", subAlley);
-        Assert.Equal("5F., No. 1, Shifu Rd., Xinyi Dist., Taipei City", room);
+        // 「格式」：室、衖與地下樓層
+        Assert.Equal("Rm. 502, 5F., No. 1, Shifu Rd., Xinyi Dist., Taipei City", room);
+        Assert.Equal("No. 15, Sub-Alley 48, Aly. 53, Ln. 243, Sec. 3, Longgang Rd., Zhongli Dist., Taoyuan City", subAlley);
+        Assert.Equal("B1F.-3, No. 1-2, Aly. 3, Ln. 217, Sec. 3, Zhongxiao E. Rd., Da'an Dist., Taipei City", basement);
+
+        // 「要注意」：有路名時省略鄰、不標出臨時門牌，以及不檢查門牌
         Assert.Equal("5F.-3, No. 1, Sec. 1, Wenhua Rd., Banqiao Dist., New Taipei City", neighborhood);
         Assert.Equal("No. 1, Shifu Rd., Xinyi Dist., Taipei City", temporary);
         Assert.Equal("No. 200, Fuyang St., Xinyi Dist., Taipei City", outOfRange);

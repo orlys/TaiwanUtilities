@@ -50,8 +50,8 @@ public abstract partial class ZipCodeResult
     /// <param name="address">已解析的地址</param>
     /// <param name="zipCode">6 碼郵遞區號</param>
     /// <param name="matchedScope">比對到的投遞範圍文字</param>
-    /// <param name="department">投遞單位</param>
-    /// <param name="office">負責的郵局</param>
+    /// <param name="department">大宗戶或大樓名稱</param>
+    /// <param name="office">投遞單位</param>
     /// <returns>帶有郵遞區號的 <see cref="ZipCodeFoundResult"/></returns>
     internal static ZipCodeFoundResult Found(
         PostalAddress address,

@@ -11,7 +11,7 @@ public static class ChineseCurrencyFormats
     public const string Dollar = "twd";
 
     /// <summary>
-    /// 支票模式（例：壹佰貳拾參元整），遵循中央銀行規範，角分不計。
+    /// 支票模式（例：壹佰貳拾參元整），角、分不計，金額寫到元整。
     /// </summary>
     public const string Check = "TWD";
 }

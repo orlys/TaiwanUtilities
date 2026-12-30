@@ -643,4 +643,38 @@ public class PostalAddressTests
         Assert.True(comp.IsBasement);
         Assert.Equal("3室", comp.Room);
     }
+
+    [Theory]
+    [InlineData("臺北市信義區市府路1號B1樓", "地下1樓")]
+    [InlineData("臺北市信義區市府路1號b2樓", "地下2樓")]
+    [InlineData("臺北市信義區市府路1號Ｂ1樓", "地下1樓")]
+    [InlineData("臺北市信義區市府路1號B3", "地下3樓")]
+    [InlineData("臺北市信義區市府路1號B9", "地下9樓")]
+    [InlineData("臺北市信義區市府路1號B12樓", "地下12樓")]
+    public void Parse_BasementWrittenWithB_IsABasementFloor(string text, string floor)
+    {
+        // Act
+        var comp = PostalAddress.Parse(text);
+
+        // Assert
+        Assert.Equal(1, comp.Number);
+        Assert.Equal(floor, comp.Floor);
+        Assert.True(comp.IsBasement);
+        Assert.Null(comp.Locality);
+    }
+
+    // 「5樓B3」的 B3 是 5 樓的戶號；「B區1樓」的 B 是區名；沒寫樓的 B12 多半是店號，都不是地下樓層
+    [Theory]
+    [InlineData("臺北市信義區市府路1號5樓B3", "5樓")]
+    [InlineData("臺北市信義區市府路1號B區1樓", "1樓")]
+    [InlineData("臺北市信義區市府路1號B12", null)]
+    public void Parse_BNotMeaningBasement_KeepsTheWrittenFloor(string text, string floor)
+    {
+        // Act
+        var comp = PostalAddress.Parse(text);
+
+        // Assert
+        Assert.Equal(floor, comp.Floor);
+        Assert.False(comp.IsBasement);
+    }
 }

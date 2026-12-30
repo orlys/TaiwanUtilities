@@ -85,11 +85,15 @@ internal static class PostalRulesEngine
         int subNumber = (addr.SubNumbers != null && addr.SubNumbers.Count > 0)
                         ? addr.SubNumbers[0] : 0;
 
-        if (!ruleSet.TryMatch(addr.Number.Value, subNumber, lane, alley,
-            out int zipIdx, out int deptIdx, out int officeIdx, out int scopeIdx))
+        if (!ruleSet.TryMatch(addr.Number.Value, subNumber, lane, alley, addr.GetFloorNumber(), out int matched))
         {
             return null;
         }
+
+        var zipIdx    = ruleSet.ZipCodeIndex(matched);
+        var deptIdx   = ruleSet.DeptIndex(matched);
+        var officeIdx = ruleSet.OfficeIndex(matched);
+        var scopeIdx  = ruleSet.ScopeIndex(matched);
 
         var zipCode = PostalData.ZipCodePool[zipIdx];
         var scope   = scopeIdx > 0 ? PostalData.Scopes[scopeIdx] : null;

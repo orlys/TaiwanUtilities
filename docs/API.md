@@ -35,7 +35,7 @@ if (ZipCode.Find("臺北市信義區市府路1號") is ZipCodeFoundResult found)
 }
 ```
 
-地址要寫到門牌才查得到。只有縣市和行政區（`臺北市信義區`）會得到 `ZipCodeNotFoundResult`。
+門牌不是必填。沒有門牌時，地址要剛好是「縣市＋行政區＋路名」，或郵局資料裡沒有路名的地名（`高雄市旗津區東沙`），才查得到；回傳的是這條路其中一條投遞規則的郵遞區號，不一定是一般門牌用的那個（`臺北市信義區市府路` 得到的是市府路 1 號的 `110204`）。一條路分成好幾個郵遞區號時，要寫到門牌才分得出來。只有縣市和行政區（`臺北市信義區`）會得到 `ZipCodeNotFoundResult`。
 
 ### ValidateAddress
 
@@ -50,7 +50,7 @@ var ok = ZipCode.ValidateAddress("臺北市信義區市府路1號");
 // ok.IsValid: true
 // ok.ZipCode: "110204"
 
-var bad = ZipCode.ValidateAddress("臺北市中正區三元街300號");
+var bad = ZipCode.ValidateAddress("臺北市信義區富陽街200號");
 // bad.IsValid: false
 // bad.FailureReason: PostalValidationFailureReason.NumberOutOfRange
 // bad.Messages[0]: "門牌號碼不在任何投遞規則範圍內"
@@ -106,8 +106,8 @@ public sealed class ZipCodeNotFoundResult : ZipCodeResult
 | `ZipCode` | `string` | 3+3 共 6 碼的郵遞區號 |
 | `ZipCode3` | `string` | 前 3 碼（行政區） |
 | `MatchedScope` | `string` | 比對到的投遞範圍 |
-| `Department` | `string?` | 投遞單位；資料沒有記載時為 `null` |
-| `Office` | `string?` | 負責的郵局；資料沒有記載時為 `null` |
+| `Department` | `string?` | 大宗戶或大樓名稱，如「澄清醫院」「騰雲大樓」；只有專屬郵遞區號的機構或建築才有，其他地址為 `null` |
+| `Office` | `string?` | 投遞單位，即負責投遞的郵局投遞股與路線，如「臺北郵局中正投遞股-大宗8車」；資料沒有記載時為 `null` |
 
 `ZipCodeNotFoundResult` 沒有額外的屬性。要知道為什麼查不到，改用 `ZipCode.ValidateAddress`。
 
@@ -124,7 +124,7 @@ public record PostalValidationResult
 | `NormalizedAddress` | `string` | 正規化後的地址 |
 | `FailureReason` | `PostalValidationFailureReason?` | 失敗原因；通過時為 `null` |
 | `Messages` | `IReadOnlyList<string>` | 給人看的說明文字 |
-| `Suggestions` | `IReadOnlyList<string>` | 建議的正確地址；沒有建議時是空清單 |
+| `Suggestions` | `IReadOnlyList<string>` | 目前一律是空清單，沒有填入建議；要列候選地址用 `ZipCode.GetSuggestions` |
 
 ### PostalValidationFailureReason
 
@@ -133,8 +133,8 @@ public record PostalValidationResult
 | `AddressNotFound` | 認不出是哪裡的地址 | `火星市某區某路1號`、`Hello World` |
 | `DistrictNotFound` | 這個縣市沒有這個行政區 | `臺北市不存在區市府路1號` |
 | `RoadNotFound` | 這個行政區沒有這條路，或地址沒寫路名 | `臺北市信義區不存在路1號`、`臺北市信義區` |
-| `NumberOutOfRange` | 門牌不在這條路的任何投遞範圍內 | `臺北市中正區三元街300號` |
-| `NumberRuleMismatch` | 門牌不符合規則，或地址沒寫門牌 | `臺北市中正區三元街` |
+| `NumberOutOfRange` | 門牌不在這條路的任何投遞範圍內 | `臺北市信義區富陽街200號` |
+| `NumberRuleMismatch` | 地址沒寫門牌（找得到路，但沒有門牌號碼） | `臺北市中正區三元街` |
 | `InvalidFormat` | 空字串，或地址沒寫縣市 | 空字串、`市府路1號` |
 
 ## PostalAddressSuggestion
@@ -240,7 +240,7 @@ string? english = addr.ToEnglish();
 // "5F., No. 1, Sec. 1, Zhongxiao E. Rd., Zhongzheng Dist., Taipei City"
 ```
 
-`ToEnglish()` 的路名用中華郵政的官方英譯。缺少縣市或行政區，或路名與村里都查不到官方英譯時回傳 `null`；沒有路名的村里地址會輸出官方村里英譯。
+`ToEnglish()` 的路名用中華郵政的官方英譯。缺少縣市或行政區，或路名與村里都查不到官方英譯時回傳 `null`；沒有路名的村里地址會輸出官方村里英譯。室、衖、鄰依中華郵政[地址英譯寫法](https://www.post.gov.tw/post/internet/Postal/sz_a_e_ta1.jsp)譯成 `Rm.`、`Sub-Alley`、`Neighborhood`；鄰只在村里地址輸出，有路名時村里與鄰都省略。地下樓層寫成 `B1F.`（「地下2樓之3」為 `B2F.-3`）；「臨」在中華郵政的英譯說明裡沒有寫法，不會輸出。
 
 ```csharp
 var validation = PostalAddress.Parse("臺北市信義區不存在路1號").ValidateComponents();
