@@ -228,6 +228,9 @@ public sealed class PostalInputFormsTests
     [InlineData("(110) 臺北市信義區市府路1號")]
     [InlineData("110204臺北市信義區市府路1號")]
     [InlineData("110204 臺北市信義區市府路1號")]
+    [InlineData("110-204臺北市信義區市府路1號")]
+    [InlineData("110 - 204 臺北市信義區市府路1號")]
+    [InlineData("１１０-２０４臺北市信義區市府路1號")]
     [InlineData("臺灣臺北市信義區市府路1號")]
     [InlineData("台灣台北市信義區市府路1號")]
     [InlineData("中華民國臺北市信義區市府路1號")]
@@ -260,6 +263,9 @@ public sealed class PostalInputFormsTests
     // 市府路：「1號」110204、「全」110051
     [InlineData("110051臺北市信義區市府路1號", "110204", true)]
     [InlineData("110臺北市信義區市府路2號", "110051", false)]
+    // 3+3 中間用破折號隔開時，比的是整個 6 碼
+    [InlineData("110-204臺北市信義區市府路1號", "110204", false)]
+    [InlineData("110-205臺北市信義區市府路1號", "110204", true)]
     public void ValidateAddress_LeadingPostcodeDiffersFromTheMatchedRow_AddsAMessage(string address, string expected, bool mismatch)
     {
         // Act
