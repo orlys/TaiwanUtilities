@@ -406,10 +406,12 @@ partial class PostalAddress
         return name is "地下" or "B" or "b" or "Ｂ" or "ｂ";
     }
 
-    // 樓層前一個 token 只有前綴、沒有單位時才是地下樓層；「B區1樓」的 B 是區名
+    // 樓層前一個 token 只有前綴、沒有單位時才是地下樓層；「B區1樓」的 B 是區名。前面隔著棟別的「A棟地下1樓」也算
     private static bool IsBasementPrefix(string[] token)
     {
-        return IsBasementPrefix(token[AddressTokenizer.NAME]) && string.IsNullOrEmpty(token[AddressTokenizer.UNIT]);
+        var name = token[AddressTokenizer.NAME];
+        return string.IsNullOrEmpty(token[AddressTokenizer.UNIT])
+            && (IsBasementPrefix(name) || ((name != null) && name.EndsWith("地下", StringComparison.Ordinal)));
     }
 
     private static bool TryParseBasementShorthand(string? name, out int basement)

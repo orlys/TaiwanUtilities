@@ -192,6 +192,8 @@ public sealed class PostalInputFormsTests
     [InlineData("新北市板橋區實踐路5號B1F", "220241")]
     [InlineData("新北市板橋區實踐路5號b1f", "220241")]
     [InlineData("新北市板橋區實踐路5號3F", "220240")]
+    // 樓層前面還有棟別
+    [InlineData("臺北市大同區承德路三段83號B棟1F", "103247")]
     public void Find_FloorWrittenAsF_IsTheFloor(string address, string expected)
     {
         // Act
@@ -206,6 +208,9 @@ public sealed class PostalInputFormsTests
     [InlineData("臺北市大同區承德路三段83號12F之3", "12樓", false, 3)]
     [InlineData("臺北市大同區承德路三段83號1F-1", "1樓", false, 1)]
     [InlineData("新北市板橋區實踐路5號B2F", "地下2樓", true, null)]
+    [InlineData("臺北市大同區承德路三段83號B棟5F", "5樓", false, null)]
+    [InlineData("臺北市大同區承德路三段83號A棟B1F", "地下1樓", true, null)]
+    [InlineData("臺北市大同區承德路三段83號A棟地下1樓", "地下1樓", true, null)]
     public void Parse_FloorWrittenAsF_IsTheFloor(string address, string floor, bool isBasement, int? subFloor)
     {
         // Act
@@ -215,6 +220,43 @@ public sealed class PostalInputFormsTests
         Assert.Equal(floor, parsed.Floor);
         Assert.Equal(isBasement, parsed.IsBasement);
         Assert.Equal(subFloor, parsed.SubFloor);
+    }
+
+    // 「83號之1」後面接樓層：附號和樓層各自分開，樓層的數字不會併進附號
+    [Theory]
+    [InlineData("臺北市大同區承德路三段83號之1 2F", 1, "2樓", false)]
+    [InlineData("臺北市大同區承德路三段83號之1　２Ｆ", 1, "2樓", false)]
+    [InlineData("臺北市大同區承德路三段83號之1 2樓", 1, "2樓", false)]
+    [InlineData("臺北市大同區承德路三段83號-1 2F", 1, "2樓", false)]
+    [InlineData("臺北市大同區承德路三段83號之1五樓", 1, "5樓", false)]
+    [InlineData("臺北市大同區承德路三段83號之1地下2樓", 1, "地下2樓", true)]
+    [InlineData("臺北市大同區承德路三段83號之1B1F", 1, "地下1樓", true)]
+    [InlineData("臺北市大同區承德路三段83號之1之2 3F", 1, "3樓", false)]
+    public void Parse_SubNumberAfterTheDoorThenAFloor_KeepsBoth(string address, int subNumber, string floor, bool isBasement)
+    {
+        // Act
+        var parsed = PostalAddress.Parse(address);
+
+        // Assert
+        Assert.Equal(83, parsed.Number);
+        Assert.Equal<int?>(subNumber, parsed.SubNumbers is { Count: > 0 } ? parsed.SubNumbers[0] : null);
+        Assert.Equal(floor, parsed.Floor);
+        Assert.Equal(isBasement, parsed.IsBasement);
+    }
+
+    // 不是樓層簡寫的英數字不動：「1FL」後面還有字母、「B1」沒有 F、名稱裡夾在字母中間的「5F」
+    [Theory]
+    [InlineData("臺北市大同區承德路三段83號1FL", null, false)]
+    [InlineData("臺北市大同區承德路三段83號B1", "地下1樓", true)]
+    [InlineData("臺北市大同區承德路三段83號AB5F", null, false)]
+    public void Parse_LettersAndDigitsThatAreNotAFloorShorthand_AreLeftAlone(string address, string? floor, bool isBasement)
+    {
+        // Act
+        var parsed = PostalAddress.Parse(address);
+
+        // Assert
+        Assert.Equal(floor, parsed.Floor);
+        Assert.Equal(isBasement, parsed.IsBasement);
     }
 
     // 地址開頭寫了郵遞區號（3 碼或 3+3 共 6 碼）或國名：後面接縣市時拿掉再查

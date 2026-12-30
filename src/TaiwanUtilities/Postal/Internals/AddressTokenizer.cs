@@ -86,10 +86,11 @@ internal class AddressTokenizer
         TimeSpan.FromSeconds(1));
 
     /// <summary>
-    /// 門牌後面的 1F、B1F 樓層寫法，改寫成「1樓」「地下1樓」
+    /// 門牌後面的 1F、B1F 樓層寫法（中間可隔著棟別，如「1號B棟5F」），改寫成「1樓」「地下1樓」；
+    /// 夾在英數字中間的（「1FL」「AB5F」）與緊接在「之」後面的（「1號之12F」分不出附號和樓層）不動
     /// </summary>
     private static readonly Regex s_floorShorthandRegex = new Regex(
-        @"(?<=號)([BbＢｂ])?(\d{1,3})[FfＦｆ](?![A-Za-zＡ-Ｚａ-ｚ])",
+        @"(?<=號[^號]*?)(?<![A-Za-zＡ-Ｚａ-ｚ0-9之])([BbＢｂ])?(\d{1,3})[FfＦｆ](?![A-Za-zＡ-Ｚａ-ｚ])",
         RegexOptions.Compiled,
         TimeSpan.FromSeconds(1));
 
@@ -124,6 +125,15 @@ internal class AddressTokenizer
     /// 僅限地址結尾，避免誤動「5樓之3」與「2號之3樓」等歧義形；
     /// 附號允許中文數字（如 2號之三），重排時一併轉為阿拉伯數字。
     /// </summary>
+    /// <summary>
+    /// 「2號之3」後面還有字（樓層、室號）時，在去掉空白、轉換中文數字之前先重排成「2之3號」，
+    /// 免得「2號之3 4樓」「2號之3五樓」的樓層數字併進附號。附號後面緊接數字、「號」「之」「樓」「F」時分不出界線，不動
+    /// </summary>
+    private static readonly Regex s_subNoBeforeMoreTextRegex = new Regex(
+        @"([0-9０-９]+)[號号]((?:[之\-~](?:[0-9０-９]+(?![0-9０-９])|[〇零一二三四五六七八九十]+(?![〇零一二三四五六七八九十廿卅百千])))+)(?=[^號号之\-~樓楼層层FfＦｆ])",
+        RegexOptions.Compiled,
+        TimeSpan.FromSeconds(1));
+
     private static readonly Regex s_trailingSubNoRegex = new Regex(
         @"(\d+)號((?:之(?:\d+|[〇零一二三四五六七八九十廿卅壹貳參叁肆伍陸柒捌玖拾佰仟百千]+))+)$",
         RegexOptions.Compiled,
@@ -190,7 +200,8 @@ internal class AddressTokenizer
     }
 
     /// <summary>
-    /// 統一字元：全形數字轉半形、連字號改「之」、去掉空白與標點；不動中文數字
+    /// 統一字元：全形數字轉半形、連字號改「之」、去掉空白與標點；不動中文數字。
+    /// 去掉空白前先把後面還有字的「2號之3」重排成「2之3號」，附號和後面的樓層才不會黏在一起
     /// </summary>
     private static string NormalizeCharacters(string s)
     {
@@ -204,6 +215,7 @@ internal class AddressTokenizer
             s = s[..MAX_ADDRESS_LENGTH];
         }
 
+        s = s_subNoBeforeMoreTextRegex.Replace(s, "$1$2號");
         return s_toReplaceRegex.Replace(s, static m => s_toReplaceMap.TryGetValue(m.Value, out var replacement) ? replacement : string.Empty);
     }
 
