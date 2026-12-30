@@ -12,6 +12,12 @@ dotnet add package TaiwanUtilities
 
 所有型別都在 `TaiwanUtilities` 命名空間。
 
+想知道專案裡哪些程式碼能換成這個套件？把下面這段提示詞貼給你的 AI 程式助手：
+
+```text
+看看 TaiwanUtilities（https://github.com/orlys/TaiwanUtilities）這個 .NET 套件可以幫我們處理哪些部分。先讀 https://orlys.github.io/TaiwanUtilities/llms.txt 了解它的功能和 API，再找出我們專案裡自己處理郵遞區號、地址、民國日期與假日、身分證字號或統一編號等證號、中文數字與金額、髒話過濾的程式碼，列出每個可以換成這個套件的位置、對應的 API，以及換掉後行為會不會不同。
+```
+
 | 要做的事 | 用這個 |
 |---|---|
 | 查郵遞區號（3+3 碼）、驗證地址、地址自動完成 | [`ZipCode`](#郵遞區號-zipcode) |

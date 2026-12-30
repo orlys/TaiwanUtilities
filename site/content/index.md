@@ -36,6 +36,14 @@ RocDateTime date = new DateTime(2025, 10, 24);
 Console.WriteLine(date.ToString("D")); // 114年10月24日
 ```
 
+## 讓 AI 助手幫你評估 {#ask-ai}
+
+不確定專案裡哪些程式碼能換成 TaiwanUtilities？把下面這段提示詞貼給你的 AI 程式助手，它會讀 [llms.txt](/llms.txt) 了解套件，再逐項列出可以替換的位置。
+
+```prompt 提示詞
+看看 TaiwanUtilities（https://github.com/orlys/TaiwanUtilities）這個 .NET 套件可以幫我們處理哪些部分。先讀 https://orlys.github.io/TaiwanUtilities/llms.txt 了解它的功能和 API，再找出我們專案裡自己處理郵遞區號、地址、民國日期與假日、身分證字號或統一編號等證號、中文數字與金額、髒話過濾的程式碼，列出每個可以換成這個套件的位置、對應的 API，以及換掉後行為會不會不同。
+```
+
 ## 有哪些功能？ {#features}
 
 TaiwanUtilities 涵蓋六個功能領域：郵遞區號、地址、證號、民國日期、中文數字與髒話過濾，每個領域都有主要的入口型別。下面每張卡片連到該功能的說明頁，頁內有可以直接執行的範例、型別與方法對照表、常見誤用，以及跟其他做法的比較。

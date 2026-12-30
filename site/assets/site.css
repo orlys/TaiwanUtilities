@@ -369,6 +369,13 @@ pre code {
   font-size: inherit;
 }
 
+/* 提示詞是一整段文字：用內文字體，手機上要折行，不要橫向捲動 */
+pre code.language-prompt {
+  font-family: var(--sans);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 /* 外框畫在框內，不會跟粗框線疊在一起 */
 pre:focus-visible {
   outline-offset: -6px;
