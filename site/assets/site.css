@@ -47,6 +47,11 @@
   box-sizing: border-box;
 }
 
+/* 設了 display 的元素（例如 .search）也要能用 hidden 藏起來 */
+[hidden] {
+  display: none !important;
+}
+
 /* 內容最寬 720px：760px 扣掉左右各 20px 的內距 */
 body {
   max-width: 760px;
@@ -155,6 +160,98 @@ header nav a:hover,
 header nav a[aria-current="page"] {
   background: var(--ink);
   color: var(--paper);
+}
+
+/* 搜尋：search.js 載入後才顯示；標籤與搜尋框一列，結果清單排在下方、把內文往下推，不蓋住內文 */
+.search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  margin-top: 14px;
+}
+
+/* 有 JavaScript 時先佔好位置但不顯示，search.js 拿掉 hidden 時內文不會往下跳；沒有 JavaScript 時照樣不佔位置 */
+@media (scripting: enabled) {
+  .search[hidden] {
+    display: flex !important;
+    visibility: hidden;
+  }
+}
+
+.search label {
+  font: 700 13px/1 var(--mono);
+  letter-spacing: .24em;
+  text-transform: uppercase;
+}
+
+/* 字級 16px：iOS 對小於 16px 的輸入框會在取得焦點時放大畫面 */
+.search input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 16px var(--sans);
+  appearance: none;
+}
+
+.search ul {
+  flex-basis: 100%;
+  overflow: hidden;
+  margin: 0;
+  padding: 0;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  list-style: none;
+}
+
+.search li + li {
+  border-top: 1px solid var(--hair);
+}
+
+/* 每筆兩行：粗體頁面標題，下面灰字段落標題 */
+.search a {
+  display: block;
+  min-height: 44px;
+  padding: 10px 16px;
+  color: var(--ink-2);
+  font-size: 14px;
+  line-height: 1.5;
+  text-decoration: none;
+}
+
+.search b {
+  display: block;
+  color: var(--ink);
+  font-size: 15px;
+}
+
+.search a:hover {
+  background: var(--panel);
+}
+
+/* 方向鍵選取的那筆反白；焦點留在搜尋框，所以要靠反白才看得出選到哪一筆 */
+.search a[aria-selected="true"] {
+  background: var(--ink);
+}
+
+.search a[aria-selected="true"],
+.search a[aria-selected="true"] b {
+  color: var(--paper);
+}
+
+/* 只給螢幕閱讀器讀的文字（搜尋結果筆數） */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* 麵包屑：等寬灰字，用 › 分隔 */

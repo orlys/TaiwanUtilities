@@ -79,6 +79,7 @@ internal static partial class PageLayout
         builder.Append("<meta name=\"twitter:card\" content=\"summary_large_image\">\n");
         builder.Append($"<link rel=\"stylesheet\" href=\"{SiteUrls.BasePath}/assets/site.css\">\n");
         builder.Append($"<script src=\"{SiteUrls.BasePath}/assets/copy.js\" defer></script>\n");
+        builder.Append($"<script src=\"{SiteUrls.BasePath}/assets/search.js\" defer></script>\n");
 
         var jsonLd = JsonLd.ForPage(page, versionPrefix);
 
@@ -100,6 +101,23 @@ internal static partial class PageLayout
         var target = Hreflang.Counterpart(page, pages)?.SitePath ?? home;
 
         return $"<a class=\"lang\" href=\"{Encode(SiteUrls.ToHref(target))}\" hreflang=\"{language}\" lang=\"{language}\">{label}</a>";
+    }
+
+    /// <summary>
+    /// 組出版頭的搜尋區塊：預設 <c>hidden</c>，由 search.js 顯示；索引跟著頁面語言，介面文字放在 data 屬性給 search.js 用。
+    /// </summary>
+    public static string BuildSearch(ContentPage page)
+    {
+        var text = UiText.For(page.Language);
+        var index = SiteUrls.ToHref(HomePath(page)) + "search-index.json";
+
+        return $"<div role=\"search\" class=\"search\" hidden data-index=\"{index}\""
+            + $" data-count=\"{Encode(text.SearchResultCountFormat)}\" data-one=\"{Encode(text.SearchSingleResult)}\" data-none=\"{Encode(text.SearchNoResults)}\">\n"
+            + $"<label for=\"search-input\">{Encode(text.SearchLabel)}</label>\n"
+            + "<input id=\"search-input\" type=\"search\" role=\"combobox\" aria-expanded=\"false\" aria-controls=\"search-results\" aria-autocomplete=\"list\" autocomplete=\"off\">\n"
+            + $"<ul id=\"search-results\" role=\"listbox\" aria-label=\"{Encode(text.SearchResultsLabel)}\" hidden></ul>\n"
+            + "<p class=\"sr-only\" aria-live=\"polite\"></p>\n"
+            + "</div>\n";
     }
 
     /// <summary>

@@ -107,6 +107,7 @@ internal static class SiteBuild
                 ["skip-label"] = text.SkipLink,
                 ["lang-switch"] = PageLayout.BuildLanguageSwitch(page, pages),
                 ["nav"] = PageLayout.BuildNav(pages, page),
+                ["search"] = PageLayout.BuildSearch(page),
                 ["breadcrumb"] = PageLayout.BuildBreadcrumb(page),
                 ["content"] = content,
                 ["footer"] = PageLayout.BuildFooter(page, versionPrefix),
