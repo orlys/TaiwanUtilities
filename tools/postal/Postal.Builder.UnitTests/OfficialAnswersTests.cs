@@ -440,6 +440,51 @@ public sealed class OfficialAnswersTests
     }
 
     [Fact]
+    public void Validate_RangeReachingPastARall1EndAtASubNumber_ReportsTheNextSubNumber()
+    {
+        // Arrange
+        // 「單 1號至 49之 3號」到 49之3號 為止，49之4號 只有「全」的 830001；主號 49號 還在那一列裡，看不出這個分界
+        var (groups, encoded) = Rall1(Row("全", "830001"), Row("單   1號至  49之   3號", "830002"), Row("單  51號至  99號", "830002"));
+        var answers = Table("高雄市\t鳳山區\t明昌街\t單1號至99號\t830002\t1號\t830001/830002");
+
+        // Act
+        var issues = OfficialAnswers.Validate(answers, groups, encoded);
+
+        // Assert
+        Assert.Contains("rall1 在 49之4號 上沒有給 830002", Assert.Single(issues), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Validate_OpenEndedRangePastTheLastRall1Number_ReportsTheDoorsBeyond()
+    {
+        // Arrange
+        // rall1 的 830002 到 99號 為止，「單51號以上」卻一路收下去：查到 rall1 寫到的最大號碼再加 2，101號 只有「全」的 830001
+        var (groups, encoded) = Rall1(Row("全", "830001"), Row("單  51號至  99號", "830002"));
+        var answers = Table("高雄市\t鳳山區\t明昌街\t單51號以上\t830002\t51號\t830001/830002");
+
+        // Act
+        var issues = OfficialAnswers.Validate(answers, groups, encoded);
+
+        // Assert
+        Assert.Contains("rall1 在 101號 上沒有給 830002", Assert.Single(issues), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Validate_EveryLaneRowOverLanesWhereRall1DoesNotGiveTheAnswer_ReportsTheLanes()
+    {
+        // Arrange
+        // 「單 1號以上」只收單號的巷，雙號的巷只有「全」的 830001
+        var (groups, encoded) = Rall1(Row("全", "830001"), Row("單   1號以上", "830002"));
+        var answers = Table($"高雄市\t鳳山區\t明昌街\t{OfficialAnswers.EveryLane}\t830002\t3巷1號\t830001/830002");
+
+        // Act
+        var issues = OfficialAnswers.Validate(answers, groups, encoded);
+
+        // Assert
+        Assert.Contains("2巷1號、", Assert.Single(issues), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Encode_SingleDoor_CoversOnlyThatDoor()
     {
         // Act
@@ -547,7 +592,7 @@ public sealed class OfficialAnswersTests
     public void ToRules_ZipCodeFromAnOverlappingRange_TakesDepartmentAndOfficeFromThatRange()
     {
         // Arrange
-        // 長壽路：41號至 49號 官方選的是重疊的「單 33號以上」，不是較窄的捷市堡
+        // 長壽路的形狀：41號至 49號 的答案是重疊的「單 33號以上」的郵遞區號，不是較窄的捷市堡
         var (groups, _) = Rall1(
             Row("單  29號至  49號", "414609", department: "捷市堡", office: "外09區"),
             Row("單  33號以上", "414012", office: "外12區"));

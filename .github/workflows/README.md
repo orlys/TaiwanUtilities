@@ -67,7 +67,7 @@
    - **codegen 拒寫或測試失敗** → 交給人看，main 不動，假日資料照常發佈；job 以失敗結束：
      - 完整 log 上傳成這次執行的 artifact `postal-update-log`，不進任何 commit（上傳失敗不擋後面的步驟）；
      - 測試失敗時，產生的 `PostalData.g.cs` 強制推到固定的分支 `postal-update/review`（codegen 拒寫時沒有新檔案，分支不動）。推之前用 compare API 看分支上比 main 多出的 commit：作者或提交者有不是 `github-actions[bot]` 的（有人在分支上修正），或查不到分支狀態，而且 workflow 為這個分支開的 PR 或 issue 還開著，就不推，只留言；都關了代表之前的修正已經合併或放棄，照樣強制推送並開新的（`postal_update.py branch` 決定）；
-     - codegen 拒寫時，說明請人從 main 開新分支修 `OfficialAnswers.tsv`、重新向官方查證並在本機跑 codegen，合併後再手動觸發這個 workflow；
+     - codegen 拒寫時，說明請人看 log 找原因（官方答案表和新的 rall1 對不上，或 SCOOP 有新寫法），從 main 開新分支修正並在本機跑 codegen，合併後再手動觸發這個 workflow；
      - 說明由 `postal_update.py body` 產生，附 log 尾巴。已經有從 `postal-update/review` 開著的 PR，或標題相同、還開著的 issue，就在那裡留言（`postal_update.py target` 決定）；都沒有才開新的：測試失敗時開 PR，codegen 拒寫時開 issue。
      codegen 拒寫可能是官方答案表（`tools/postal/Postal.Builder/OfficialAnswers.tsv`，目前是空的；列只能來自中華郵政網站的 3+3 郵遞區號查詢或中華郵政人員的答覆）和新的 rall1 對不上，要重新查證那幾列；
      也可能是 SCOOP 有產生器不懂的新寫法，原因看 log

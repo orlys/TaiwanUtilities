@@ -242,7 +242,7 @@ internal static class OfficialAnswers
     }
 
     /// <summary>
-    /// 這一列的範圍收下、rall1 卻沒有給它郵遞區號的門牌：先查過的門牌，再來是 rall1 那條路各列明寫的端點，
+    /// 這一列的範圍收下、rall1 卻沒有給它郵遞區號的門牌：先查過的門牌，再來是 rall1 那條路各列明寫的端點（迄點寫到附號時連下一個附號），
     /// 與範圍裡的每個主號（「各巷全」是每一條巷的 1號）；沒寫上限的範圍查到 rall1 那條路與查過的門牌寫到的最大號碼再加 2。
     /// </summary>
     /// <param name="group">排好比對順序的 rall1 那條路的列。</param>
@@ -272,6 +272,14 @@ internal static class OfficialAnswers
                 {
                     doors.Add(probe);
                 }
+            }
+
+            // 迄點寫到附號時（「單 1號至 49之 3號」）下一個附號已在範圍外，主號查不出這個分界，要另外查
+            if ((scope.End is { Unit: ScopeUnit.Number, SubNumber: > 0 } end) &&
+                (end.SubNumber < ScopeText.AllSubNumbers) &&
+                RuleSelfCheck.TryMakeProbe(rowRule, end with { SubNumber = end.SubNumber + 1 }, out var next))
+            {
+                doors.Add(next);
             }
         }
 
@@ -471,7 +479,7 @@ internal static class OfficialAnswers
         return $"{answer.City}|{answer.District}|{answer.Road}";
     }
 
-    /// <summary>候選郵遞區號在表裡的寫法：以 / 分隔，沒有候選時是 -。</summary>
+    /// <summary>候選郵遞區號在表裡的寫法（以 / 分隔）；錯誤訊息裡沒有候選時印 -，這種門牌不能列進表。</summary>
     internal static string Format(IReadOnlyList<string> zipCodes)
     {
         return (zipCodes.Count == 0) ? "-" : string.Join("/", zipCodes);

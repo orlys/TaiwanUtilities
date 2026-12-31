@@ -175,7 +175,7 @@ public sealed class ScopeRuleEncoderTests
     }
 
     // 同一個號的附號範圍：從 N號 本身起、連同附號的涵蓋從 N號 岔出去的 N巷
-    // （rall1 中華一路「2號至   2之  10號」，官方查詢 2巷1號 也是它的 804055）；只有附號的不涵蓋
+    // （rall1 中華一路「2號至   2之  10號」804055 也收 2巷1號）；只有附號的不涵蓋
     [Theory]
     [InlineData("9號含附號", 0, int.MaxValue, true)]
     [InlineData("342號至 342之   1號", 0, 1, true)]
