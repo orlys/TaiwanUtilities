@@ -92,8 +92,9 @@ internal readonly struct PostalRuleSet
     /// <param name="index">命中規則在此規則組內的位置（官方答案的列在組外，位置不小於 <see cref="Count"/>）；找不到時為 -1。</param>
     /// <remarks>
     /// 先比這條路的官方答案（產生器從 tools/postal/Postal.Builder/OfficialAnswers.tsv 編入，接在所有路段的規則之後）：
-    /// 中華郵政官方查詢的門牌層級答案，rall1 的投遞規則推不出來。完全符合、明寫這個門牌，或沒寫樓層時涵蓋 1 樓就用它，
-    /// 郵遞區號空白代表官方查不到 3+3。寫「全」的列和 rall1 一樣連同其中的巷弄；有端點的範圍只收地址就在該列那一層的門牌，範圍裡的巷弄照 rall1；
+    /// 門牌層級的答案（中華郵政 3+3 郵遞區號查詢或中華郵政人員的答覆），rall1 對同一個門牌列了不只一個郵遞區號時挑出其中一個。
+    /// 完全符合、明寫這個門牌，或沒寫樓層時涵蓋 1 樓就用它。
+    /// 寫「全」的列和 rall1 一樣連同其中的巷弄；有端點的範圍只收地址就在該列那一層的門牌，範圍裡的巷弄照 rall1；
     /// 表自己的「各巷全」收這條路的每一條巷，連同巷裡的弄。
     /// </remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -107,9 +108,8 @@ internal readonly struct PostalRuleSet
                 var match = ScalarVerify(k - Offset, number, subNumber, lane, laneSub, alley, alleySub, floor);
                 if ((match == ExactMatch) || (match == NamedMatch) || (match == GroundFloorMatch))
                 {
-                    var hasZipCode = PostalData.ZipCodePool[ZipCodeIndex(k - Offset)].Length > 0;
-                    index = hasZipCode ? (k - Offset) : -1;
-                    return hasZipCode;
+                    index = k - Offset;
+                    return true;
                 }
             }
         }

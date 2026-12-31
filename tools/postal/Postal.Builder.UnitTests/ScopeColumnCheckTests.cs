@@ -196,7 +196,7 @@ public sealed class ScopeColumnCheckTests
         var outputPath = Path.Combine(Path.GetTempPath(), $"PostalData.{Guid.NewGuid():N}.g.cs");
 
         // Act
-        var exitCode = Program.Codegen(new List<PostalRuleData> { good, bad }, "rall1.dbf", outputPath, null, null);
+        var exitCode = Program.Codegen(new List<PostalRuleData> { good, bad }, "rall1.dbf", outputPath, string.Empty, null, null);
 
         // Assert
         Assert.Equal(1, exitCode);

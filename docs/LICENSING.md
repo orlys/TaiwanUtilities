@@ -78,13 +78,13 @@ https://www.post.gov.tw/post/internet/Download/all_list.jsp?ID=2201
 
 ### 官方查詢答案表
 
-少數門牌的官方答案從 `rall1.dbf` 推不出來（同一門牌有多個大宗收件單位、郵局依門牌另外分段的路），這些答案另外記在 `tools/postal/Postal.Builder/OfficialAnswers.tsv`，codegen 一併編進 `PostalData.g.cs`。
+`rall1.dbf` 對同一個門牌列了不只一個郵遞區號時（同一門牌有多個大宗收件單位、範圍重疊），可以把中華郵政的答案記在 `tools/postal/Postal.Builder/OfficialAnswers.tsv`，codegen 一併編進 `PostalData.g.cs`。
+這張表目前是空的：原本來自全國標準郵遞地址服務平臺（nsda.post.gov.tw）的列已在 2026-12-31 刪掉，平臺的資料已向中華郵政回報有誤。
 
-- **來源：** 中華郵政全國標準郵遞地址服務平臺的「標準郵遞地址轉換」查詢，https://nsda.post.gov.tw/Frontend/StandardAddressTransition
-- **查詢方式：** 本專案逐筆輸入地址、記下平臺回覆的 3+3 郵遞區號；查詢日期寫在表頭
-- **內容：** 只有縣市、行政區、路名、門牌範圍、郵遞區號，以及查詢當時 `rall1.dbf` 在這些門牌上的候選郵遞區號，沒有個人資料；平臺查不到 3+3（只回 3 碼）的門牌記為 `-`
+- **來源：** 只收中華郵政網站的 3+3 郵遞區號查詢（https://www.post.gov.tw/post/internet/Postal/index.jsp?ID=208，資料就是 `rall1.dbf`），或中華郵政人員的答覆；來源與查詢日期寫在表裡
+- **內容：** 只有縣市、行政區、路名、門牌範圍、郵遞區號，以及查詢當時 `rall1.dbf` 在這些門牌上的候選郵遞區號，沒有個人資料；答案一定是候選之一
 
-表裡的郵遞區號同樣是中華郵政編訂的 3+3 郵遞區號。平臺本身的使用條款本文件不代為認定，要另做用途請自行閱讀。
+表裡的郵遞區號同樣是中華郵政編訂的 3+3 郵遞區號。
 
 ### 授權聲明
 

@@ -14,9 +14,9 @@ using TaiwanUtilities.Internals;
 
 /// <summary>讀取並檢查官方答案表（OfficialAnswers.tsv），把它編成查詢時先比對的規則。</summary>
 /// <remarks>
-/// 表裡是 rall1 推不出官方答案的門牌，答案來自中華郵政全國標準郵遞地址服務平臺的標準郵遞地址轉換。
-/// 每一列附上向官方查過的門牌，以及查詢當時 rall1 在這些門牌上的候選郵遞區號：
-/// 產生器檢查門牌都在範圍內，候選和現在的 rall1 不同就代表前提變了，要重新向官方查證。
+/// 表裡是 rall1 對同一個門牌列了不只一個郵遞區號的門牌，答案來自中華郵政的 3+3 郵遞區號查詢或中華郵政人員的答覆，
+/// 而且一定是 rall1 的其中一個。每一列附上查過的門牌，以及查詢當時 rall1 在這些門牌上的候選郵遞區號：
+/// 產生器檢查答案在候選裡、門牌都在範圍內，候選和現在的 rall1 不同就代表前提變了，要重新查證。
 /// </remarks>
 internal static class OfficialAnswers
 {
@@ -62,15 +62,21 @@ internal static class OfficialAnswers
                 continue;
             }
 
-            if ((fields[4] != "-") && !s_zipCode.IsMatch(fields[4]))
+            if (!s_zipCode.IsMatch(fields[4]))
             {
-                issues.Add($"第 {i + 1} 行：郵遞區號「{fields[4]}」不是 6 碼數字，也不是代表查不到的 -");
+                issues.Add($"第 {i + 1} 行：郵遞區號「{fields[4]}」不是 6 碼數字");
                 continue;
             }
 
             if (!TryParseZipCodes(fields[6], out var candidates))
             {
                 issues.Add($"第 {i + 1} 行：rall1 候選郵遞區號「{fields[6]}」要是以 / 分隔的 6 碼數字，沒有候選時寫 -");
+                continue;
+            }
+
+            if (!candidates.Contains(fields[4], StringComparer.Ordinal))
+            {
+                issues.Add($"第 {i + 1} 行：郵遞區號 {fields[4]} 不在 rall1 候選郵遞區號 {Format(candidates)} 裡，答案只能是 rall1 在這些門牌上給的郵遞區號");
                 continue;
             }
 
@@ -105,7 +111,7 @@ internal static class OfficialAnswers
                 District = fields[1],
                 Road = fields[2],
                 Scope = fields[3],
-                ZipCode = (fields[4] == "-") ? null : fields[4],
+                ZipCode = fields[4],
                 Doors = doors,
                 Rall1ZipCodes = candidates,
             });
@@ -115,7 +121,7 @@ internal static class OfficialAnswers
     }
 
     /// <summary>
-    /// 對照 rall1 檢查每一列：路在 rall1 裡、郵遞區號前 3 碼是該行政區的、範圍合文法、查過的門牌都在範圍內、
+    /// 對照 rall1 檢查每一列：路在 rall1 裡、範圍合文法、查過的門牌都在範圍內、
     /// 同一條路沒有重複或重疊的範圍、範圍裡沒有比它窄、郵遞區號不同的 rall1 列（官方答案先比，會把那一列的門牌蓋掉），
     /// 而且 rall1 在查過的門牌上的候選郵遞區號和表上記的相同。
     /// </summary>
@@ -127,18 +133,6 @@ internal static class OfficialAnswers
         IReadOnlyDictionary<PostalRuleData, EncodedRule> encoded)
     {
         var issues = new List<string>();
-        var districtZipCodes = new Dictionary<(string City, string District), HashSet<string>>();
-        foreach (var row in groups.Values.SelectMany(g => g))
-        {
-            if (!districtZipCodes.TryGetValue((row.City, row.Area), out var prefixes))
-            {
-                prefixes = new HashSet<string>(StringComparer.Ordinal);
-                districtZipCodes[(row.City, row.Area)] = prefixes;
-            }
-
-            prefixes.Add(row.ZipCode.Substring(0, 3));
-        }
-
         var seen = new HashSet<(string Key, string Scope)>();
         var rules = new List<(OfficialAnswer Answer, EncodedRule Rule)>();
         foreach (var answer in answers)
@@ -148,12 +142,6 @@ internal static class OfficialAnswers
             {
                 issues.Add($"{place}：rall1 沒有這條路");
                 continue;
-            }
-
-            var prefix = answer.ZipCode?.Substring(0, 3);
-            if ((prefix is not null) && !districtZipCodes[(answer.City, answer.District)].Contains(prefix))
-            {
-                issues.Add($"{place}：郵遞區號 {answer.ZipCode} 的前 3 碼不是{answer.City}{answer.District}的");
             }
 
             if (!TryEncode(answer.Scope, out var rule))
@@ -206,7 +194,8 @@ internal static class OfficialAnswers
     }
 
     /// <summary>
-    /// rall1 在這一列查過的門牌上的候選郵遞區號：每個門牌用排好的 rall1 查到的列，加上和它同一個 SCOOP 的列，郵遞區號依序排好、不重複。
+    /// rall1 在這一列查過的門牌上的候選郵遞區號：每個門牌用排好的 rall1 查到的列和同一個 SCOOP 的列，加上範圍也收下這個門牌的列（範圍重疊），
+    /// 郵遞區號依序排好、不重複。
     /// </summary>
     /// <param name="group">排好比對順序的 rall1 那條路的列。</param>
     internal static List<string> FindRall1ZipCodes(
@@ -218,14 +207,13 @@ internal static class OfficialAnswers
         foreach (var door in answer.Doors)
         {
             var winner = RuleSelfCheck.Match(group, encoded, door);
-            if (winner is null)
+            foreach (var row in group)
             {
-                continue;
-            }
-
-            foreach (var row in group.Where(r => Normalize(r.Scope) == Normalize(winner.Scope)))
-            {
-                zipCodes.Add(row.ZipCode);
+                var sameScopeAsWinner = (winner is not null) && (Normalize(row.Scope) == Normalize(winner.Scope));
+                if (Covers(encoded[row], door) || sameScopeAsWinner)
+                {
+                    zipCodes.Add(row.ZipCode);
+                }
             }
         }
 
@@ -274,10 +262,9 @@ internal static class OfficialAnswers
     }
 
     /// <summary>
-    /// 把每一列編成規則，依 rall1 分組的鍵歸到它的路。收件單位與投遞局沿用同一條路的 rall1 列：
-    /// 同一個 SCOOP、郵遞區號也相同的優先，其次是郵遞區號相同的列，再其次是同一個 SCOOP 的列（同一棟樓換了郵遞區號）；都沒有就留空。
+    /// 把每一列編成規則，依 rall1 分組的鍵歸到它的路。收件單位與投遞局沿用同一條路郵遞區號相同的 rall1 列，同一個 SCOOP 的優先。
     /// </summary>
-    /// <remarks>官方查不到 3+3 的列郵遞區號是空字串，查詢時比對到它就算查不到。呼叫前要先通過 <see cref="Validate"/>。</remarks>
+    /// <remarks>呼叫前要先通過 <see cref="Parse"/> 與 <see cref="Validate"/>：答案是 rall1 的候選，這條路一定有郵遞區號相同的列。</remarks>
     internal static Dictionary<string, List<(PostalRuleData Row, EncodedRule Rule)>> ToRules(
         IReadOnlyList<OfficialAnswer> answers,
         IReadOnlyDictionary<string, List<PostalRuleData>> groups)
@@ -291,21 +278,17 @@ internal static class OfficialAnswers
             }
 
             var group = groups[Key(answer)];
-            var sameScope = group.Where(r => Normalize(r.Scope) == Normalize(answer.Scope)).ToList();
-            var source = (answer.ZipCode is null)
-                ? null
-                : sameScope.FirstOrDefault(r => r.ZipCode == answer.ZipCode)
-                    ?? group.FirstOrDefault(r => r.ZipCode == answer.ZipCode)
-                    ?? sameScope.FirstOrDefault();
+            var source = group.FirstOrDefault(r => (r.ZipCode == answer.ZipCode) && (Normalize(r.Scope) == Normalize(answer.Scope)))
+                ?? group.First(r => r.ZipCode == answer.ZipCode);
             var row = new PostalRuleData
             {
-                ZipCode = answer.ZipCode ?? string.Empty,
+                ZipCode = answer.ZipCode,
                 City = answer.City,
                 Area = answer.District,
                 Road = answer.Road,
                 Scope = answer.Scope,
-                Department = source?.Department,
-                Office = source?.Office,
+                Department = source.Department,
+                Office = source.Office,
             };
 
             if (!result.TryGetValue(Key(answer), out var rules))
@@ -320,7 +303,7 @@ internal static class OfficialAnswers
         return result;
     }
 
-    /// <summary>只靠 rall1 就查得到官方答案的列：每個查過的門牌都查到同樣的郵遞區號（官方查不到的也查不到），而且查到的不是同一個 SCOOP 幾個郵遞區號裡排在前面的那個。</summary>
+    /// <summary>只靠 rall1 就查得到官方答案的列：每個查過的門牌都查到同樣的郵遞區號，而且查到的不是同一個 SCOOP 幾個郵遞區號裡排在前面的那個。</summary>
     /// <param name="groups">已經排好比對順序的 rall1 分組。</param>
     internal static List<OfficialAnswer> FindRedundant(
         IReadOnlyList<OfficialAnswer> answers,
@@ -336,7 +319,7 @@ internal static class OfficialAnswers
                 var winner = RuleSelfCheck.Match(group, encoded, door);
                 if (winner is null)
                 {
-                    return answer.ZipCode is null;
+                    return false;
                 }
 
                 var tied = group.Where(r => Normalize(r.Scope) == Normalize(winner.Scope)).Any(r => r.ZipCode != winner.ZipCode);
