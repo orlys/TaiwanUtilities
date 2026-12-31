@@ -243,7 +243,7 @@ public sealed class PostalOfficialAnswerTests
     [InlineData("高雄市鳳山區明昌街20巷1號", "830024")]
     [InlineData("高雄市鳳山區明昌街70巷1號", "830024")]
     [InlineData("高雄市鳳山區明昌街81巷1號", "830024")]
-    // 官方答案表：二聖三巷 rall1 是兩列「全」（806006、806025），官方都是 806025
+    // 官方答案表：二聖三巷 rall1 是兩列「全」（806006、806025），官方都是 806025，弄也是（表的「全」和 rall1 一樣連同弄）
     [InlineData("高雄市前鎮區二聖三巷1號", "806025")]
     [InlineData("高雄市前鎮區二聖三巷2號", "806025")]
     [InlineData("高雄市前鎮區二聖三巷3號", "806025")]
@@ -253,6 +253,8 @@ public sealed class PostalOfficialAnswerTests
     [InlineData("高雄市前鎮區二聖三巷151號", "806025")]
     [InlineData("高雄市前鎮區二聖三巷200號", "806025")]
     [InlineData("高雄市前鎮區二聖三巷301號", "806025")]
+    [InlineData("高雄市前鎮區二聖三巷1弄2號", "806025")]
+    [InlineData("高雄市前鎮區二聖三巷5弄1號", "806025")]
     // 官方答案表：河邊北街「84號至 84之 1號」官方為 241778，84之2號 照 rall1 的「雙 84號以下」
     [InlineData("新北市三重區河邊北街84號", "241778")]
     [InlineData("新北市三重區河邊北街84之1號", "241778")]
@@ -277,12 +279,13 @@ public sealed class PostalOfficialAnswerTests
     [InlineData("臺中市烏日區長壽路45號", "414012")]
     [InlineData("臺中市烏日區長壽路47號", "414012")]
     [InlineData("臺中市烏日區長壽路49號", "414012")]
-    // 官方答案表：新富一街雙 22號至 28號官方為 324603，單 21號至 29號（含附號與 23巷）官方查不到 3+3（只回 3 碼）；31號以上照 rall1，44號 rall1 也沒有涵蓋
+    // 官方答案表：新富一街雙 22號至 28號官方為 324603，單 21號至 29號（含附號、23巷與巷裡的弄）官方查不到 3+3（只回 3 碼）；31號以上照 rall1，44號 rall1 也沒有涵蓋
     [InlineData("桃園市平鎮區新富一街21號", null)]
     [InlineData("桃園市平鎮區新富一街21之1號", null)]
     [InlineData("桃園市平鎮區新富一街22號", "324603")]
     [InlineData("桃園市平鎮區新富一街23號", null)]
     [InlineData("桃園市平鎮區新富一街23巷1號", null)]
+    [InlineData("桃園市平鎮區新富一街23巷5弄1號", null)]
     [InlineData("桃園市平鎮區新富一街24號", "324603")]
     [InlineData("桃園市平鎮區新富一街25號", null)]
     [InlineData("桃園市平鎮區新富一街26號", "324603")]
@@ -327,6 +330,8 @@ public sealed class PostalOfficialAnswerTests
     [InlineData("臺中市西屯區文心路二段99號", "407663")]
     [InlineData("桃園市平鎮區新富一街21號", null)]
     [InlineData("桃園市平鎮區新富一街23巷1號", null)]
+    [InlineData("桃園市平鎮區新富一街23巷5弄1號", null)]
+    [InlineData("高雄市前鎮區二聖三巷5弄1號", "806025")]
     public void Validate_OfficialAnswerTableAddress_AgreesWithFind(string address, string? expected)
     {
         // Act
