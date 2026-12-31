@@ -1,11 +1,12 @@
-# postal_update.py 的判斷與 PR 說明。執行：python3 -m unittest discover -s tools/postal
+# postal_update.py 的判斷、PR 說明與去重。執行：python3 -m unittest discover -s tools/postal
 import io
+import json
 import os
 import tempfile
 import unittest
 from contextlib import redirect_stdout
 
-from postal_update import NONE, PUBLISH, REVIEW, decide, main, parse_exit, review_body
+from postal_update import NONE, PUBLISH, REVIEW, REVIEW_BRANCH, REVIEW_TITLE, decide, main, parse_exit, review_body, review_target
 
 
 class DecideTests(unittest.TestCase):
@@ -54,34 +55,66 @@ class ParseExitTests(unittest.TestCase):
 class ReviewBodyTests(unittest.TestCase):
     def test_codegen_refusal_points_at_the_official_answer_table(self):
         # Act
-        body = review_body(1, None, "2027-01-02", "postal-update/run-9", "orlys/TaiwanUtilities", "❌ 官方答案表")
+        body = review_body(1, None, "2027-01-02", "postal-update/review", "orlys/TaiwanUtilities", "9", "❌ 官方答案表")
 
         # Assert
         self.assertIn("OfficialAnswers.tsv", body)
         self.assertIn("重新查證", body)
         self.assertIn("測試結束碼：沒有跑", body)
-        self.assertIn("https://github.com/orlys/TaiwanUtilities/compare/main...postal-update/run-9", body)
+        self.assertIn("分支沒有更新", body)
+        self.assertNotIn("/compare/", body)
+        self.assertIn("https://github.com/orlys/TaiwanUtilities/actions/runs/9", body)
 
     def test_failed_tests_say_main_was_not_updated(self):
         # Act
-        body = review_body(0, 1, "2027-01-02", "b", "o/r", "Failed!")
+        body = review_body(0, 1, "2027-01-02", "postal-update/review", "o/r", "9", "Failed!")
 
         # Assert
         self.assertIn("沒有通過測試", body)
         self.assertIn("main 沒有更新", body)
         self.assertIn("Failed!", body)
+        self.assertIn("https://github.com/o/r/compare/main...postal-update/review", body)
+        self.assertIn("不會自動跑 CI", body)
+        self.assertIn("artifact `postal-update-log`", body)
 
     def test_long_log_keeps_only_its_tail(self):
         # Arrange
         log = "\n".join(f"line {i}" for i in range(1000))
 
         # Act
-        body = review_body(0, 1, "d", "b", "o/r", log)
+        body = review_body(0, 1, "d", "b", "o/r", "9", log)
 
         # Assert
         self.assertIn("line 999", body)
         self.assertIn("line 800", body)
         self.assertNotIn("line 799\n", body)
+
+
+class ReviewTargetTests(unittest.TestCase):
+    def test_nothing_open_opens_a_new_one(self):
+        # Act / Assert
+        self.assertEqual(("new", None), review_target([], []))
+
+    def test_open_pull_request_gets_the_update_even_with_an_open_issue(self):
+        # Act
+        target = review_target([{"number": 12, "title": REVIEW_TITLE}], [{"number": 7, "title": REVIEW_TITLE}])
+
+        # Assert
+        self.assertEqual(("pr", 12), target)
+
+    def test_open_issue_with_the_review_title_gets_the_update(self):
+        # Act
+        target = review_target([], [{"number": 9, "title": REVIEW_TITLE}, {"number": 7, "title": REVIEW_TITLE}])
+
+        # Assert
+        self.assertEqual(("issue", 7), target)
+
+    def test_open_issue_with_another_title_is_not_reused(self):
+        # Act
+        target = review_target([], [{"number": 5, "title": "郵遞資料的其他問題"}])
+
+        # Assert
+        self.assertEqual(("new", None), target)
 
 
 class MainTests(unittest.TestCase):
@@ -123,12 +156,37 @@ class MainTests(unittest.TestCase):
             # Act
             main([
                 "body", "--codegen-exit=1", "--tests-exit=", "--file-date=2027-01-02", "--branch=b",
-                "--repository=o/r", "--log", log, "--output", output,
+                "--repository=o/r", "--run-id=9", "--log", log, "--output", output,
             ], {})
 
             # Assert
             with open(output, encoding="utf-8") as f:
                 self.assertIn("第 12 行 rall1 改版了", f.read())
+
+    def test_names_prints_the_review_branch_and_title(self):
+        # Act
+        with redirect_stdout(io.StringIO()) as printed:
+            main(["names"], {})
+
+        # Assert
+        self.assertEqual(f"{REVIEW_BRANCH}\n{REVIEW_TITLE}\n", printed.getvalue())
+
+    def test_target_reads_the_gh_lists_and_prints_kind_and_number(self):
+        with tempfile.TemporaryDirectory() as directory:
+            # Arrange
+            prs = os.path.join(directory, "prs.json")
+            issues = os.path.join(directory, "issues.json")
+            with open(prs, "w", encoding="utf-8") as f:
+                json.dump([], f)
+            with open(issues, "w", encoding="utf-8") as f:
+                json.dump([{"number": 3, "title": REVIEW_TITLE}], f, ensure_ascii=False)
+
+            # Act
+            with redirect_stdout(io.StringIO()) as printed:
+                main(["target", "--prs", prs, "--issues", issues], {})
+
+            # Assert
+            self.assertEqual("issue 3\n", printed.getvalue())
 
 
 if __name__ == "__main__":

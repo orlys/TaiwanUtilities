@@ -144,38 +144,64 @@ jobs:
           echo "pushed=true" >> $env:GITHUB_OUTPUT
           Write-Host "已提交並推送 PostalData.g.cs" -ForegroundColor Green
 
-      # 交給人看：產生的檔案與 log 推到分支、開 PR，main 不動；job 仍以失敗結束，失敗通知照常寄出
-      - name: Push to a branch and open a pull request for review
+      # 完整 log 放 artifact，不進任何 commit；PR／issue 的說明只附尾巴
+      - name: Upload the update log
+        if: steps.decide.outputs.action == 'review'
+        uses: actions/upload-artifact@v4
+        with:
+          name: postal-update-log
+          path: postal-update.log
+
+      # 交給人看：產生的檔案強制推到固定的分支；已經有開著的 PR 或 issue 就在那裡留言，沒有才開新的。
+      # main 不動；job 仍以失敗結束，失敗通知照常寄出
+      - name: Push to the review branch and open or update the pull request
         if: steps.decide.outputs.action == 'review'
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
           $fileDate = "${{ steps.download.outputs.file_date }}"
-          $branch = "postal-update/run-${{ github.run_id }}"
+          $codegen = "${{ steps.codegen.outputs.exit_code }}"
+          $branch, $title = python tools/postal/postal_update.py names
 
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git switch -c $branch
-          git add src/TaiwanUtilities/Postal/PostalData.g.cs
-          git add -f postal-update.log
-          git commit -m "chore(postal): data from $fileDate DBF needs review"
-          git push origin $branch
-          if ($LASTEXITCODE -ne 0) { Write-Error "git push 失敗"; exit 1 }
-
-          python tools/postal/postal_update.py body `
-            "--codegen-exit=${{ steps.codegen.outputs.exit_code }}" `
-            "--tests-exit=${{ steps.test.outputs.exit_code }}" `
-            "--file-date=$fileDate" "--branch=$branch" "--repository=${{ github.repository }}" `
-            --log postal-update.log --output pr-body.md
-          $title = "chore(postal): $fileDate 的郵遞資料需要人工確認"
-          gh pr create --base main --head $branch --title $title --body-file pr-body.md
-          if ($LASTEXITCODE -ne 0) {
-            # repo 沒開「Allow GitHub Actions to create and approve pull requests」時 GITHUB_TOKEN 不能開 PR，改開 issue
-            gh issue create --title $title --body-file pr-body.md
+          # codegen 拒寫時沒有新檔案，分支不動
+          if ($codegen -eq "0") {
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git switch -c $branch
+            git add src/TaiwanUtilities/Postal/PostalData.g.cs
+            git commit -m "chore(postal): data from $fileDate DBF needs review"
+            git push --force origin $branch
+            if ($LASTEXITCODE -ne 0) { Write-Error "git push 失敗"; exit 1 }
           }
 
-          Write-Host "::error::郵遞資料需要人工確認，main 沒有更新；產生的檔案在分支 $branch"
+          python tools/postal/postal_update.py body `
+            "--codegen-exit=$codegen" `
+            "--tests-exit=${{ steps.test.outputs.exit_code }}" `
+            "--file-date=$fileDate" "--branch=$branch" "--repository=${{ github.repository }}" `
+            "--run-id=${{ github.run_id }}" --log postal-update.log --output pr-body.md
+
+          gh pr list --state open --head $branch --json number,title > prs.json
+          gh issue list --state open --limit 1000 --json number,title > issues.json
+          $kind, $number = (python tools/postal/postal_update.py target --prs prs.json --issues issues.json) -split ' '
+          if ($kind -eq "pr") {
+            gh pr comment $number --body-file pr-body.md
+          } elseif ($kind -eq "issue") {
+            gh issue comment $number --body-file pr-body.md
+          } else {
+            $created = $false
+            if ($codegen -eq "0") {
+              gh pr create --base main --head $branch --title $title --body-file pr-body.md
+              $created = $LASTEXITCODE -eq 0
+            }
+            if (-not $created) {
+              # repo 沒開「Allow GitHub Actions to create and approve pull requests」時 GITHUB_TOKEN 不能開 PR，改開 issue
+              gh issue create --title $title --body-file pr-body.md
+            }
+          }
+
+          Write-Host "::error::郵遞資料需要人工確認，main 沒有更新"
           exit 1
 
       # GITHUB_TOKEN 推送的 commit 不會觸發 push 事件，改用 workflow_dispatch 明確啟動測試與發佈

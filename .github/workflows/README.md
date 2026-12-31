@@ -64,11 +64,15 @@
 5. 資料有變動時，先用產生的資料跑 `TaiwanUtilities.UnitTests` 與 `Postal.Builder.UnitTests`（輸出附加到同一份 log）
 6. 由 `tools/postal/postal_update.py decide` 決定下一步：
    - **測試通過** → commit 並推送 `PostalData.g.cs`，再觸發 CI 發佈
-   - **codegen 拒寫或測試失敗** → 產生的檔案與 log 推到 `postal-update/run-<run id>` 分支並開 PR（說明由 `postal_update.py body` 產生，附 log 尾巴），main 不動，假日資料照常發佈；job 以失敗結束。
+   - **codegen 拒寫或測試失敗** → 交給人看，main 不動，假日資料照常發佈；job 以失敗結束：
+     - 完整 log 上傳成這次執行的 artifact `postal-update-log`，不進任何 commit；
+     - 測試失敗時，產生的 `PostalData.g.cs` 強制推到固定的分支 `postal-update/review`（codegen 拒寫時沒有新檔案，分支不動）；
+     - 說明由 `postal_update.py body` 產生，附 log 尾巴。已經有從 `postal-update/review` 開著的 PR，或標題相同、還開著的 issue，就在那裡留言（`postal_update.py target` 決定）；都沒有才開新的：測試失敗時開 PR，codegen 拒寫時開 issue。
      codegen 拒寫多半是官方答案表（`tools/postal/Postal.Builder/OfficialAnswers.tsv`）和新的 rall1 對不上，要向中華郵政官方重新查證那幾列
    - **資料沒有變動** → 結束
 
 開 PR 需要 repo 設定的「Allow GitHub Actions to create and approve pull requests」；沒開時 `GITHUB_TOKEN` 不能開 PR，改開一個內容相同的 issue。
+用 `GITHUB_TOKEN` 開的 PR 不會觸發 `ci.yml` 的 `pull_request`，PR 上沒有檢查；要有人推一個 commit，或關閉再重開 PR，CI 才會跑。
 
 ### 系統需求
 - **Runner**: `windows-latest`（安裝檔僅支援 Windows）

@@ -1,12 +1,18 @@
-# update-postal-database.yml 產生郵遞資料之後的判斷：推 main 發佈、推到分支開 PR 給人看，或什麼都不做；以及 PR 的說明。
+# update-postal-database.yml 產生郵遞資料之後的判斷：推 main 發佈、推到分支開 PR 給人看，或什麼都不做；
+# PR 的說明；以及要開新的 PR／issue，還是在還開著的那一個留言。
 # 判斷與說明由 test_postal_update.py 測試，ci.yml 與 update-postal-database.yml 都會跑。只用標準函式庫。
 import argparse
+import json
 import os
 import sys
 
 NONE = "none"
 PUBLISH = "publish"
 REVIEW = "review"
+
+# 需要人看時固定用這個分支（每次強制推送）與這個標題，同一件事只開一個 PR 或 issue
+REVIEW_BRANCH = "postal-update/review"
+REVIEW_TITLE = "chore(postal): 每月更新的郵遞資料需要人工確認"
 
 LOG_TAIL_LINES = 200
 
@@ -31,8 +37,21 @@ def decide(codegen_exit, changed, tests_exit):
     return PUBLISH
 
 
-def review_body(codegen_exit, tests_exit, file_date, branch, repository, log_text):
-    """開給人看的 PR（或 issue）說明：為什麼停下來、要做什麼、分支在哪，附上 log 的尾巴。"""
+def review_target(open_prs, open_issues):
+    """還開著的 PR 優先，其次是標題相同的 issue，取最早開的；都沒有就開新的。
+
+    open_prs、open_issues 是 gh pr list／gh issue list --json number,title 的結果。回傳 ("pr" | "issue", 號碼) 或 ("new", None)。
+    """
+    if open_prs:
+        return ("pr", min(pr["number"] for pr in open_prs))
+    issues = [issue["number"] for issue in open_issues if issue.get("title") == REVIEW_TITLE]
+    if issues:
+        return ("issue", min(issues))
+    return ("new", None)
+
+
+def review_body(codegen_exit, tests_exit, file_date, branch, repository, run_id, log_text):
+    """開給人看的 PR（或 issue）說明：為什麼停下來、要做什麼、分支在哪，附上 log 的尾巴；完整 log 在這次執行的 artifact。"""
     if codegen_exit != 0:
         reason = (
             "codegen 拒絕寫入 `PostalData.g.cs`，main 沒有更新。通常是官方答案表 "
@@ -46,6 +65,13 @@ def review_body(codegen_exit, tests_exit, file_date, branch, repository, log_tex
             "多半是官方查過的地址答案變了：依 log 找出失敗的測試，重新查證後修正測試或官方答案表，再合併。"
         )
 
+    # codegen 拒寫時沒有新檔案，分支不推
+    where = (
+        "這次沒有產生新的檔案，分支沒有更新。"
+        if codegen_exit != 0
+        else f"分支 [`{branch}`](https://github.com/{repository}/compare/main...{branch}) 上有這次產生的 `PostalData.g.cs`"
+        "（每次需要人看時強制推送）。用 GITHUB_TOKEN 開的 PR 不會自動跑 CI，推一個 commit 或關閉再重開 PR 才會跑。"
+    )
     tail = "\n".join(log_text.splitlines()[-LOG_TAIL_LINES:])[-LOG_TAIL_CHARS:]
     tests = "沒有跑" if tests_exit is None else str(tests_exit)
     return (
@@ -54,8 +80,8 @@ def review_body(codegen_exit, tests_exit, file_date, branch, repository, log_tex
         f"- codegen 結束碼：{codegen_exit}\n"
         f"- 測試結束碼：{tests}\n\n"
         f"{reason}\n\n"
-        f"分支 [`{branch}`](https://github.com/{repository}/compare/main...{branch}) 上有這次產生的檔案與完整 log"
-        "（`postal-update.log`），合併前刪掉 log。\n\n"
+        f"{where}\n\n"
+        f"完整 log 在[這次執行](https://github.com/{repository}/actions/runs/{run_id})的 artifact `postal-update-log`。\n\n"
         f"<details><summary>log 最後 {LOG_TAIL_LINES} 行</summary>\n\n"
         f"```text\n{tail}\n```\n\n"
         "</details>\n"
@@ -78,8 +104,15 @@ def main(argv=None, environ=None):
     body_parser.add_argument("--file-date", required=True)
     body_parser.add_argument("--branch", required=True)
     body_parser.add_argument("--repository", required=True)
+    body_parser.add_argument("--run-id", required=True)
     body_parser.add_argument("--log", required=True)
     body_parser.add_argument("--output", required=True)
+
+    commands.add_parser("names")
+
+    target_parser = commands.add_parser("target")
+    target_parser.add_argument("--prs", required=True)
+    target_parser.add_argument("--issues", required=True)
 
     args = parser.parse_args(argv)
     if args.command == "decide":
@@ -91,10 +124,25 @@ def main(argv=None, environ=None):
                 f.write(f"action={action}\n")
         return 0
 
+    if args.command == "names":
+        print(REVIEW_BRANCH)
+        print(REVIEW_TITLE)
+        return 0
+
+    if args.command == "target":
+        with open(args.prs, encoding="utf-8") as f:
+            open_prs = json.load(f)
+        with open(args.issues, encoding="utf-8") as f:
+            open_issues = json.load(f)
+        kind, number = review_target(open_prs, open_issues)
+        print(kind if number is None else f"{kind} {number}")
+        return 0
+
     with open(args.log, encoding="utf-8", errors="replace") as f:
         log_text = f.read()
     body = review_body(
-        parse_exit(args.codegen_exit), parse_exit(args.tests_exit), args.file_date, args.branch, args.repository, log_text)
+        parse_exit(args.codegen_exit), parse_exit(args.tests_exit), args.file_date, args.branch, args.repository, args.run_id,
+        log_text)
     with open(args.output, "w", encoding="utf-8") as f:
         f.write(body)
     return 0
