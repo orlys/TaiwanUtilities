@@ -196,7 +196,7 @@ public sealed class PostalOfficialAnswerTests
     [InlineData("高雄市楠梓區經建路5之1巷1號", "811020")]
     [InlineData("高雄市楠梓區經建路5號", "811020")]
     [InlineData("高雄市楠梓區經建路5巷1號", null)]
-    // 官方查詢只回 3 碼（查不到 3+3）的巷，這裡也要查不到：附近只有單一門牌「N號」，或範圍從「N之k號」起，都不涵蓋 N巷
+    // rall1 沒有涵蓋的巷，這裡也要查不到：附近只有單一門牌「N號」，或範圍從「N之k號」起，都不涵蓋 N巷
     [InlineData("高雄市三民區南台路182巷1號", null)]
     [InlineData("臺中市西屯區龍善街26巷1號", null)]
     [InlineData("臺南市安定區新吉1巷1號", null)]

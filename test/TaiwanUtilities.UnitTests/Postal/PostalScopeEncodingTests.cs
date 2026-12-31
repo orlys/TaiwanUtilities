@@ -301,7 +301,7 @@ public sealed class PostalScopeEncodingTests
     }
 
     [Theory]
-    // 經建路：「單   5之  1巷以上」從 5之1巷 起，5巷 在它之前；官方查詢回 No data available（中華郵政全國標準郵遞地址服務平臺, 2026-12-30）
+    // 經建路：rall1 只有「單   5之  1巷以上」，從 5之1巷 起，5巷 在它之前，沒有任何一列涵蓋
     [InlineData("高雄市楠梓區經建路5巷1號")]
     public void Find_BareLaneWithOnlyASubNumberedRow_IsNotFound(string address)
     {

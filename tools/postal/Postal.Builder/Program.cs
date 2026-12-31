@@ -570,7 +570,7 @@ class Program
 
         PrintSelfCheck(RuleSelfCheck.Run(groups.Values, encodedRules));
 
-        // 4b. 官方答案表：rall1 推不出官方答案的門牌，查詢時先比；表和 rall1 對不上就不更新
+        // 4b. 官方答案表：rall1 對同一個門牌列了不只一個郵遞區號時，中華郵政答覆的那一個，查詢時先比；表和 rall1 對不上就不更新
         var officialIssues = new List<string>();
         var officialRows = OfficialAnswers.Parse(officialAnswers, officialIssues);
         officialIssues.AddRange(OfficialAnswers.Validate(officialRows, groups, encodedRules));

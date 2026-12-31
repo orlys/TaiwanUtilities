@@ -55,13 +55,15 @@ class ParseExitTests(unittest.TestCase):
 
 
 class ReviewBodyTests(unittest.TestCase):
-    def test_codegen_refusal_points_at_the_official_answer_table(self):
+    def test_codegen_refusal_points_at_the_official_answer_table_and_the_scoop_checks(self):
         # Act
         body = review_body(1, None, "2027-01-02", "postal-update/review", "orlys/TaiwanUtilities", "9", "❌ 官方答案表", False)
 
         # Assert
         self.assertIn("OfficialAnswers.tsv", body)
         self.assertIn("重新查證", body)
+        # 表是空的時，拒寫只會來自 SCOOP 的檢查
+        self.assertIn("ScopeText", body)
         self.assertIn("測試結束碼：沒有跑", body)
         self.assertIn("沒有推任何分支", body)
         self.assertNotIn("/compare/", body)

@@ -113,7 +113,7 @@ public sealed class OfficialAnswersTests
     [InlineData("高雄市\t鳳山區\t明昌街\t單65號以下\t83002\t1號\t830023", "不是 6 碼數字")]
     [InlineData("高雄市\t鳳山區\t明昌街\t單65號以下\t-\t1號\t830023", "不是 6 碼數字")]
     [InlineData("高雄市\t鳳山區\t明昌街\t單65號以下\t830024\t1號\t830023", "不在 rall1 候選郵遞區號 830023 裡")]
-    [InlineData("高雄市\t鳳山區\t明昌街\t單65號以下\t830023\t1號\t-", "不在 rall1 候選郵遞區號 - 裡")]
+    [InlineData("高雄市\t鳳山區\t明昌街\t單65號以下\t830023\t1號\t-", "要是以 / 分隔的 6 碼數字")]
     [InlineData("高雄市\t鳳山區\t明昌街\t單65號以下\t830023\t一號\t830023", "看不懂查過的門牌")]
     [InlineData("高雄市\t鳳山區\t明昌街\t單65號以下\t830023\t、\t830023", "沒有查過的門牌")]
     [InlineData("高雄市\t鳳山區\t明昌街\t單65號以下\t830023\t1號\t830023,830024", "rall1 候選郵遞區號")]
@@ -390,6 +390,53 @@ public sealed class OfficialAnswersTests
         var issue = Assert.Single(issues);
         Assert.Contains("從 830023/830024 變成 830023/830024/830099", issue, StringComparison.Ordinal);
         Assert.Contains("官方答案要重新查證", issue, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Validate_CheckedDoorWhereRall1DoesNotGiveTheAnswer_ReportsTheDoor()
+    {
+        // Arrange
+        // 1號 的候選有 830002，99號 只有「全」的 830001：候選合起來雖然有 830002，99號 不能給 830002
+        var (groups, encoded) = Rall1(Row("全", "830001"), Row("單   1號至  49號", "830002"));
+        var answers = Table("高雄市\t鳳山區\t明昌街\t單1號至99號\t830002\t1號、99號\t830001/830002");
+
+        // Act
+        var issues = OfficialAnswers.Validate(answers, groups, encoded);
+
+        // Assert
+        var issue = Assert.Single(issues);
+        Assert.Contains("rall1 在 99號、", issue, StringComparison.Ordinal);
+        Assert.Contains("上沒有給 830002", issue, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Validate_RangeReachingDoorsWhereRall1DoesNotGiveTheAnswer_ReportsThemEvenIfUnchecked()
+    {
+        // Arrange
+        // 只查了 1號，範圍卻收到「單 1號至 49號」以外、rall1 只給 830001 的 51號 起
+        var (groups, encoded) = Rall1(Row("全", "830001"), Row("單   1號至  49號", "830002"));
+        var answers = Table("高雄市\t鳳山區\t明昌街\t單1號至99號\t830002\t1號\t830001/830002");
+
+        // Act
+        var issues = OfficialAnswers.Validate(answers, groups, encoded);
+
+        // Assert
+        Assert.Contains("rall1 在 51號、53號、", Assert.Single(issues), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Validate_RangeWhereRall1GivesTheAnswerAtEveryDoor_HasNoIssues()
+    {
+        // Arrange
+        // 範圍裡每個門牌都在「全」830001 和同一個範圍的 830002 之間平手，選哪個都是 rall1 給的
+        var (groups, encoded) = Rall1(Row("全", "830001"), Row("單   1號至  99號", "830002"));
+        var answers = Table("高雄市\t鳳山區\t明昌街\t單1號至99號\t830001\t1號\t830001/830002");
+
+        // Act
+        var issues = OfficialAnswers.Validate(answers, groups, encoded);
+
+        // Assert
+        Assert.Empty(issues);
     }
 
     [Fact]
