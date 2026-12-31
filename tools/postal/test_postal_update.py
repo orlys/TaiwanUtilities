@@ -117,26 +117,35 @@ class ReviewBodyTests(unittest.TestCase):
 class BranchActionTests(unittest.TestCase):
     def test_branch_with_only_the_workflows_commits_is_pushed(self):
         # Act / Assert
-        self.assertEqual(PUSH, branch_action("present", [BOT_EMAIL, BOT_EMAIL, ""]))
+        self.assertEqual(PUSH, branch_action("present", [BOT_EMAIL, BOT_EMAIL, ""], True))
 
-    def test_branch_with_a_commit_by_someone_else_is_kept(self):
+    def test_commit_by_someone_else_with_the_review_open_is_kept(self):
         for emails in (["someone@example.com", BOT_EMAIL], [BOT_EMAIL, "noreply@github.com"]):
             with self.subTest(emails=emails):
                 # Act / Assert
                 # 作者或提交者有一個不是 workflow 就算人的 commit（網頁上改的提交者是 noreply@github.com）
-                self.assertEqual(KEEP, branch_action("present", emails))
+                self.assertEqual(KEEP, branch_action("present", emails, True))
+
+    def test_commit_by_someone_else_with_nothing_open_is_pushed(self):
+        # Act / Assert
+        # PR 與 issue 都關了：之前的修正已經合併或放棄
+        self.assertEqual(PUSH, branch_action("present", ["someone@example.com", BOT_EMAIL], False))
 
     def test_branch_that_does_not_exist_is_pushed(self):
         # Act / Assert
-        self.assertEqual(PUSH, branch_action("absent", []))
+        self.assertEqual(PUSH, branch_action("absent", [], True))
 
     def test_branch_with_nothing_beyond_main_is_pushed(self):
         # Act / Assert
-        self.assertEqual(PUSH, branch_action("present", []))
+        self.assertEqual(PUSH, branch_action("present", [], True))
 
-    def test_unknown_branch_state_is_kept(self):
+    def test_unknown_branch_state_with_the_review_open_is_kept(self):
         # Act / Assert
-        self.assertEqual(KEEP, branch_action("unknown", []))
+        self.assertEqual(KEEP, branch_action("unknown", [], True))
+
+    def test_unknown_branch_state_with_nothing_open_is_pushed(self):
+        # Act / Assert
+        self.assertEqual(PUSH, branch_action("unknown", [], False))
 
 
 class ReviewTargetTests(unittest.TestCase):
@@ -229,7 +238,7 @@ class MainTests(unittest.TestCase):
 
             # Act
             with redirect_stdout(io.StringIO()) as printed:
-                main(["branch", "--state", "present", "--emails", emails], {})
+                main(["branch", "--state", "present", "--emails", emails, "--review-open", "true"], {})
 
             # Assert
             self.assertEqual("keep\n", printed.getvalue())

@@ -44,12 +44,15 @@ def decide(codegen_exit, changed, tests_exit):
     return PUBLISH
 
 
-def branch_action(state, emails):
-    """強制推送 review 分支之前的判斷：分支不存在，或比 main 多出的 commit 作者與提交者都是 workflow 自己，才推；
-    有人的 commit 就不推，免得蓋掉人的修正。查不到分支的狀態（state 不是 absent 或 present）時也不推。
+def branch_action(state, emails, review_open):
+    """強制推送 review 分支之前的判斷。分支不存在，或比 main 多出的 commit 作者與提交者都是 workflow 自己，就推。
+    有人的 commit（或查不到分支的狀態）只在 workflow 為這個分支開的 PR 或 issue 還開著時擋住推送，免得蓋掉進行中的修正；
+    都關了代表之前的修正已經合併或放棄，照樣強制推送、開新的 PR 或 issue。
 
-    emails 是比 main 多出的每個 commit 的作者與提交者 email。
+    emails 是比 main 多出的每個 commit 的作者與提交者 email；review_open 是 review_target 有沒有找到還開著的 PR 或 issue。
     """
+    if not review_open:
+        return PUSH
     if state == "absent":
         return PUSH
     if state != "present":
@@ -95,7 +98,7 @@ def review_body(codegen_exit, tests_exit, file_date, branch, repository, run_id,
     elif pushed:
         where = (
             f"分支 {link} 上有這次產生的 `PostalData.g.cs`。直接在這個分支上修正；"
-            "分支上有你的 commit 時，之後的執行不會覆蓋它，只會在這裡留言。合併或放棄後請刪掉這個分支。"
+            "這裡還開著、分支上有你的 commit 時，之後的執行不會覆蓋它，只會在這裡留言；關閉之後，下一次需要人看時會重新強制推送。"
             "用 GITHUB_TOKEN 開的 PR 不會自動跑 CI，推一個 commit 或關閉再重開 PR 才會跑。"
         )
     else:
@@ -142,6 +145,7 @@ def main(argv=None, environ=None):
     branch_parser = commands.add_parser("branch")
     branch_parser.add_argument("--state", required=True)
     branch_parser.add_argument("--emails", required=True)
+    branch_parser.add_argument("--review-open", default="")
 
     target_parser = commands.add_parser("target")
     target_parser.add_argument("--prs", required=True)
@@ -167,7 +171,7 @@ def main(argv=None, environ=None):
     if args.command == "branch":
         with open(args.emails, encoding="utf-8") as f:
             emails = f.read().splitlines()
-        print(branch_action(args.state.strip(), emails))
+        print(branch_action(args.state.strip(), emails, args.review_open.strip() == "true"))
         return 0
 
     if args.command == "target":
