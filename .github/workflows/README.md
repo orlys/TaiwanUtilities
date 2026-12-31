@@ -14,7 +14,7 @@
 
 ### 建置與測試（build-and-test）
 - **平台**: Ubuntu、Windows、macOS
-- **步驟**: 依 `global.json` 安裝 SDK → 安裝 dotnet-t4 → 還原 → 以 T4 產生假日資料 → 建置（Release）→ 測試 → 在 Linux 上跑 `tools/holidays/` 的 Python 單元測試 → 上傳測試結果
+- **步驟**: 依 `global.json` 安裝 SDK → 安裝 dotnet-t4 → 還原 → 以 T4 產生假日資料 → 建置（Release）→ 測試 → 在 Linux 上跑 `tools/holidays/` 與 `tools/postal/` 的 Python 單元測試 → 上傳測試結果
 - 測試跑方案裡所有的測試專案：`TaiwanUtilities.UnitTests`、`DotNetVersionUpdater.Tests` 與 `ReleaseVersion.Tests`（版號計算）
 
 ### 發佈（changes、pack-and-publish）
@@ -57,10 +57,23 @@
 - **手動觸發**: workflow_dispatch
 
 ### 執行步驟
-1. 下載中華郵政最新安裝檔，取出 rall1.dbf 與三個補充表（village1.DBF、village.DBF、uroad.dbf）
-2. 使用 Postal.Builder codegen 產生 `PostalData.g.cs`（同時讀取 rall1.dbf 同目錄的三個補充表）
-3. 用產生的資料建置函式庫驗證
-4. 資料有變動（不只產生日期）才 commit 並推送 `PostalData.g.cs`，再觸發 CI 發佈
+1. 跑 `tools/postal/` 的 Python 單元測試（`postal_update.py` 的判斷）
+2. 下載中華郵政最新安裝檔，取出 rall1.dbf 與三個補充表（village1.DBF、village.DBF、uroad.dbf）
+3. 使用 Postal.Builder codegen 產生 `PostalData.g.cs`（同時讀取 rall1.dbf 同目錄的三個補充表，並對照內嵌的官方答案表），輸出存進 `postal-update.log`
+4. 資料只差產生日期時捨棄，不測試也不提交
+5. 資料有變動時，先用產生的資料跑 `TaiwanUtilities.UnitTests` 與 `Postal.Builder.UnitTests`（輸出附加到同一份 log）
+6. 由 `tools/postal/postal_update.py decide` 決定下一步：
+   - **測試通過** → commit 並推送 `PostalData.g.cs`，再觸發 CI 發佈
+   - **codegen 拒寫或測試失敗** → 交給人看，main 不動，假日資料照常發佈；job 以失敗結束：
+     - 完整 log 上傳成這次執行的 artifact `postal-update-log`，不進任何 commit（上傳失敗不擋後面的步驟）；
+     - 測試失敗時，產生的 `PostalData.g.cs` 強制推到固定的分支 `postal-update/review`（codegen 拒寫時沒有新檔案，分支不動）。推之前用 compare API 看分支上比 main 多出的 commit：作者或提交者有不是 `github-actions[bot]` 的（有人在分支上修正），或查不到分支狀態，而且 workflow 為這個分支開的 PR 或 issue 還開著，就不推，只留言；都關了代表之前的修正已經合併或放棄，照樣強制推送並開新的（`postal_update.py branch` 決定）；
+     - codegen 拒寫時，說明請人從 main 開新分支修 `OfficialAnswers.tsv`、重新向官方查證並在本機跑 codegen，合併後再手動觸發這個 workflow；
+     - 說明由 `postal_update.py body` 產生，附 log 尾巴。已經有從 `postal-update/review` 開著的 PR，或標題相同、還開著的 issue，就在那裡留言（`postal_update.py target` 決定）；都沒有才開新的：測試失敗時開 PR，codegen 拒寫時開 issue。
+     codegen 拒寫多半是官方答案表（`tools/postal/Postal.Builder/OfficialAnswers.tsv`）和新的 rall1 對不上，要向中華郵政官方重新查證那幾列
+   - **資料沒有變動** → 結束
+
+開 PR 需要 repo 設定的「Allow GitHub Actions to create and approve pull requests」；沒開時 `GITHUB_TOKEN` 不能開 PR，改開一個內容相同的 issue。
+用 `GITHUB_TOKEN` 開的 PR 不會觸發 `ci.yml` 的 `pull_request`，PR 上沒有檢查；要有人推一個 commit，或關閉再重開 PR，CI 才會跑。
 
 ### 系統需求
 - **Runner**: `windows-latest`（安裝檔僅支援 Windows）
@@ -103,6 +116,7 @@
 ### 權限需求
 - `contents: write` - 建立分支和提交
 - `pull-requests: write` - 建立 Pull Request
+- `issues: write` - 不能開 PR 時改開 issue（update-postal-database.yml）
 
 這些權限由 `GITHUB_TOKEN` 自動提供。
 

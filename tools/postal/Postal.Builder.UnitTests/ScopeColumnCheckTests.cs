@@ -8,6 +8,8 @@ using TaiwanUtilities;
 
 using Xunit;
 
+// Codegen 會寫 Console，和擷取 Console 的測試排在同一組依序跑
+[Collection(nameof(Console))]
 public sealed class ScopeColumnCheckTests
 {
     private static PostalRuleData Row(string scope)
@@ -194,7 +196,7 @@ public sealed class ScopeColumnCheckTests
         var outputPath = Path.Combine(Path.GetTempPath(), $"PostalData.{Guid.NewGuid():N}.g.cs");
 
         // Act
-        var exitCode = Program.Codegen(new List<PostalRuleData> { good, bad }, "rall1.dbf", outputPath);
+        var exitCode = Program.Codegen(new List<PostalRuleData> { good, bad }, "rall1.dbf", outputPath, null, null);
 
         // Assert
         Assert.Equal(1, exitCode);

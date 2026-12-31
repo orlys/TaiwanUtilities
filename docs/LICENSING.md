@@ -50,6 +50,7 @@ MIT License 適用於本專案的所有程式碼，包括但不限於：
 
 - 編譯進函式庫的郵遞區號資料（`PostalData.g.cs`）
 - 由該資料衍生的索引和查詢結果
+- 官方查詢答案表（`tools/postal/Postal.Builder/OfficialAnswers.tsv`）與它編進 `PostalData.g.cs` 的部分
 
 **提供者：** 中華郵政股份有限公司
 
@@ -74,6 +75,16 @@ https://www.post.gov.tw/post/internet/Download/all_list.jsp?ID=2201
 > 業已停止於本公司全球資訊網及政府資料開放平臺提供3+3郵遞區號資料
 
 所以本專案不再使用 data.gov.tw 的資料集 25489。
+
+### 官方查詢答案表
+
+少數門牌的官方答案從 `rall1.dbf` 推不出來（同一門牌有多個大宗收件單位、郵局依門牌另外分段的路），這些答案另外記在 `tools/postal/Postal.Builder/OfficialAnswers.tsv`，codegen 一併編進 `PostalData.g.cs`。
+
+- **來源：** 中華郵政全國標準郵遞地址服務平臺的「標準郵遞地址轉換」查詢，https://nsda.post.gov.tw/Frontend/StandardAddressTransition
+- **查詢方式：** 本專案逐筆輸入地址、記下平臺回覆的 3+3 郵遞區號；查詢日期寫在表頭
+- **內容：** 只有縣市、行政區、路名、門牌範圍、郵遞區號，以及查詢當時 `rall1.dbf` 在這些門牌上的候選郵遞區號，沒有個人資料；平臺查不到 3+3（只回 3 碼）的門牌記為 `-`
+
+表裡的郵遞區號同樣是中華郵政編訂的 3+3 郵遞區號。平臺本身的使用條款本文件不代為認定，要另做用途請自行閱讀。
 
 ### 授權聲明
 

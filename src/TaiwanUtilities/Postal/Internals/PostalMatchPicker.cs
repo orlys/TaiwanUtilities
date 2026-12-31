@@ -19,6 +19,7 @@ namespace TaiwanUtilities.Internals;
 /// 涵蓋 1 樓的列出現後也一樣：地址就在那條巷裡，路段的列只是概括。
 /// 同一層級之後若有完全符合的列，仍用那一列（「83號 1樓」之後的「單  83號以下」）。
 /// <see cref="PostalRuleSet.TryMatch"/> 與產生器的自我檢查共用這個挑法，兩邊才不會分岔。
+/// rall1 推不出官方答案的門牌不經過這裡：<see cref="PostalRuleSet.TryMatch"/> 先比官方答案表（tools/postal/Postal.Builder/OfficialAnswers.tsv）。
 /// </remarks>
 internal struct PostalMatchPicker
 {

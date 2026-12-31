@@ -77,7 +77,8 @@ internal static class RuleSelfCheck
         return result;
     }
 
-    private static bool TryMakeProbe(EncodedRule rule, ScopePoint point, out Probe probe)
+    /// <summary>一列 SCOOP 明寫的端點要查的門牌：門牌端點查那個門牌（限定樓層的列帶第一個樓層），巷弄端點查那條巷弄裡的 1號。</summary>
+    internal static bool TryMakeProbe(EncodedRule rule, ScopePoint point, out Probe probe)
     {
         var floor = rule.FloorStart ?? 0;
         var floorLabel = rule.FloorStart.HasValue ? $"{floor}樓" : string.Empty;
@@ -107,8 +108,8 @@ internal static class RuleSelfCheck
         return true;
     }
 
-    // 與 PostalRuleSet.TryMatch 共用 PostalMatchPicker 的挑法
-    private static PostalRuleData? Match(IReadOnlyList<PostalRuleData> group, IReadOnlyDictionary<PostalRuleData, EncodedRule> encoded, Probe probe)
+    /// <summary>用排好的一條路的列查一個門牌，挑法和 <see cref="PostalRuleSet.TryMatch"/> 共用 <see cref="PostalMatchPicker"/>；查不到時為 <see langword="null"/>。</summary>
+    internal static PostalRuleData? Match(IReadOnlyList<PostalRuleData> group, IReadOnlyDictionary<PostalRuleData, EncodedRule> encoded, Probe probe)
     {
         var picker = new PostalMatchPicker();
         for (var i = 0; i < group.Count; i++)
@@ -149,5 +150,6 @@ internal static class RuleSelfCheck
         return winner.FloorStart.HasValue && !rule.FloorStart.HasValue;
     }
 
-    private readonly record struct Probe(string Label, int Number, int SubNumber, int Lane, int LaneSub, int Alley, int AlleySub, int Floor);
+    /// <summary>查詢的門牌；<paramref name="Floor"/> 為 0 時沒寫樓層。</summary>
+    internal readonly record struct Probe(string Label, int Number, int SubNumber, int Lane, int LaneSub, int Alley, int AlleySub, int Floor);
 }
