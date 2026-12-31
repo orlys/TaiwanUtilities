@@ -6,7 +6,9 @@ import tempfile
 import unittest
 from contextlib import redirect_stdout
 
-from postal_update import NONE, PUBLISH, REVIEW, REVIEW_BRANCH, REVIEW_TITLE, decide, main, parse_exit, review_body, review_target
+from postal_update import (
+    BOT_EMAIL, BOT_NAME, KEEP, NONE, PUBLISH, PUSH, REVIEW, REVIEW_BRANCH, REVIEW_TITLE,
+    branch_action, decide, main, parse_exit, review_body, review_target)
 
 
 class DecideTests(unittest.TestCase):
@@ -55,39 +57,86 @@ class ParseExitTests(unittest.TestCase):
 class ReviewBodyTests(unittest.TestCase):
     def test_codegen_refusal_points_at_the_official_answer_table(self):
         # Act
-        body = review_body(1, None, "2027-01-02", "postal-update/review", "orlys/TaiwanUtilities", "9", "❌ 官方答案表")
+        body = review_body(1, None, "2027-01-02", "postal-update/review", "orlys/TaiwanUtilities", "9", "❌ 官方答案表", False)
 
         # Assert
         self.assertIn("OfficialAnswers.tsv", body)
         self.assertIn("重新查證", body)
         self.assertIn("測試結束碼：沒有跑", body)
-        self.assertIn("分支沒有更新", body)
+        self.assertIn("沒有推任何分支", body)
         self.assertNotIn("/compare/", body)
         self.assertIn("https://github.com/orlys/TaiwanUtilities/actions/runs/9", body)
 
+    def test_codegen_refusal_says_to_fix_the_table_on_a_new_branch_from_main(self):
+        # Act
+        body = review_body(1, None, "2027-01-02", "postal-update/review", "o/r", "9", "❌ 官方答案表", False)
+
+        # Assert
+        # 拒寫時沒有推分支，不能叫人「在這個分支」修
+        self.assertNotIn("這個分支", body)
+        self.assertIn("從 main 開一個新分支", body)
+        self.assertIn("跑 codegen", body)
+        self.assertIn("手動觸發這個 workflow", body)
+
     def test_failed_tests_say_main_was_not_updated(self):
         # Act
-        body = review_body(0, 1, "2027-01-02", "postal-update/review", "o/r", "9", "Failed!")
+        body = review_body(0, 1, "2027-01-02", "postal-update/review", "o/r", "9", "Failed!", True)
 
         # Assert
         self.assertIn("沒有通過測試", body)
         self.assertIn("main 沒有更新", body)
         self.assertIn("Failed!", body)
         self.assertIn("https://github.com/o/r/compare/main...postal-update/review", body)
+        self.assertIn("直接在這個分支上修正", body)
+        self.assertIn("之後的執行不會覆蓋它", body)
         self.assertIn("不會自動跑 CI", body)
         self.assertIn("artifact `postal-update-log`", body)
+
+    def test_branch_with_someone_elses_commits_says_it_was_not_overwritten(self):
+        # Act
+        body = review_body(0, 1, "2027-01-02", "postal-update/review", "o/r", "9", "Failed!", False)
+
+        # Assert
+        self.assertIn("沒有覆蓋它", body)
+        self.assertIn("https://github.com/o/r/compare/main...postal-update/review", body)
+        self.assertNotIn("直接在這個分支上修正", body)
 
     def test_long_log_keeps_only_its_tail(self):
         # Arrange
         log = "\n".join(f"line {i}" for i in range(1000))
 
         # Act
-        body = review_body(0, 1, "d", "b", "o/r", "9", log)
+        body = review_body(0, 1, "d", "b", "o/r", "9", log, True)
 
         # Assert
         self.assertIn("line 999", body)
         self.assertIn("line 800", body)
         self.assertNotIn("line 799\n", body)
+
+
+class BranchActionTests(unittest.TestCase):
+    def test_branch_with_only_the_workflows_commits_is_pushed(self):
+        # Act / Assert
+        self.assertEqual(PUSH, branch_action("present", [BOT_EMAIL, BOT_EMAIL, ""]))
+
+    def test_branch_with_a_commit_by_someone_else_is_kept(self):
+        for emails in (["someone@example.com", BOT_EMAIL], [BOT_EMAIL, "noreply@github.com"]):
+            with self.subTest(emails=emails):
+                # Act / Assert
+                # 作者或提交者有一個不是 workflow 就算人的 commit（網頁上改的提交者是 noreply@github.com）
+                self.assertEqual(KEEP, branch_action("present", emails))
+
+    def test_branch_that_does_not_exist_is_pushed(self):
+        # Act / Assert
+        self.assertEqual(PUSH, branch_action("absent", []))
+
+    def test_branch_with_nothing_beyond_main_is_pushed(self):
+        # Act / Assert
+        self.assertEqual(PUSH, branch_action("present", []))
+
+    def test_unknown_branch_state_is_kept(self):
+        # Act / Assert
+        self.assertEqual(KEEP, branch_action("unknown", []))
 
 
 class ReviewTargetTests(unittest.TestCase):
@@ -169,7 +218,21 @@ class MainTests(unittest.TestCase):
             main(["names"], {})
 
         # Assert
-        self.assertEqual(f"{REVIEW_BRANCH}\n{REVIEW_TITLE}\n", printed.getvalue())
+        self.assertEqual(f"{REVIEW_BRANCH}\n{REVIEW_TITLE}\n{BOT_NAME}\n{BOT_EMAIL}\n", printed.getvalue())
+
+    def test_branch_reads_the_emails_and_prints_the_action(self):
+        with tempfile.TemporaryDirectory() as directory:
+            # Arrange
+            emails = os.path.join(directory, "emails.txt")
+            with open(emails, "w", encoding="utf-8") as f:
+                f.write(f"{BOT_EMAIL}\nsomeone@example.com\n")
+
+            # Act
+            with redirect_stdout(io.StringIO()) as printed:
+                main(["branch", "--state", "present", "--emails", emails], {})
+
+            # Assert
+            self.assertEqual("keep\n", printed.getvalue())
 
     def test_target_reads_the_gh_lists_and_prints_kind_and_number(self):
         with tempfile.TemporaryDirectory() as directory:

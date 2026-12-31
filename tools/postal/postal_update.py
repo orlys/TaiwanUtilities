@@ -1,5 +1,5 @@
 # update-postal-database.yml 產生郵遞資料之後的判斷：推 main 發佈、推到分支開 PR 給人看，或什麼都不做；
-# PR 的說明；以及要開新的 PR／issue，還是在還開著的那一個留言。
+# 要不要強制推送 review 分支；PR 的說明；以及要開新的 PR／issue，還是在還開著的那一個留言。
 # 判斷與說明由 test_postal_update.py 測試，ci.yml 與 update-postal-database.yml 都會跑。只用標準函式庫。
 import argparse
 import json
@@ -10,9 +10,16 @@ NONE = "none"
 PUBLISH = "publish"
 REVIEW = "review"
 
-# 需要人看時固定用這個分支（每次強制推送）與這個標題，同一件事只開一個 PR 或 issue
+# 需要人看時固定用這個分支（強制推送）與這個標題，同一件事只開一個 PR 或 issue
 REVIEW_BRANCH = "postal-update/review"
 REVIEW_TITLE = "chore(postal): 每月更新的郵遞資料需要人工確認"
+
+# workflow 提交時用的身分；review 分支上只有它的 commit 時才強制推送
+BOT_NAME = "github-actions[bot]"
+BOT_EMAIL = "github-actions[bot]@users.noreply.github.com"
+
+PUSH = "push"
+KEEP = "keep"
 
 LOG_TAIL_LINES = 200
 
@@ -37,6 +44,19 @@ def decide(codegen_exit, changed, tests_exit):
     return PUBLISH
 
 
+def branch_action(state, emails):
+    """強制推送 review 分支之前的判斷：分支不存在，或比 main 多出的 commit 作者與提交者都是 workflow 自己，才推；
+    有人的 commit 就不推，免得蓋掉人的修正。查不到分支的狀態（state 不是 absent 或 present）時也不推。
+
+    emails 是比 main 多出的每個 commit 的作者與提交者 email。
+    """
+    if state == "absent":
+        return PUSH
+    if state != "present":
+        return KEEP
+    return PUSH if all(email.strip() == BOT_EMAIL for email in emails if email.strip()) else KEEP
+
+
 def review_target(open_prs, open_issues):
     """還開著的 PR 優先，其次是標題相同的 issue，取最早開的；都沒有就開新的。
 
@@ -50,14 +70,18 @@ def review_target(open_prs, open_issues):
     return ("new", None)
 
 
-def review_body(codegen_exit, tests_exit, file_date, branch, repository, run_id, log_text):
-    """開給人看的 PR（或 issue）說明：為什麼停下來、要做什麼、分支在哪，附上 log 的尾巴；完整 log 在這次執行的 artifact。"""
+def review_body(codegen_exit, tests_exit, file_date, branch, repository, run_id, log_text, pushed):
+    """開給人看的 PR（或 issue）說明：為什麼停下來、要做什麼、分支在哪，附上 log 的尾巴；完整 log 在這次執行的 artifact。
+
+    pushed 是這次有沒有強制推送 review 分支；codegen 拒寫時沒有新檔案，一定沒推。
+    """
     if codegen_exit != 0:
         reason = (
             "codegen 拒絕寫入 `PostalData.g.cs`，main 沒有更新。通常是官方答案表 "
-            "`tools/postal/Postal.Builder/OfficialAnswers.tsv` 和新的 rall1 對不上："
-            "依 log 裡「官方答案表」開頭的訊息，向中華郵政官方重新查證那幾列，"
-            "更新答案與 rall1 候選郵遞區號後，在這個分支重新產生。"
+            "`tools/postal/Postal.Builder/OfficialAnswers.tsv` 和新的 rall1 對不上。"
+            "從 main 開一個新分支，依 log 裡「官方答案表」開頭的訊息，向中華郵政官方重新查證那幾列，"
+            "更新 `OfficialAnswers.tsv` 的答案與 rall1 候選郵遞區號，在本機下載 rall1 跑 codegen 確認通過"
+            "（步驟見 `tools/postal/README.md`）後開 PR；合併後手動觸發這個 workflow 重新產生。"
         )
     else:
         reason = (
@@ -65,13 +89,17 @@ def review_body(codegen_exit, tests_exit, file_date, branch, repository, run_id,
             "多半是官方查過的地址答案變了：依 log 找出失敗的測試，重新查證後修正測試或官方答案表，再合併。"
         )
 
-    # codegen 拒寫時沒有新檔案，分支不推
-    where = (
-        "這次沒有產生新的檔案，分支沒有更新。"
-        if codegen_exit != 0
-        else f"分支 [`{branch}`](https://github.com/{repository}/compare/main...{branch}) 上有這次產生的 `PostalData.g.cs`"
-        "（每次需要人看時強制推送）。用 GITHUB_TOKEN 開的 PR 不會自動跑 CI，推一個 commit 或關閉再重開 PR 才會跑。"
-    )
+    link = f"[`{branch}`](https://github.com/{repository}/compare/main...{branch})"
+    if codegen_exit != 0:
+        where = "這次沒有產生新的檔案，沒有推任何分支。"
+    elif pushed:
+        where = (
+            f"分支 {link} 上有這次產生的 `PostalData.g.cs`。直接在這個分支上修正；"
+            "分支上有你的 commit 時，之後的執行不會覆蓋它，只會在這裡留言。合併或放棄後請刪掉這個分支。"
+            "用 GITHUB_TOKEN 開的 PR 不會自動跑 CI，推一個 commit 或關閉再重開 PR 才會跑。"
+        )
+    else:
+        where = f"分支 {link} 上有不是這個 workflow 推的 commit，這次沒有覆蓋它；這次產生的檔案沒有推上去，結果見下面的 log。"
     tail = "\n".join(log_text.splitlines()[-LOG_TAIL_LINES:])[-LOG_TAIL_CHARS:]
     tests = "沒有跑" if tests_exit is None else str(tests_exit)
     return (
@@ -105,10 +133,15 @@ def main(argv=None, environ=None):
     body_parser.add_argument("--branch", required=True)
     body_parser.add_argument("--repository", required=True)
     body_parser.add_argument("--run-id", required=True)
+    body_parser.add_argument("--pushed", default="")
     body_parser.add_argument("--log", required=True)
     body_parser.add_argument("--output", required=True)
 
     commands.add_parser("names")
+
+    branch_parser = commands.add_parser("branch")
+    branch_parser.add_argument("--state", required=True)
+    branch_parser.add_argument("--emails", required=True)
 
     target_parser = commands.add_parser("target")
     target_parser.add_argument("--prs", required=True)
@@ -127,6 +160,14 @@ def main(argv=None, environ=None):
     if args.command == "names":
         print(REVIEW_BRANCH)
         print(REVIEW_TITLE)
+        print(BOT_NAME)
+        print(BOT_EMAIL)
+        return 0
+
+    if args.command == "branch":
+        with open(args.emails, encoding="utf-8") as f:
+            emails = f.read().splitlines()
+        print(branch_action(args.state.strip(), emails))
         return 0
 
     if args.command == "target":
@@ -142,7 +183,7 @@ def main(argv=None, environ=None):
         log_text = f.read()
     body = review_body(
         parse_exit(args.codegen_exit), parse_exit(args.tests_exit), args.file_date, args.branch, args.repository, args.run_id,
-        log_text)
+        log_text, args.pushed.strip() == "true")
     with open(args.output, "w", encoding="utf-8") as f:
         f.write(body)
     return 0
