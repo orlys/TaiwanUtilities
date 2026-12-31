@@ -95,6 +95,17 @@ public sealed class OfficialAnswersTests
     }
 
     [Fact]
+    public void Parse_CheckedDoorInAnAlley_ReadsTheLaneAndTheAlley()
+    {
+        // Act
+        var answer = Assert.Single(Table("桃園市\t平鎮區\t新富一街\t23巷全\t-\t23巷5弄1號\t324003"));
+
+        // Assert
+        var door = Assert.Single(answer.Doors);
+        Assert.Equal((23, 5, 1), (door.Lane, door.Alley, door.Number));
+    }
+
+    [Fact]
     public void Parse_DashColumns_MeanNoThreePlusThreeAndNoRall1Candidates()
     {
         // Act
@@ -432,14 +443,36 @@ public sealed class OfficialAnswersTests
     {
         // Act
         var range = Encode("單65號以下");
-        var lane = Encode("5巷全");
 
         // Assert
         Assert.True(OfficialAnswers.Covers(range, Door(5)));
         Assert.True(OfficialAnswers.Covers(range, Door(21, 1)));
         Assert.False(OfficialAnswers.Covers(range, Door(1, lane: 5)));
-        Assert.True(OfficialAnswers.Covers(lane, Door(1, lane: 5)));
-        Assert.False(OfficialAnswers.Covers(lane, Door(1, lane: 5, alley: 3)));
+        Assert.False(OfficialAnswers.Covers(range, Door(1, lane: 5, alley: 3)));
+    }
+
+    [Theory]
+    [InlineData("全")]
+    [InlineData("單全")]
+    [InlineData("5巷全")]
+    public void Encode_Whole_CoversWhatTheSameRall1ScopeCovers(string scope)
+    {
+        // Arrange
+        Assert.True(ScopeText.TryParse(scope, out var parsed));
+        var rall1 = ScopeRuleEncoder.Encode(parsed);
+        var probes = new[]
+        {
+            Door(1), Door(2), Door(1, lane: 5), Door(2, lane: 5), Door(1, lane: 5, alley: 3), Door(1, lane: 6, alley: 3),
+            Door(1, alley: 3), Door(1, lane: 5, alley: 4), Door(7, 1, lane: 5, alley: 3),
+        };
+
+        // Act
+        var rule = Encode(scope);
+
+        // Assert
+        Assert.All(probes, p => Assert.Equal(OfficialAnswers.Covers(rall1, p), OfficialAnswers.Covers(rule, p)));
+        // 收到這一層之下的巷弄
+        Assert.Contains(probes, p => OfficialAnswers.Covers(rule, p) && ((p.Lane != rule.LaneStart.GetValueOrDefault()) || (p.Alley != rule.AlleyStart.GetValueOrDefault())));
     }
 
     [Fact]

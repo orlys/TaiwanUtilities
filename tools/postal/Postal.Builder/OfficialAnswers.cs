@@ -30,7 +30,7 @@ internal static class OfficialAnswers
     private static readonly Regex s_zipCode = new Regex("^[0-9]{6}$", RegexOptions.CultureInvariant);
 
     private static readonly Regex s_door = new Regex(
-        "^(?:(?<lane>[0-9]+)巷)?(?<number>[0-9]+)(?:之(?<sub>[0-9]+))?號(?:(?<floor>[0-9]+)樓)?$",
+        "^(?:(?<lane>[0-9]+)巷)?(?:(?<alley>[0-9]+)弄)?(?<number>[0-9]+)(?:之(?<sub>[0-9]+))?號(?:(?<floor>[0-9]+)樓)?$",
         RegexOptions.CultureInvariant);
 
     /// <summary>內嵌在產生器裡的官方答案表全文。</summary>
@@ -233,13 +233,14 @@ internal static class OfficialAnswers
     }
 
     /// <summary>
-    /// 官方答案的範圍用 rall1 SCOOP 的意思編碼，但只收地址就在這一層的門牌：範圍裡的巷弄照 rall1，要跟表走就另列那條巷（「23巷全」）；
+    /// 官方答案的範圍用 rall1 SCOOP 的意思編碼。「全」（單全、雙全、「23巷全」）收的和 rall1 同一個 SCOOP 一樣，連同其中的巷弄；
+    /// 有端點的範圍只收地址就在這一層的門牌，範圍裡的巷弄照 rall1，要跟表走就另列那條巷（「23巷全」）；
     /// 單一門牌「N號」也不收它的附號，官方查的是那一個門牌，N之k號 rall1 常另外列。
     /// </summary>
     internal static EncodedRule Encode(ScopeText scope)
     {
         var rule = ScopeRuleEncoder.Encode(scope);
-        rule.CoversSubstreets = false;
+        rule.CoversSubstreets = rule.CoversSubstreets && (scope.Kind is ScopeKind.Whole);
         if ((scope.Kind is ScopeKind.Point) && (scope.Start!.SubNumber == 0))
         {
             rule.SubEnd = 0;
@@ -364,7 +365,7 @@ internal static class OfficialAnswers
     }
 
     /// <summary>
-    /// 兩條官方答案的規則有沒有同時收下的門牌。官方列只收自己那一層（「各巷全」是巷那一層，連同巷裡的弄），重疊時第一個重疊的號碼一定是起點較大者或它的下一號，
+    /// 兩條官方答案的規則有沒有同時收下的門牌。官方列只收自己那一層（「全」與「各巷全」連同其中的巷弄），重疊時第一個重疊的號碼一定是起點較大者或它的下一號，
     /// 所以只查這兩號，附號、樓層、巷弄取兩條規則寫到的值（「各巷全」的巷號取起點 1，碰到別列的巷時取那一列的巷）。
     /// </summary>
     internal static bool Overlaps(EncodedRule a, EncodedRule b)
@@ -501,7 +502,7 @@ internal static class OfficialAnswers
             SubNumber: ToInt(match.Groups["sub"]),
             Lane: ToInt(match.Groups["lane"]),
             LaneSub: 0,
-            Alley: 0,
+            Alley: ToInt(match.Groups["alley"]),
             AlleySub: 0,
             Floor: ToInt(match.Groups["floor"]));
         return true;
