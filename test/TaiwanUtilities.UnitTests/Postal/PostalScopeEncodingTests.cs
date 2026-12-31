@@ -261,7 +261,7 @@ public sealed class PostalScopeEncodingTests
     }
 
     // 有附號的巷弄（「439之17巷」「22之12弄」）用自己的列；rall1 的 LANE、ALLEY 欄位是 439、22（附號另記），
-    // 所以只寫「439巷」「22弄」時，門牌在有附號那條的列涵蓋就用那一列（官方查詢的例子見 PostalOfficialAnswerTests）
+    // 所以只寫「439巷」「22弄」時，門牌在有附號那條的列涵蓋就用那一列（更多例子見 PostalOfficialAnswerTests）
     [Theory]
     // 北屯路：「439之 17巷全」406501
     [InlineData("臺中市北屯區北屯路439之17巷1號", "406501")]
@@ -301,7 +301,7 @@ public sealed class PostalScopeEncodingTests
     }
 
     [Theory]
-    // 經建路：「單   5之  1巷以上」從 5之1巷 起，5巷 在它之前；官方查詢回 No data available（中華郵政全國標準郵遞地址服務平臺, 2026-12-30）
+    // 經建路：rall1 只有「單   5之  1巷以上」，從 5之1巷 起，5巷 在它之前，沒有任何一列涵蓋
     [InlineData("高雄市楠梓區經建路5巷1號")]
     public void Find_BareLaneWithOnlyASubNumberedRow_IsNotFound(string address)
     {

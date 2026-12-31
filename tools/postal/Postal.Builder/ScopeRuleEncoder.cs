@@ -125,7 +125,7 @@ internal static class ScopeRuleEncoder
         TrimEndsBeforeSiblingStarts(group.ConvertAll(r => encoded[r]));
         group.Sort(CompareRows);
 
-        // 同一個 SCOOP 有兩個郵遞區號（同一門牌的不同大宗戶）時郵遞區號小的在前；官方答案不是它的門牌記在官方答案表（OfficialAnswers.tsv），查詢時先比；
+        // 同一個 SCOOP 有兩個郵遞區號（同一門牌的不同大宗戶）時郵遞區號小的在前；中華郵政答覆另一個的門牌才記在官方答案表（OfficialAnswers.tsv），查詢時先比；
         // 其他比不出先後的列也因此有固定順序（List.Sort 不穩定）
         int CompareRows(PostalRuleData a, PostalRuleData b)
         {
@@ -299,7 +299,7 @@ internal static class ScopeRuleEncoder
 
             // 同一個號的附號範圍不跨號：從 N號 本身起、連同附號的（「9號含附號」「2號至 2之10號」）涵蓋從 N號 岔出去的 N巷，
             // 但比對時排在涵蓋 N號 的路段範圍之後（PostalRuleSet.LaneOfADoorMatch）；
-            // 只有附號的（「403之1號至之8號」）不涵蓋；單一門牌「N號」也不涵蓋（官方查詢對這種巷查不到 3+3）
+            // 只有附號的（「403之1號至之8號」）不涵蓋；單一門牌「N號」也不涵蓋（只收那一個門牌）
             ScopeKind.Between => (scope.Start!.Number != scope.End!.Number)
                 || (scope.Start.Unit is not ScopeUnit.Number)
                 || (scope.End.Unit is not ScopeUnit.Number)

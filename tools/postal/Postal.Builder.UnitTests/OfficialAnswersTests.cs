@@ -19,6 +19,9 @@ public sealed class OfficialAnswersTests
 
     private const string Road = "明昌街";
 
+    // rall1 只有明昌街時，表裡這一列的路查不到
+    private const string MissingRoadTable = "高雄市\t鳳山區\t明昌路\t全\t830023\t1號\t830023";
+
     private static PostalRuleData Row(string scope, string zipCode, string road = Road, string? department = null, string? office = null)
     {
         return new PostalRuleData
@@ -98,27 +101,19 @@ public sealed class OfficialAnswersTests
     public void Parse_CheckedDoorInAnAlley_ReadsTheLaneAndTheAlley()
     {
         // Act
-        var answer = Assert.Single(Table("桃園市\t平鎮區\t新富一街\t23巷全\t-\t23巷5弄1號\t324003"));
+        var answer = Assert.Single(Table("桃園市\t平鎮區\t新富一街\t23巷全\t324003\t23巷5弄1號\t324003"));
 
         // Assert
         var door = Assert.Single(answer.Doors);
         Assert.Equal((23, 5, 1), (door.Lane, door.Alley, door.Number));
     }
 
-    [Fact]
-    public void Parse_DashColumns_MeanNoThreePlusThreeAndNoRall1Candidates()
-    {
-        // Act
-        var answer = Assert.Single(Table("桃園市\t平鎮區\t新富一街\t單21號至29號\t-\t21號\t-"));
-
-        // Assert
-        Assert.Null(answer.ZipCode);
-        Assert.Empty(answer.Rall1ZipCodes);
-    }
-
     [Theory]
     [InlineData("高雄市\t鳳山區\t明昌街\t單65號以下\t830023\t1號", "7 欄")]
     [InlineData("高雄市\t鳳山區\t明昌街\t單65號以下\t83002\t1號\t830023", "不是 6 碼數字")]
+    [InlineData("高雄市\t鳳山區\t明昌街\t單65號以下\t-\t1號\t830023", "不是 6 碼數字")]
+    [InlineData("高雄市\t鳳山區\t明昌街\t單65號以下\t830024\t1號\t830023", "不在 rall1 候選郵遞區號 830023 裡")]
+    [InlineData("高雄市\t鳳山區\t明昌街\t單65號以下\t830023\t1號\t-", "要是以 / 分隔的 6 碼數字")]
     [InlineData("高雄市\t鳳山區\t明昌街\t單65號以下\t830023\t一號\t830023", "看不懂查過的門牌")]
     [InlineData("高雄市\t鳳山區\t明昌街\t單65號以下\t830023\t、\t830023", "沒有查過的門牌")]
     [InlineData("高雄市\t鳳山區\t明昌街\t單65號以下\t830023\t1號\t830023,830024", "rall1 候選郵遞區號")]
@@ -166,35 +161,6 @@ public sealed class OfficialAnswersTests
     }
 
     [Fact]
-    public void Validate_ZipCodeOfAnotherDistrict_ReportsIt()
-    {
-        // Arrange
-        var (groups, encoded) = Rall1(Row("全", "830023"));
-        var answers = Table("高雄市\t鳳山區\t明昌街\t全\t831023\t1號\t830023");
-
-        // Act
-        var issues = OfficialAnswers.Validate(answers, groups, encoded);
-
-        // Assert
-        Assert.Contains("前 3 碼", Assert.Single(issues), StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void Validate_ZipCodeWithTheDistrictsOtherPrefix_IsAccepted()
-    {
-        // Arrange
-        // 一個行政區可以有幾個前 3 碼（新北市石碇區有 223 和 231），出現在該區任何一條路都算
-        var (groups, encoded) = Rall1(Row("全", "830023"), Row("全", "831001", road: "鳳頂路"));
-        var answers = Table("高雄市\t鳳山區\t明昌街\t全\t831002\t1號\t830023");
-
-        // Act
-        var issues = OfficialAnswers.Validate(answers, groups, encoded);
-
-        // Assert
-        Assert.Empty(issues);
-    }
-
-    [Fact]
     public void Validate_ScopeOutsideTheSCOOPGrammar_ReportsIt()
     {
         // Arrange
@@ -231,7 +197,7 @@ public sealed class OfficialAnswersTests
         var (groups, encoded) = Rall1(Row("全", "830023"));
         var answers = Table(
             "高雄市\t鳳山區\t明昌街\t單65號以下\t830023\t1號\t830023",
-            "高雄市\t鳳山區\t明昌街\t單 65號以下\t830024\t3號\t830023");
+            "高雄市\t鳳山區\t明昌街\t單 65號以下\t830023\t3號\t830023");
 
         // Act
         var issues = OfficialAnswers.Validate(answers, groups, encoded);
@@ -422,8 +388,100 @@ public sealed class OfficialAnswersTests
 
         // Assert
         var issue = Assert.Single(issues);
-        Assert.Contains("從 830023/830024 變成 830099", issue, StringComparison.Ordinal);
+        Assert.Contains("從 830023/830024 變成 830023/830024/830099", issue, StringComparison.Ordinal);
         Assert.Contains("官方答案要重新查證", issue, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Validate_CheckedDoorWhereRall1DoesNotGiveTheAnswer_ReportsTheDoor()
+    {
+        // Arrange
+        // 1號 的候選有 830002，99號 只有「全」的 830001：候選合起來雖然有 830002，99號 不能給 830002
+        var (groups, encoded) = Rall1(Row("全", "830001"), Row("單   1號至  49號", "830002"));
+        var answers = Table("高雄市\t鳳山區\t明昌街\t單1號至99號\t830002\t1號、99號\t830001/830002");
+
+        // Act
+        var issues = OfficialAnswers.Validate(answers, groups, encoded);
+
+        // Assert
+        var issue = Assert.Single(issues);
+        Assert.Contains("rall1 在 99號、", issue, StringComparison.Ordinal);
+        Assert.Contains("上沒有給 830002", issue, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Validate_RangeReachingDoorsWhereRall1DoesNotGiveTheAnswer_ReportsThemEvenIfUnchecked()
+    {
+        // Arrange
+        // 只查了 1號，範圍卻收到「單 1號至 49號」以外、rall1 只給 830001 的 51號 起
+        var (groups, encoded) = Rall1(Row("全", "830001"), Row("單   1號至  49號", "830002"));
+        var answers = Table("高雄市\t鳳山區\t明昌街\t單1號至99號\t830002\t1號\t830001/830002");
+
+        // Act
+        var issues = OfficialAnswers.Validate(answers, groups, encoded);
+
+        // Assert
+        Assert.Contains("rall1 在 51號、53號、", Assert.Single(issues), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Validate_RangeWhereRall1GivesTheAnswerAtEveryDoor_HasNoIssues()
+    {
+        // Arrange
+        // 範圍裡每個門牌都在「全」830001 和同一個範圍的 830002 之間平手，選哪個都是 rall1 給的
+        var (groups, encoded) = Rall1(Row("全", "830001"), Row("單   1號至  99號", "830002"));
+        var answers = Table("高雄市\t鳳山區\t明昌街\t單1號至99號\t830001\t1號\t830001/830002");
+
+        // Act
+        var issues = OfficialAnswers.Validate(answers, groups, encoded);
+
+        // Assert
+        Assert.Empty(issues);
+    }
+
+    [Fact]
+    public void Validate_RangeReachingPastARall1EndAtASubNumber_ReportsTheNextSubNumber()
+    {
+        // Arrange
+        // 「單 1號至 49之 3號」到 49之3號 為止，49之4號 只有「全」的 830001；主號 49號 還在那一列裡，看不出這個分界
+        var (groups, encoded) = Rall1(Row("全", "830001"), Row("單   1號至  49之   3號", "830002"), Row("單  51號至  99號", "830002"));
+        var answers = Table("高雄市\t鳳山區\t明昌街\t單1號至99號\t830002\t1號\t830001/830002");
+
+        // Act
+        var issues = OfficialAnswers.Validate(answers, groups, encoded);
+
+        // Assert
+        Assert.Contains("rall1 在 49之4號 上沒有給 830002", Assert.Single(issues), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Validate_OpenEndedRangePastTheLastRall1Number_ReportsTheDoorsBeyond()
+    {
+        // Arrange
+        // rall1 的 830002 到 99號 為止，「單51號以上」卻一路收下去：查到 rall1 寫到的最大號碼再加 2，101號 只有「全」的 830001
+        var (groups, encoded) = Rall1(Row("全", "830001"), Row("單  51號至  99號", "830002"));
+        var answers = Table("高雄市\t鳳山區\t明昌街\t單51號以上\t830002\t51號\t830001/830002");
+
+        // Act
+        var issues = OfficialAnswers.Validate(answers, groups, encoded);
+
+        // Assert
+        Assert.Contains("rall1 在 101號 上沒有給 830002", Assert.Single(issues), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Validate_EveryLaneRowOverLanesWhereRall1DoesNotGiveTheAnswer_ReportsTheLanes()
+    {
+        // Arrange
+        // 「單 1號以上」只收單號的巷，雙號的巷只有「全」的 830001
+        var (groups, encoded) = Rall1(Row("全", "830001"), Row("單   1號以上", "830002"));
+        var answers = Table($"高雄市\t鳳山區\t明昌街\t{OfficialAnswers.EveryLane}\t830002\t3巷1號\t830001/830002");
+
+        // Act
+        var issues = OfficialAnswers.Validate(answers, groups, encoded);
+
+        // Assert
+        Assert.Contains("2巷1號、", Assert.Single(issues), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -513,23 +571,6 @@ public sealed class OfficialAnswersTests
     }
 
     [Fact]
-    public void ToRules_DashForZipCode_StoresAnEmptyZipCode()
-    {
-        // Arrange
-        var (groups, _) = Rall1(Row("連 21號至 42號", "324003", road: "新富一街"));
-        var answers = Table("高雄市\t鳳山區\t新富一街\t單21號至29號\t-\t21號\t324003");
-
-        // Act
-        var rules = OfficialAnswers.ToRules(answers, groups);
-
-        // Assert
-        var (row, rule) = Assert.Single(rules[$"{City}|{District}|新富一街"]);
-        Assert.Equal(string.Empty, row.ZipCode);
-        Assert.Null(row.Department);
-        Assert.Equal((21, 29), (rule.NumberStart, rule.NumberEnd));
-    }
-
-    [Fact]
     public void ToRules_ZipCodeAlsoInRall1_TakesDepartmentAndOfficeFromTheRowWithTheSameScope()
     {
         // Arrange
@@ -548,37 +589,36 @@ public sealed class OfficialAnswersTests
     }
 
     [Fact]
-    public void ToRules_ZipCodeNotInRall1_TakesDepartmentAndOfficeFromTheRowWithTheSameScope()
+    public void ToRules_ZipCodeFromAnOverlappingRange_TakesDepartmentAndOfficeFromThatRange()
     {
         // Arrange
-        // 河邊北街：官方的 241778 rall1 沒有，同一個 SCOOP 的列講的是同一棟樓
+        // 長壽路的形狀：41號至 49號 的答案是重疊的「單 33號以上」的郵遞區號，不是較窄的捷市堡
         var (groups, _) = Rall1(
-            Row("雙  84號以下", "241047"),
-            Row("  84號至  84之   1號", "241678", department: "河之居大樓", office: "三重郵局投遞股-大宗北"));
-        var answers = Table("高雄市\t鳳山區\t明昌街\t84號至84之1號\t241778\t84號\t241678");
+            Row("單  29號至  49號", "414609", department: "捷市堡", office: "外09區"),
+            Row("單  33號以上", "414012", office: "外12區"));
+        var answers = Table("高雄市\t鳳山區\t明昌街\t單41號至49號\t414012\t41號\t414012/414609");
 
         // Act
         var rules = OfficialAnswers.ToRules(answers, groups);
 
         // Assert
         var (row, _) = Assert.Single(rules[$"{City}|{District}|{Road}"]);
-        Assert.Equal(("241778", "河之居大樓", "三重郵局投遞股-大宗北"), (row.ZipCode, row.Department, row.Office));
+        Assert.Equal(("414012", null, "外12區"), (row.ZipCode, row.Department, row.Office));
     }
 
     [Fact]
-    public void ToRules_ZipCodeAndScopeBothMissingFromRall1_LeavesDepartmentAndOfficeEmpty()
+    public void Validate_AnswerFromAnOverlappingRange_IsAmongTheRall1Candidates()
     {
         // Arrange
-        // 大埤路：833172 屬於另一個投遞區，借 833161 的投遞局反而不對
-        var (groups, _) = Rall1(Row("全", "833161", office: "鳥松投遞股"));
-        var answers = Table("高雄市\t鳳山區\t明昌街\t27之1號至之10號\t833172\t27之1號\t833161");
+        // rall1 給 41號 兩個郵遞區號：較窄的捷市堡會被查到，重疊的「單 33號以上」也收下它
+        var (groups, encoded) = Rall1(Row("單  29號至  49號", "414609"), Row("單  33號以上", "414012"));
+        var answers = Table("高雄市\t鳳山區\t明昌街\t單41號至49號\t414012\t41號、49號\t414012/414609");
 
         // Act
-        var rules = OfficialAnswers.ToRules(answers, groups);
+        var issues = OfficialAnswers.Validate(answers, groups, encoded);
 
         // Assert
-        var (row, _) = Assert.Single(rules[$"{City}|{District}|{Road}"]);
-        Assert.Equal(("833172", null, null), (row.ZipCode, row.Department, row.Office));
+        Assert.Empty(issues);
     }
 
     [Fact]
@@ -625,20 +665,6 @@ public sealed class OfficialAnswersTests
     }
 
     [Fact]
-    public void FindRedundant_NoThreePlusThreeAndRall1CoversNothingThere_ReportsTheRow()
-    {
-        // Arrange
-        var (groups, encoded) = Rall1(Row("連  31號至  42號", "324003"));
-        var answers = Table("高雄市\t鳳山區\t明昌街\t單21號至29號\t-\t21號、29號\t-");
-
-        // Act
-        var redundant = OfficialAnswers.FindRedundant(answers, groups, encoded);
-
-        // Assert
-        Assert.Single(redundant);
-    }
-
-    [Fact]
     public void ReadEmbedded_ShippedTable_NamesItsSourceAndParsesWithoutIssues()
     {
         // Arrange
@@ -649,9 +675,7 @@ public sealed class OfficialAnswersTests
         var answers = OfficialAnswers.Parse(text, issues);
 
         // Assert
-        Assert.Contains("中華郵政全國標準郵遞地址服務平臺", text, StringComparison.Ordinal);
-        Assert.Contains("標準郵遞地址轉換", text, StringComparison.Ordinal);
-        Assert.Contains("2026-12-30", text, StringComparison.Ordinal);
+        Assert.Contains("https://www.post.gov.tw/post/internet/Postal/index.jsp?ID=208", text, StringComparison.Ordinal);
         Assert.Empty(issues);
         Assert.Equal(answers.Count, answers.Select(a => (OfficialAnswers.Key(a), a.Scope)).Distinct().Count());
     }
@@ -708,7 +732,7 @@ public sealed class OfficialAnswersTests
         int exitCode;
         try
         {
-            exitCode = Program.Codegen(new List<PostalRuleData> { Row("全", "830023") }, "rall1.dbf", outputPath, null, null);
+            exitCode = Program.Codegen(new List<PostalRuleData> { Row("全", "830023") }, "rall1.dbf", outputPath, MissingRoadTable, null, null);
         }
         finally
         {
@@ -734,7 +758,7 @@ public sealed class OfficialAnswersTests
         // Act
         try
         {
-            Program.Codegen(new List<PostalRuleData> { Row("全", "830023") }, "rall1.dbf", outputPath, "true", summaryPath);
+            Program.Codegen(new List<PostalRuleData> { Row("全", "830023") }, "rall1.dbf", outputPath, MissingRoadTable, "true", summaryPath);
         }
         finally
         {
@@ -753,7 +777,6 @@ public sealed class OfficialAnswersTests
     public void Codegen_OfficialAnswerRoadMissingFromRall1_RefusesToWriteTheOutputAndNamesTheTable()
     {
         // Arrange
-        // 只有一條路的 rall1：表裡的路都查不到
         var row = Row("全", "830023");
         var outputPath = Path.Combine(Path.GetTempPath(), $"PostalData.{Guid.NewGuid():N}.g.cs");
         var console = Console.Out;
@@ -764,7 +787,7 @@ public sealed class OfficialAnswersTests
         int exitCode;
         try
         {
-            exitCode = Program.Codegen(new List<PostalRuleData> { row }, "rall1.dbf", outputPath, null, null);
+            exitCode = Program.Codegen(new List<PostalRuleData> { row }, "rall1.dbf", outputPath, MissingRoadTable, null, null);
         }
         finally
         {

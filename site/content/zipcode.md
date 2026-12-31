@@ -76,7 +76,7 @@ string? noFloor = ZipOf("臺北市大同區承德路三段83號");      // "1030
 
 查詢前地址會先[正規化](/address#normalization)，所以改制前的縣名與郵局資料收錄的錯字路名也查得到：`台北縣板橋市文化路一段1號` 和 `新北市板橋區文化路一段1號` 查到的是同一個郵遞區號。同一條路跨兩個行政區時，各區只收自己那一段的門牌，所以 `富陽街200號` 要寫 `大安區` 才查得到。
 
-投遞規則有時互相重疊，例如一棟大樓的範圍和整段路的單號範圍涵蓋同一個門牌。這時 `Find` 先選起點或迄點就寫著這個門牌的規則，`學成路351號` 用「單 351號以下」，不用大樓的「單 305號至 361號」；都沒寫到時選範圍最窄的規則。同一個門牌有兩個大宗收件單位、郵遞區號不同時，選數字小的。少數門牌的官方答案從公開的投遞規則推不出來，例如同一門牌的大宗收件單位、郵局依門牌另外分段的路，這些門牌依中華郵政官方查詢的答案另外列表，查詢時先比；官方查不到 3+3 的門牌，`Find` 也查不到。所有向官方查過的地址，查到的都和官方答案一致；沒查過的門牌仍可能和官方不同。
+投遞規則有時互相重疊，例如一棟大樓的範圍和整段路的單號範圍涵蓋同一個門牌。這時 `Find` 先選起點或迄點就寫著這個門牌的規則，`學成路351號` 用「單 351號以下」，不用大樓的「單 305號至 361號」；都沒寫到時選範圍最窄的規則。同一個門牌有兩個大宗收件單位、郵遞區號不同時，選數字小的；同一條路有兩列「全」時也一樣，例如高雄市鳳山區明昌街。查詢結果都照公開的投遞規則，也就是中華郵政網站[郵遞區號查詢](https://www.post.gov.tw/post/internet/Postal/index.jsp?ID=208)背後的資料。
 
 ## 怎麼驗證地址、知道查不到的原因？ {#validate}
 
@@ -131,7 +131,7 @@ foreach (PostalAddressSuggestion suggestion in suggestions)
 - **中華郵政網站的[郵遞區號查詢](https://www.post.gov.tw/post/internet/Postal/index.jsp?ID=208)**：官方結果，不用安裝。要在網頁上逐欄選擇縣市、行政區與路名，適合人工偶爾查幾筆，不適合從程式呼叫。
 - **中華郵政的「3+3 郵遞區號查詢 Web Service」**：程式可以呼叫中華郵政的線上服務。要寄送書面申請書並登記 1 組固定 IP，每次只查 1 筆地址，不定期維護時暫停服務；申請書建議大量查詢改用 Windows 版的「3+3郵遞區號應用系統」轉碼軟體。申請書在[中華郵政下載專區](https://www.post.gov.tw/post/internet/Download/all_list.jsp?ID=2201)。
 - **自己下載資料、維護對照表**：資料格式與更新時機自己掌握。但單雙號、號碼範圍與巷弄的比對規則要自己寫，中華郵政改版時也要跟著改。
-- **TaiwanUtilities 的 `ZipCode`**：離線、免申請，可以在 .NET 程式裡大量查詢，查不到時說明原因。資料隨套件發佈，要[升級套件](/faq#data-freshness)才拿得到新資料；結果是依中華郵政的投遞規則比對出來的（少數門牌用事先記下的官方查詢答案），不是即時查詢中華郵政線上服務的回應。
+- **TaiwanUtilities 的 `ZipCode`**：離線、免申請，可以在 .NET 程式裡大量查詢，查不到時說明原因。資料隨套件發佈，要[升級套件](/faq#data-freshness)才拿得到新資料；結果是依中華郵政的投遞規則比對出來的，不是即時查詢中華郵政線上服務的回應。
 
 ## 資料從哪裡來？ {#data-source}
 
@@ -144,7 +144,6 @@ int rules = version.RecordCount; // 投遞規則的筆數
 ```
 
 - 安裝檔與授權聲明全文都在[中華郵政下載專區](https://www.post.gov.tw/post/internet/Download/all_list.jsp?ID=2201)。
-- 投遞規則推不出官方答案的少數門牌，答案取自中華郵政[全國標準郵遞地址服務平臺](https://nsda.post.gov.tw/Frontend/StandardAddressTransition)的「標準郵遞地址轉換」查詢，列在 GitHub 上的 [tools/postal/Postal.Builder/OfficialAnswers.tsv](https://github.com/orlys/TaiwanUtilities/blob/main/tools/postal/Postal.Builder/OfficialAnswers.tsv)，表頭寫著查詢日期。
 - 授權條件：見常見問題的[可以商用嗎](/faq#commercial-use)。
 - 更新頻率：見常見問題的[內嵌的資料會不會過時](/faq#data-freshness)。
 

@@ -3,14 +3,13 @@ namespace TaiwanUtilities.UnitTests;
 using Xunit;
 
 /// <summary>
-/// 向中華郵政官方查過的地址（多半是規則重疊、或同一個 SCOOP 有兩個郵遞區號），查到的要和官方答案一致。
+/// 規則重疊、或同一個 SCOOP 有兩個郵遞區號的地址，查到的要是 rall1 依現有挑法給的郵遞區號。
 /// </summary>
 /// <remarks>
-/// 答案來源：中華郵政全國標準郵遞地址服務平臺（標準郵遞地址轉換），2026-12-30 查詢；查過的地址全部列入。
-/// 例外：河邊北街84號、84之1號 照中華郵政內部窗口的答案（241678），不照平臺的 241778。
-/// 註解是給出該郵遞區號的 rall1 列（SCOOP 與大宗收件單位）。
-/// rall1 推不出來的門牌層級答案（同一 SCOOP 兩個郵遞區號的大宗收件單位、官方依門牌另外分段的路）
-/// 來自官方答案表 tools/postal/Postal.Builder/OfficialAnswers.tsv：產生器把它編進資料，查詢時先比。
+/// 這些地址 2026-12-30 在全國標準郵遞地址服務平臺（標準郵遞地址轉換）查過，全部列入，但答案照 rall1：
+/// 中華郵政人員指明 3+3 郵遞區號查詢（https://www.post.gov.tw/post/internet/Postal/index.jsp?ID=208，資料就是 rall1）為準，平臺的資料已向中華郵政回報有誤。
+/// rall1 對同一個門牌列了不只一個郵遞區號時：明寫這個門牌的列優先，再來是範圍最窄的列，同一個 SCOOP 選郵遞區號小的。
+/// 註解是給出該郵遞區號的 rall1 列（SCOOP 與大宗收件單位）；和平臺答案不同的組另外註明平臺的答案。
 /// </remarks>
 public sealed class PostalOfficialAnswerTests
 {
@@ -178,7 +177,7 @@ public sealed class PostalOfficialAnswerTests
     [InlineData("花蓮縣花蓮市復興街66巷1號", "970012")] // 「66號至  66之   1號」
     [InlineData("臺北市中山區松江路162巷1號", "104488")] // 「162號至 162之   1號」
     [InlineData("臺北市松山區三民路9巷2號", "105609")] // 「9號含附號」
-    // 「N之k巷」在 rall1 的 LANE 欄位是 N（附號另記在 LANE11），官方查詢只寫 N巷 時也比對到它：N巷 的門牌在 N之k巷 的列涵蓋時用那一列，比涵蓋 N號 的路段範圍與附號範圍優先
+    // 「N之k巷」在 rall1 的 LANE 欄位是 N（附號另記在 LANE11），地址只寫 N巷 時也比對到它：N巷 的門牌在 N之k巷 的列涵蓋時用那一列，比涵蓋 N號 的路段範圍與附號範圍優先
     [InlineData("臺中市西區五權路2巷2號", "403613")] // 「2之192巷雙   6號以下」，不是「2號至   2之   2號」403010
     [InlineData("臺中市西屯區西屯路三段159巷1號", "407121")] // 「159之 11巷單全」，不是「159號至 159之   2號」407001
     [InlineData("臺中市西屯區西屯路二段249巷1號", "407422")] // 「249之  9巷全」，不是「單  39號至 255號」407042
@@ -193,11 +192,11 @@ public sealed class PostalOfficialAnswerTests
     // 弄也一樣：「N之k弄」的 ALLEY 欄位是 N（附號另記在 ALLEY11）
     [InlineData("南投縣竹山鎮枋坪巷5弄1號", "557002")] // 「5之 1弄全」（「連   5之   5號至  26號」從 5之5號 起）
     [InlineData("臺中市北屯區永和巷22弄1號", "406050")] // 「22之12弄全」，不是「連  22之  12號以下」406027
-    // 範圍從有附號的巷起（「單   5之  1巷以上」）：5之1巷 和同號的門牌 5號 在內，沒有附號的 5巷 不在內（官方查詢回 No data available）
+    // 範圍從有附號的巷起（「單   5之  1巷以上」）：5之1巷 和同號的門牌 5號 在內，沒有附號的 5巷 不在內（rall1 沒有別列涵蓋，查不到）
     [InlineData("高雄市楠梓區經建路5之1巷1號", "811020")]
     [InlineData("高雄市楠梓區經建路5號", "811020")]
     [InlineData("高雄市楠梓區經建路5巷1號", null)]
-    // 官方查詢只回 3 碼（查不到 3+3）的巷，這裡也要查不到：附近只有單一門牌「N號」，或範圍從「N之k號」起，都不涵蓋 N巷
+    // rall1 沒有涵蓋的巷，這裡也要查不到：附近只有單一門牌「N號」，或範圍從「N之k號」起，都不涵蓋 N巷
     [InlineData("高雄市三民區南台路182巷1號", null)]
     [InlineData("臺中市西屯區龍善街26巷1號", null)]
     [InlineData("臺南市安定區新吉1巷1號", null)]
@@ -216,83 +215,84 @@ public sealed class PostalOfficialAnswerTests
     [InlineData("高雄市楠梓區加昌路633巷1號", null)]
     [InlineData("南投縣鹿谷鄉羊灣巷800巷1號", null)]
     [InlineData("高雄市大寮區光明路三段311巷1號", null)]
-    // 官方答案表：同一 SCOOP 兩個郵遞區號、rall1 欄位分不出來的大宗收件單位
-    [InlineData("臺北市中山區中山北路二段96號", "104418")]
-    [InlineData("臺中市西屯區臺灣大道四段2147號", "407705")]
-    // 官方答案表：文心路二段「99號 1樓」沒寫樓層也是國稅局的 407663，其他樓層照 rall1 的「全」407059
-    [InlineData("臺中市西屯區文心路二段99號", "407663")]
+    // 同一 SCOOP 兩個郵遞區號的大宗收件單位，選小的（平臺回 104418 嘉新、407705 東海大學郵局）
+    [InlineData("臺北市中山區中山北路二段96號", "104218")]
+    [InlineData("臺中市西屯區臺灣大道四段2147號", "407223")]
+    // 文心路二段：沒寫樓層時照「全」407059，「99號 1樓」限定樓層（平臺 99號 回 407663）
+    [InlineData("臺中市西屯區文心路二段99號", "407059")]
     [InlineData("臺中市西屯區文心路二段99號2樓", "407059")]
-    // 官方答案表：明昌街 rall1 是兩列「全」（830023、830024），官方依門牌分段，單 65號以下、雙 32號以下為 830023，其餘為 830024
+    // 明昌街 rall1 是兩列「全」（830023、830024），選小的 830023（平臺依門牌分段：單 67號以上、雙 34號以上回 830024）
     [InlineData("高雄市鳳山區明昌街2號", "830023")]
     [InlineData("高雄市鳳山區明昌街26號", "830023")]
     [InlineData("高雄市鳳山區明昌街32號", "830023")]
-    [InlineData("高雄市鳳山區明昌街34號", "830024")]
-    [InlineData("高雄市鳳山區明昌街38號", "830024")]
-    [InlineData("高雄市鳳山區明昌街50號", "830024")]
+    [InlineData("高雄市鳳山區明昌街34號", "830023")]
+    [InlineData("高雄市鳳山區明昌街38號", "830023")]
+    [InlineData("高雄市鳳山區明昌街50號", "830023")]
     [InlineData("高雄市鳳山區明昌街51號", "830023")]
     [InlineData("高雄市鳳山區明昌街63號", "830023")]
     [InlineData("高雄市鳳山區明昌街65號", "830023")]
-    [InlineData("高雄市鳳山區明昌街67號", "830024")]
-    [InlineData("高雄市鳳山區明昌街69號", "830024")]
-    [InlineData("高雄市鳳山區明昌街75號", "830024")]
-    [InlineData("高雄市鳳山區明昌街100號", "830024")]
-    [InlineData("高雄市鳳山區明昌街101號", "830024")]
-    [InlineData("高雄市鳳山區明昌街150號", "830024")]
-    [InlineData("高雄市鳳山區明昌街151號", "830024")]
-    // 官方答案表：明昌街查過的巷都是 830024（不依門牌分段），表用「各巷全」把每一條巷都歸 830024，沒查過的巷見 Find_MingchangStreetLaneNotChecked_FollowsTheCheckedLanes
-    [InlineData("高雄市鳳山區明昌街5巷1號", "830024")]
-    [InlineData("高雄市鳳山區明昌街20巷1號", "830024")]
-    [InlineData("高雄市鳳山區明昌街70巷1號", "830024")]
-    [InlineData("高雄市鳳山區明昌街81巷1號", "830024")]
-    // 官方答案表：二聖三巷 rall1 是兩列「全」（806006、806025），官方都是 806025，弄也是（表的「全」和 rall1 一樣連同弄）
-    [InlineData("高雄市前鎮區二聖三巷1號", "806025")]
-    [InlineData("高雄市前鎮區二聖三巷2號", "806025")]
-    [InlineData("高雄市前鎮區二聖三巷3號", "806025")]
-    [InlineData("高雄市前鎮區二聖三巷50號", "806025")]
-    [InlineData("高雄市前鎮區二聖三巷99號", "806025")]
-    [InlineData("高雄市前鎮區二聖三巷100號", "806025")]
-    [InlineData("高雄市前鎮區二聖三巷151號", "806025")]
-    [InlineData("高雄市前鎮區二聖三巷200號", "806025")]
-    [InlineData("高雄市前鎮區二聖三巷301號", "806025")]
-    [InlineData("高雄市前鎮區二聖三巷1弄2號", "806025")]
-    [InlineData("高雄市前鎮區二聖三巷5弄1號", "806025")]
-    // 河邊北街「84號至 84之 1號」河之居大樓：平臺回 241778，中華郵政內部窗口查到 241678（同 rall1），照內部窗口；84之2號 照 rall1 的「雙 84號以下」
+    [InlineData("高雄市鳳山區明昌街67號", "830023")]
+    [InlineData("高雄市鳳山區明昌街69號", "830023")]
+    [InlineData("高雄市鳳山區明昌街75號", "830023")]
+    [InlineData("高雄市鳳山區明昌街100號", "830023")]
+    [InlineData("高雄市鳳山區明昌街101號", "830023")]
+    [InlineData("高雄市鳳山區明昌街150號", "830023")]
+    [InlineData("高雄市鳳山區明昌街151號", "830023")]
+    // 明昌街的巷也是兩列「全」的 830023（平臺查過的 4 條巷都回 830024），沒查過的巷見 Find_MingchangStreetLaneNotChecked_TakesTheLowerWholeRow
+    [InlineData("高雄市鳳山區明昌街5巷1號", "830023")]
+    [InlineData("高雄市鳳山區明昌街20巷1號", "830023")]
+    [InlineData("高雄市鳳山區明昌街70巷1號", "830023")]
+    [InlineData("高雄市鳳山區明昌街81巷1號", "830023")]
+    // 二聖三巷 rall1 是兩列「全」（806006、806025），選小的 806006，弄也是（平臺都回 806025）
+    [InlineData("高雄市前鎮區二聖三巷1號", "806006")]
+    [InlineData("高雄市前鎮區二聖三巷2號", "806006")]
+    [InlineData("高雄市前鎮區二聖三巷3號", "806006")]
+    [InlineData("高雄市前鎮區二聖三巷50號", "806006")]
+    [InlineData("高雄市前鎮區二聖三巷99號", "806006")]
+    [InlineData("高雄市前鎮區二聖三巷100號", "806006")]
+    [InlineData("高雄市前鎮區二聖三巷151號", "806006")]
+    [InlineData("高雄市前鎮區二聖三巷200號", "806006")]
+    [InlineData("高雄市前鎮區二聖三巷301號", "806006")]
+    [InlineData("高雄市前鎮區二聖三巷1弄2號", "806006")]
+    [InlineData("高雄市前鎮區二聖三巷5弄1號", "806006")]
+    // 河邊北街「84號至 84之 1號」河之居大樓（平臺回 241778，中華郵政內部窗口查到的也是 241678）；84之2號 是「雙 84號以下」
     [InlineData("新北市三重區河邊北街84號", "241678")]
     [InlineData("新北市三重區河邊北街84之1號", "241678")]
     [InlineData("新北市三重區河邊北街84之2號", "241047")]
-    // 官方答案表：大埤路 27之1號至 27之10號 官方為 833172，27號與 27之11號以上照 rall1
+    // 大埤路「全」833161（平臺 27之1號至 27之10號 回 833172）；27之13號 是「27之 13號及以上附號」高昇休閒世界
     [InlineData("高雄市鳥松區大埤路27號", "833161")]
-    [InlineData("高雄市鳥松區大埤路27之1號", "833172")]
-    [InlineData("高雄市鳥松區大埤路27之2號", "833172")]
-    [InlineData("高雄市鳥松區大埤路27之7號", "833172")]
-    [InlineData("高雄市鳥松區大埤路27之9號", "833172")]
-    [InlineData("高雄市鳥松區大埤路27之10號", "833172")]
+    [InlineData("高雄市鳥松區大埤路27之1號", "833161")]
+    [InlineData("高雄市鳥松區大埤路27之2號", "833161")]
+    [InlineData("高雄市鳥松區大埤路27之7號", "833161")]
+    [InlineData("高雄市鳥松區大埤路27之9號", "833161")]
+    [InlineData("高雄市鳥松區大埤路27之10號", "833161")]
     [InlineData("高雄市鳥松區大埤路27之11號", "833161")]
     [InlineData("高雄市鳥松區大埤路27之12號", "833161")]
     [InlineData("高雄市鳥松區大埤路27之13號", "833513")]
-    // 官方答案表：長壽路「單 29號至 49號」的捷市堡（414609）官方只有 37號、39號，其餘分 414013、414012
-    [InlineData("臺中市烏日區長壽路29號", "414013")]
-    [InlineData("臺中市烏日區長壽路35號", "414012")]
+    // 長壽路「單 29號至 49號」捷市堡 414609 比重疊的「單 31號以下」「單 33號以上」窄（平臺只有 37號、39號 回 414609，其餘回 414013、414012）
+    [InlineData("臺中市烏日區長壽路29號", "414609")]
+    [InlineData("臺中市烏日區長壽路35號", "414609")]
     [InlineData("臺中市烏日區長壽路37號", "414609")]
     [InlineData("臺中市烏日區長壽路39號", "414609")]
-    [InlineData("臺中市烏日區長壽路41號", "414012")]
-    [InlineData("臺中市烏日區長壽路43號", "414012")]
-    [InlineData("臺中市烏日區長壽路45號", "414012")]
-    [InlineData("臺中市烏日區長壽路47號", "414012")]
-    [InlineData("臺中市烏日區長壽路49號", "414012")]
-    // 官方答案表：新富一街雙 22號至 28號官方為 324603，單 21號至 29號（含附號、23巷與巷裡的弄）官方查不到 3+3（只回 3 碼）；31號以上照 rall1，44號 rall1 也沒有涵蓋
-    [InlineData("桃園市平鎮區新富一街21號", null)]
-    [InlineData("桃園市平鎮區新富一街21之1號", null)]
-    [InlineData("桃園市平鎮區新富一街22號", "324603")]
-    [InlineData("桃園市平鎮區新富一街23號", null)]
-    [InlineData("桃園市平鎮區新富一街23巷1號", null)]
-    [InlineData("桃園市平鎮區新富一街23巷5弄1號", null)]
-    [InlineData("桃園市平鎮區新富一街24號", "324603")]
-    [InlineData("桃園市平鎮區新富一街25號", null)]
-    [InlineData("桃園市平鎮區新富一街26號", "324603")]
-    [InlineData("桃園市平鎮區新富一街27號", null)]
-    [InlineData("桃園市平鎮區新富一街28號", "324603")]
-    [InlineData("桃園市平鎮區新富一街29號", null)]
+    [InlineData("臺中市烏日區長壽路41號", "414609")]
+    [InlineData("臺中市烏日區長壽路43號", "414609")]
+    [InlineData("臺中市烏日區長壽路45號", "414609")]
+    [InlineData("臺中市烏日區長壽路47號", "414609")]
+    [InlineData("臺中市烏日區長壽路49號", "414609")]
+    // 新富一街「連 21號至 42號」324003 比重疊的「雙 30號以下」豐釀社區窄，含附號、23巷與巷裡的弄（平臺雙 22號至 28號 回 324603，單 21號至 29號 只回 3 碼）；
+    // 44號 rall1 也沒有涵蓋
+    [InlineData("桃園市平鎮區新富一街21號", "324003")]
+    [InlineData("桃園市平鎮區新富一街21之1號", "324003")]
+    [InlineData("桃園市平鎮區新富一街22號", "324003")]
+    [InlineData("桃園市平鎮區新富一街23號", "324003")]
+    [InlineData("桃園市平鎮區新富一街23巷1號", "324003")]
+    [InlineData("桃園市平鎮區新富一街23巷5弄1號", "324003")]
+    [InlineData("桃園市平鎮區新富一街24號", "324003")]
+    [InlineData("桃園市平鎮區新富一街25號", "324003")]
+    [InlineData("桃園市平鎮區新富一街26號", "324003")]
+    [InlineData("桃園市平鎮區新富一街27號", "324003")]
+    [InlineData("桃園市平鎮區新富一街28號", "324003")]
+    [InlineData("桃園市平鎮區新富一街29號", "324003")]
     [InlineData("桃園市平鎮區新富一街31號", "324003")]
     [InlineData("桃園市平鎮區新富一街32號", "324003")]
     [InlineData("桃園市平鎮區新富一街34號", "324003")]
@@ -300,7 +300,7 @@ public sealed class PostalOfficialAnswerTests
     [InlineData("桃園市平鎮區新富一街41號", "324003")]
     [InlineData("桃園市平鎮區新富一街42號", "324003")]
     [InlineData("桃園市平鎮區新富一街44號", null)]
-    public void Find_ContestedAddress_MatchesTheOfficialAnswer(string address, string expected)
+    public void Find_ContestedAddress_ReturnsTheRall1Answer(string address, string expected)
     {
         // Act
         var result = ZipCode.Find(address);
@@ -310,40 +310,38 @@ public sealed class PostalOfficialAnswerTests
     }
 
     [Theory]
-    // 推論，沒有向官方查過：明昌街查過的 4 條巷（5巷、20巷、70巷、81巷）4 條都是 830024，
-    // 官方答案表用「各巷全」把每一條巷（含 N之k巷）連同巷裡的弄都歸 830024；rall1 兩列「全」平手會挑 830023
+    // 沒有在平臺查過的巷（含 N之k巷）與巷裡的弄：rall1 兩列「全」平手，選小的
     [InlineData("高雄市鳳山區明昌街10巷1號")]
     [InlineData("高雄市鳳山區明昌街20巷3弄1號")]
     [InlineData("高雄市鳳山區明昌街5之1巷1號")]
-    public void Find_MingchangStreetLaneNotChecked_FollowsTheCheckedLanes(string address)
+    public void Find_MingchangStreetLaneNotChecked_TakesTheLowerWholeRow(string address)
     {
         // Act
         var result = ZipCode.Find(address);
 
         // Assert
-        Assert.Equal("830024", (result as ZipCodeFoundResult)?.ZipCode);
+        Assert.Equal("830023", (result as ZipCodeFoundResult)?.ZipCode);
     }
 
     [Theory]
-    [InlineData("臺北市中山區中山北路二段96號", "104418")]
-    [InlineData("高雄市鳳山區明昌街151號", "830024")]
-    [InlineData("高雄市鳳山區明昌街20巷1號", "830024")]
-    [InlineData("臺中市西屯區文心路二段99號", "407663")]
-    [InlineData("桃園市平鎮區新富一街21號", null)]
-    [InlineData("桃園市平鎮區新富一街23巷1號", null)]
-    [InlineData("桃園市平鎮區新富一街23巷5弄1號", null)]
-    [InlineData("高雄市前鎮區二聖三巷5弄1號", "806025")]
-    public void Validate_OfficialAnswerTableAddress_AgreesWithFind(string address, string? expected)
+    [InlineData("臺北市中山區中山北路二段96號", "104218")]
+    [InlineData("高雄市鳳山區明昌街151號", "830023")]
+    [InlineData("高雄市鳳山區明昌街20巷1號", "830023")]
+    [InlineData("臺中市西屯區文心路二段99號", "407059")]
+    [InlineData("桃園市平鎮區新富一街21號", "324003")]
+    [InlineData("桃園市平鎮區新富一街23巷1號", "324003")]
+    [InlineData("桃園市平鎮區新富一街23巷5弄1號", "324003")]
+    [InlineData("高雄市前鎮區二聖三巷5弄1號", "806006")]
+    public void Validate_ContestedAddress_AgreesWithFind(string address, string expected)
     {
         // Act
         var validation = ZipCode.ValidateAddress(address);
         var components = PostalAddress.Parse(address).ValidateComponents();
 
         // Assert
-        // 官方查不到 3+3 的門牌，兩種驗證都和 Find 一樣當成不在投遞範圍內
         Assert.Equal(expected, validation.IsValid ? validation.ZipCode : null);
-        Assert.Equal((expected is null) ? PostalValidationFailureReason.NumberOutOfRange : null, validation.FailureReason);
-        Assert.Equal(expected is not null, components.IsValid);
+        Assert.Null(validation.FailureReason);
+        Assert.True(components.IsValid);
         Assert.Equal(expected, components.MatchedRule?.ZipCode);
     }
 }

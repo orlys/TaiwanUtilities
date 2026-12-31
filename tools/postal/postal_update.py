@@ -81,16 +81,17 @@ def review_body(codegen_exit, tests_exit, file_date, branch, repository, run_id,
     """
     if codegen_exit != 0:
         reason = (
-            "codegen 拒絕寫入 `PostalData.g.cs`，main 沒有更新。通常是官方答案表 "
-            "`tools/postal/Postal.Builder/OfficialAnswers.tsv` 和新的 rall1 對不上。"
-            "從 main 開一個新分支，依 log 裡「官方答案表」開頭的訊息，向中華郵政官方重新查證那幾列，"
-            "更新 `OfficialAnswers.tsv` 的答案與 rall1 候選郵遞區號，在本機下載 rall1 跑 codegen 確認通過"
+            "codegen 拒絕寫入 `PostalData.g.cs`，main 沒有更新，原因看 log。"
+            "可能是官方答案表 `tools/postal/Postal.Builder/OfficialAnswers.tsv` 和新的 rall1 對不上："
+            "依 log 裡「官方答案表」開頭的訊息重新查證那幾列（只能問中華郵政網站的 3+3 郵遞區號查詢或中華郵政人員），"
+            "更新答案與 rall1 候選郵遞區號；也可能是 SCOOP 有產生器不懂的新寫法，要先更新 `ScopeText`／`ScopeRuleEncoder`。"
+            "從 main 開一個新分支修正，在本機下載 rall1 跑 codegen 確認通過"
             "（步驟見 `tools/postal/README.md`）後開 PR；合併後手動觸發這個 workflow 重新產生。"
         )
     else:
         reason = (
             "用新資料產生的 `PostalData.g.cs` 沒有通過測試，main 沒有更新。"
-            "多半是官方查過的地址答案變了：依 log 找出失敗的測試，重新查證後修正測試或官方答案表，再合併。"
+            "可能是 rall1 改版、測試裡的地址答案變了：依 log 找出失敗的測試，確認新答案是 rall1 給的之後修正測試或官方答案表，再合併。"
         )
 
     link = f"[`{branch}`](https://github.com/{repository}/compare/main...{branch})"

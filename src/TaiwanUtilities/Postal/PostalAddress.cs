@@ -91,7 +91,7 @@ public partial class PostalAddress
     /// </summary>
     /// <remarks>
     /// <c>439之17巷</c> 是從 439之17號 岔出去的巷，解析時和 <c>439巷</c> 分開；查郵遞區號時，<c>439巷</c> 的門牌在
-    /// <c>439之17巷</c> 的規則涵蓋範圍內就用那條規則，和中華郵政官方查詢一致
+    /// <c>439之17巷</c> 的規則涵蓋範圍內就用那條規則：郵局資料把這種巷的巷號記成 439，附號另外記
     /// </remarks>
     /// <seealso cref="LaneNumber"/>
     public string? Lane { get; set; }

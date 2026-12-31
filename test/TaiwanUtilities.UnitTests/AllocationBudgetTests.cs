@@ -20,7 +20,6 @@ public sealed class AllocationBudgetTests
         return new TheoryData<string, long, Action>
         {
             { "ZipCode.Find 查得到", 16 * 1024, delegate { ZipCode.Find("臺北市信義區市府路1號"); } },
-            { "ZipCode.Find 官方答案表", 16 * 1024, delegate { ZipCode.Find("高雄市鳳山區明昌街151號"); } },
             { "ZipCode.Find 門牌不在規則內", 32 * 1024, delegate { ZipCode.Find("台北市大安區忠孝東路四段100巷5號3樓之2"); } },
             { "ZipCode.Find 只到行政區", 16 * 1024, delegate { ZipCode.Find("臺北市信義區"); } },
             { "ZipCode.Find 非地址", 16 * 1024, delegate { ZipCode.Find("這不是地址"); } },

@@ -64,7 +64,7 @@ jobs:
             exit 1
           }
 
-      # codegen 拒寫（多半是官方答案表和新的 rall1 對不上）時不讓 job 停在這裡，交給後面開 PR
+      # codegen 拒寫（官方答案表和新的 rall1 對不上，或 SCOOP 有產生器不懂的新寫法）時不讓 job 停在這裡，交給後面開 PR
       - name: Run codegen to generate PostalData.g.cs
         id: codegen
         shell: pwsh

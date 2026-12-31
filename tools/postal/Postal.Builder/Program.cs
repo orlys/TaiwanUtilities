@@ -472,7 +472,7 @@ class Program
             var rules = ReadDbfFileStructured(inputPath);
             Console.WriteLine($" {rules.Count:N0} 筆");
 
-            return Codegen(rules, inputPath, outputPath, githubActions, stepSummaryPath);
+            return Codegen(rules, inputPath, outputPath, OfficialAnswers.ReadEmbedded(), githubActions, stepSummaryPath);
         }
         catch (Exception ex)
         {
@@ -484,9 +484,16 @@ class Program
 
     /// <summary>把 rall1 資料列編成 PostalData.g.cs；有 SCOOP 與結構化欄位對不上的資料列就不寫檔。</summary>
     /// <param name="inputPath">rall1.dbf 的路徑，村里與路名補充表從同一個資料夾讀。</param>
+    /// <param name="officialAnswers">官方答案表（OfficialAnswers.tsv）全文，見 <see cref="OfficialAnswers.ReadEmbedded"/>。</param>
     /// <param name="githubActions">環境變數 GITHUB_ACTIONS 的值，見 <see cref="Report"/>。</param>
     /// <param name="stepSummaryPath">環境變數 GITHUB_STEP_SUMMARY 的值，見 <see cref="Report"/>。</param>
-    internal static int Codegen(List<PostalRuleData> rules, string inputPath, string outputPath, string? githubActions, string? stepSummaryPath)
+    internal static int Codegen(
+        List<PostalRuleData> rules,
+        string inputPath,
+        string outputPath,
+        string officialAnswers,
+        string? githubActions,
+        string? stepSummaryPath)
     {
         var issues = DatasetValidator.CheckScopeColumns(rules);
         if (issues.Count > 0)
@@ -563,10 +570,10 @@ class Program
 
         PrintSelfCheck(RuleSelfCheck.Run(groups.Values, encodedRules));
 
-        // 4b. 官方答案表：rall1 推不出官方答案的門牌，查詢時先比；表和 rall1 對不上就不更新
+        // 4b. 官方答案表：rall1 對同一個門牌列了不只一個郵遞區號時，中華郵政答覆的那一個，查詢時先比；表和 rall1 對不上就不更新
         var officialIssues = new List<string>();
-        var officialAnswers = OfficialAnswers.Parse(OfficialAnswers.ReadEmbedded(), officialIssues);
-        officialIssues.AddRange(OfficialAnswers.Validate(officialAnswers, groups, encodedRules));
+        var officialRows = OfficialAnswers.Parse(officialAnswers, officialIssues);
+        officialIssues.AddRange(OfficialAnswers.Validate(officialRows, groups, encodedRules));
         if (officialIssues.Count > 0)
         {
             Console.WriteLine($"\n❌ 錯誤: 官方答案表（OfficialAnswers.tsv）有 {officialIssues.Count:N0} 個問題，不寫入 {outputPath}");
@@ -579,7 +586,7 @@ class Program
         }
 
         // 只是提醒，不擋產生：rall1 改版後已經查得到官方答案，這一列可以刪掉
-        foreach (var redundant in OfficialAnswers.FindRedundant(officialAnswers, groups, encodedRules))
+        foreach (var redundant in OfficialAnswers.FindRedundant(officialRows, groups, encodedRules))
         {
             Report(
                 "warning",
@@ -589,7 +596,7 @@ class Program
                 stepSummaryPath);
         }
 
-        var officialRules = OfficialAnswers.ToRules(officialAnswers, groups);
+        var officialRules = OfficialAnswers.ToRules(officialRows, groups);
 
         // 5. 階層排序（縣市 → 行政區 → 路名，各層 Ordinal，需與 PostalLookup 的二分搜尋一致）
         //    並攤平為階層索引 + 全域 SoA（primitive initializer → RVA blob，啟動零配置）
@@ -814,7 +821,7 @@ class Program
         Console.WriteLine($"村里: {supplement.VillageOffsets.Count - 1:N0}");
         Console.WriteLine($"村里別名: {supplement.VillageAliasOffsets.Count - 1:N0}");
         Console.WriteLine($"路名別名: {supplement.RoadAliasOffsets.Count - 1:N0}");
-        Console.WriteLine($"官方答案: {officialAnswers.Count:N0} 列");
+        Console.WriteLine($"官方答案: {officialRows.Count:N0} 列");
 
         return 0;
     }

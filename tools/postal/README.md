@@ -47,7 +47,7 @@
 # 1. 下載最新資料
 .\tools\postal\Download-PostalDatabase.ps1
 
-# 2. 生成靜態 C# 資料（codegen 會一併讀取 rall1.dbf 同目錄的 village1.DBF、village.DBF、uroad.dbf，並套用內嵌的官方答案表 Postal.Builder/OfficialAnswers.tsv）
+# 2. 生成靜態 C# 資料（codegen 會一併讀取 rall1.dbf 同目錄的 village1.DBF、village.DBF、uroad.dbf，並套用內嵌的官方答案表 Postal.Builder/OfficialAnswers.tsv，目前是空的）
 dotnet run --project tools/postal/Postal.Builder -- codegen temp\rall1.dbf src\TaiwanUtilities\Postal\PostalData.g.cs
 
 # 3. 重新建置專案

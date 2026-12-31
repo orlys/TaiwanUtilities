@@ -46,7 +46,7 @@ internal readonly struct PostalRuleSet
     /// <summary><see cref="Verify"/> 的結果：地址在 N巷，這列是同一號的附號範圍（「N號至 N之k號」「N號含附號」）；N巷 歸涵蓋 N號 的路段範圍，沒有任何別列符合時才用這列。</summary>
     internal const int LaneOfADoorMatch = 5;
 
-    /// <summary><see cref="Verify"/> 的結果：地址寫 N巷（N弄），這列是「N之k巷」（「N之k弄」）的列而且涵蓋這個門牌。rall1 的 LANE（ALLEY）欄位是 N、附號另記在 LANE11（ALLEY11），官方查詢只寫 N巷（N弄）時也比對到這些列：
+    /// <summary><see cref="Verify"/> 的結果：地址寫 N巷（N弄），這列是「N之k巷」（「N之k弄」）的列而且涵蓋這個門牌。rall1 的 LANE（ALLEY）欄位是 N、附號另記在 LANE11（ALLEY11），所以地址只寫 N巷（N弄）時也比對到這些列：
     /// 和巷裡的列一樣比涵蓋 N號 的路段範圍優先，只讓給同一層級明寫 N巷 的完全符合列（見 <see cref="PostalMatchPicker"/>）。</summary>
     internal const int SubNumberedLaneMatch = 6;
 
@@ -92,8 +92,9 @@ internal readonly struct PostalRuleSet
     /// <param name="index">命中規則在此規則組內的位置（官方答案的列在組外，位置不小於 <see cref="Count"/>）；找不到時為 -1。</param>
     /// <remarks>
     /// 先比這條路的官方答案（產生器從 tools/postal/Postal.Builder/OfficialAnswers.tsv 編入，接在所有路段的規則之後）：
-    /// 中華郵政官方查詢的門牌層級答案，rall1 的投遞規則推不出來。完全符合、明寫這個門牌，或沒寫樓層時涵蓋 1 樓就用它，
-    /// 郵遞區號空白代表官方查不到 3+3。寫「全」的列和 rall1 一樣連同其中的巷弄；有端點的範圍只收地址就在該列那一層的門牌，範圍裡的巷弄照 rall1；
+    /// 門牌層級的答案（中華郵政 3+3 郵遞區號查詢或中華郵政人員的答覆），rall1 對同一個門牌列了不只一個郵遞區號時挑出其中一個。
+    /// 完全符合、明寫這個門牌，或沒寫樓層時涵蓋 1 樓就用它。
+    /// 寫「全」的列和 rall1 一樣連同其中的巷弄；有端點的範圍只收地址就在該列那一層的門牌，範圍裡的巷弄照 rall1；
     /// 表自己的「各巷全」收這條路的每一條巷，連同巷裡的弄。
     /// </remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -107,9 +108,8 @@ internal readonly struct PostalRuleSet
                 var match = ScalarVerify(k - Offset, number, subNumber, lane, laneSub, alley, alleySub, floor);
                 if ((match == ExactMatch) || (match == NamedMatch) || (match == GroundFloorMatch))
                 {
-                    var hasZipCode = PostalData.ZipCodePool[ZipCodeIndex(k - Offset)].Length > 0;
-                    index = hasZipCode ? (k - Offset) : -1;
-                    return hasZipCode;
+                    index = k - Offset;
+                    return true;
                 }
             }
         }
@@ -202,7 +202,7 @@ internal readonly struct PostalRuleSet
     /// 限定樓層的列（「83號 1樓」）在地址不在那些樓層時只算勉強符合，讓不限樓層的列先收；
     /// 地址沒寫樓層時，含 1 樓的列算 <see cref="GroundFloorMatch"/>，其他樓層的列算勉強符合。
     /// 地址寫了附號的前綴巷弄（「439之17巷」）要和規則的附號相同；只寫「439巷」時也比「439之17巷」的規則，
-    /// 完全符合時算 <see cref="SubNumberedLaneMatch"/>（和中華郵政官方查詢一致）。
+    /// 完全符合時算 <see cref="SubNumberedLaneMatch"/>（rall1 把「439之17巷」的巷號記成 439，附號另外記）。
     /// 巷弄落在端點上時也比附號（「單 5之1巷以上」不收 5巷但收門牌 5號，「5之5號至 26號」不收 5弄）。
     /// 門牌就是範圍明寫的起點或迄點時算 <see cref="NamedMatch"/>：沒有附號的門牌（198號）比號碼，「198之6號」也算寫到它；
     /// 有附號的門牌（269之1號）連附號也要相同，「261號至 269之2號」只是涵蓋它。
@@ -214,7 +214,7 @@ internal readonly struct PostalRuleSet
         int floorStart, int floorEnd, int ruleLaneSub, int ruleAlleySub,
         int number, int subNumber, int lane, int laneSub, int alley, int alleySub, int floor)
     {
-        // 「N之k巷」「N之k弄」在 rall1 的 LANE、ALLEY 欄位是 N（附號另記在 LANE11、ALLEY11），官方查詢只寫 N巷、N弄 時也比對到它們
+        // 「N之k巷」「N之k弄」在 rall1 的 LANE、ALLEY 欄位是 N（附號另記在 LANE11、ALLEY11），地址只寫 N巷、N弄 時也比對到它們
         var asLaneSub = (((flags & FlagLane) != 0) && (laneSub == 0)) ? ruleLaneSub : laneSub;
         var asAlleySub = (((flags & FlagAlley) != 0) && (alleySub == 0)) ? ruleAlleySub : alleySub;
         if ((asLaneSub != laneSub) || (asAlleySub != alleySub))
@@ -290,7 +290,7 @@ internal readonly struct PostalRuleSet
         }
 
         // 附號只在端點上有意義：「143之1號至 401號」不收 143號，但收 145號。
-        // 起點是有附號的巷時，附號只跟巷比：「單 5之1巷以上」不收 5巷，但收同號的門牌 5號（官方查詢如此）
+        // 起點是有附號的巷時，附號只跟巷比：「單 5之1巷以上」不收 5巷，但收同號的門牌 5號（那個附號是巷的，不是門牌的）
         var comparesStartSub = (below != 0) || ((flags & FlagStartsAtSubstreet) == 0);
         if (position == numberStart && positionSub < subStart && comparesStartSub)
         {
