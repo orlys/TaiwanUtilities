@@ -54,7 +54,7 @@ dotnet run --project tools/postal/Postal.Builder -- codegen temp\rall1.dbf src\T
 dotnet build src\TaiwanUtilities\
 ```
 
-CI 端由 `.github/workflows/update-postal-database.yml` 每月自動執行同樣流程並 commit 生成物。
+CI 端由 `.github/workflows/update-postal-database.yml` 每月自動執行同樣流程：資料有實質變動時先跑單元測試，通過才 commit 生成物並發佈；codegen 拒寫或測試失敗時不動 main，改推 `postal-update/review` 分支並開（或更新）PR／issue 給人看。流程見 [.github/workflows/README.md](../../.github/workflows/README.md#update-postal-databaseyml)。
 
 ## 授權
 

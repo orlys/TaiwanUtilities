@@ -25,7 +25,7 @@ dotnet run --project tools/postal/Postal.Builder -- codegen temp/rall1.dbf src/T
 
 這些列接在所有路段的規則之後，不算進任何一條路；`OfficialAnswerRuleSets` 記有官方答案的路（以該路第一條規則的全域索引為鍵，遞增），`OfficialAnswerRuleOffsets` 記它們的列在哪。查詢時 `PostalRuleSet.TryMatch` 先比這些列，完全符合、明寫這個門牌，或沒寫樓層時涵蓋 1 樓就用它，郵遞區號空白就算查不到。表裡寫「全」的列（單全、雙全、「5巷全」）收的和 rall1 同一個 SCOOP 一樣，連同其中的巷弄；有端點的範圍只收地址就在那一層的門牌，範圍裡的巷弄照 rall1，查過的巷要跟表走就另列（「5巷全」）。「各巷全」是表自己的寫法（rall1 SCOOP 沒有）：一條路的每一條巷（含 N之k巷）連同巷裡的弄，路上的門牌和直接在路上的弄不收，編成巷號 1 至 65535 的規則（執行期對一段巷號不比巷的附號）；那條路上 rall1 除了不分單雙號的「全」以外，收得到巷的列都算被它蓋掉，產生器會回報。要加列時，先向官方查分界兩側的門牌，把查過的門牌一起寫進去，候選欄先寫 `-` 跑一次 codegen，照錯誤訊息裡現在的候選填上。
 
-CI（`update-postal-database.yml`）每月 2 日自動執行此命令；生成物只差產生日期時視為資料沒有變動，不 commit，有實質變動才 commit 並觸發發佈。
+CI（`update-postal-database.yml`）每月 2 日自動執行此命令；生成物只差產生日期時視為資料沒有變動，不 commit。有實質變動時先用產生的資料跑函式庫與 Postal.Builder 的單元測試，通過才 commit 到 main 並觸發發佈；codegen 拒寫或測試失敗時 main 不動，產生的檔案推到 `postal-update/review` 分支，開（或更新）PR／issue 給人看，完整 log 在那次執行的 artifact。流程見 [.github/workflows/README.md](../../../.github/workflows/README.md#update-postal-databaseyml)。
 
 ### 2. 檢查 DBF 結構 (inspect)
 
