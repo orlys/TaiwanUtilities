@@ -46,7 +46,8 @@ class Program
                     return AnalyzeRoadsCommand(args);
 
                 case "codegen":
-                    return CodegenCommand(args);
+                    // 只在進入點讀環境變數，測試直接呼叫 Codegen 時不會寫到真的步驟摘要
+                    return CodegenCommand(args, Environment.GetEnvironmentVariable("GITHUB_ACTIONS"), Environment.GetEnvironmentVariable("GITHUB_STEP_SUMMARY"));
 
                 case "build":
                     Console.WriteLine("⚠ 'build' 命令已移除。請改用 'codegen' 命令生成靜態 C# 資料：");
@@ -441,7 +442,7 @@ class Program
 
     // ── Codegen command ──────────────────────────────────────────────────────
 
-    static int CodegenCommand(string[] args)
+    static int CodegenCommand(string[] args, string? githubActions, string? stepSummaryPath)
     {
         if (args.Length < 3)
         {
@@ -471,7 +472,7 @@ class Program
             var rules = ReadDbfFileStructured(inputPath);
             Console.WriteLine($" {rules.Count:N0} 筆");
 
-            return Codegen(rules, inputPath, outputPath);
+            return Codegen(rules, inputPath, outputPath, githubActions, stepSummaryPath);
         }
         catch (Exception ex)
         {
@@ -483,7 +484,9 @@ class Program
 
     /// <summary>把 rall1 資料列編成 PostalData.g.cs；有 SCOOP 與結構化欄位對不上的資料列就不寫檔。</summary>
     /// <param name="inputPath">rall1.dbf 的路徑，村里與路名補充表從同一個資料夾讀。</param>
-    internal static int Codegen(List<PostalRuleData> rules, string inputPath, string outputPath)
+    /// <param name="githubActions">環境變數 GITHUB_ACTIONS 的值，見 <see cref="Report"/>。</param>
+    /// <param name="stepSummaryPath">環境變數 GITHUB_STEP_SUMMARY 的值，見 <see cref="Report"/>。</param>
+    internal static int Codegen(List<PostalRuleData> rules, string inputPath, string outputPath, string? githubActions, string? stepSummaryPath)
     {
         var issues = DatasetValidator.CheckScopeColumns(rules);
         if (issues.Count > 0)
@@ -561,8 +564,6 @@ class Program
         PrintSelfCheck(RuleSelfCheck.Run(groups.Values, encodedRules));
 
         // 4b. 官方答案表：rall1 推不出官方答案的門牌，查詢時先比；表和 rall1 對不上就不更新
-        var githubActions = Environment.GetEnvironmentVariable("GITHUB_ACTIONS");
-        var stepSummaryPath = Environment.GetEnvironmentVariable("GITHUB_STEP_SUMMARY");
         var officialIssues = new List<string>();
         var officialAnswers = OfficialAnswers.Parse(OfficialAnswers.ReadEmbedded(), officialIssues);
         officialIssues.AddRange(OfficialAnswers.Validate(officialAnswers, groups, encodedRules));
@@ -834,7 +835,8 @@ class Program
         output.WriteLine($"::{level}::{message.Replace("%", "%25")}");
         if (!string.IsNullOrEmpty(stepSummaryPath))
         {
-            File.AppendAllText(stepSummaryPath, $"- {level}：{message}\n", Encoding.UTF8);
+            // 不寫 BOM：摘要檔一開始是空的，Encoding.UTF8 會在開頭補 BOM，第一行就不是清單項目
+            File.AppendAllText(stepSummaryPath, $"- {level}：{message}\n", new UTF8Encoding(false));
         }
     }
 

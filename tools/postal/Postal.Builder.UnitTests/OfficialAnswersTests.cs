@@ -637,6 +637,8 @@ public sealed class OfficialAnswersTests
         Assert.Contains("⚠ 第 5 行可以刪掉 100%", output.ToString(), StringComparison.Ordinal);
         Assert.Contains("::warning::第 5 行可以刪掉 100%25", output.ToString(), StringComparison.Ordinal);
         Assert.Equal("- warning：第 5 行可以刪掉 100%\n", File.ReadAllText(summaryPath));
+        // 摘要檔不能以 BOM 開頭，否則第一行不是清單項目
+        Assert.NotEqual(0xEF, File.ReadAllBytes(summaryPath)[0]);
         File.Delete(summaryPath);
     }
 
@@ -656,6 +658,65 @@ public sealed class OfficialAnswersTests
     }
 
     [Fact]
+    public void Codegen_CalledWithoutTheActionsValues_WritesNothingToTheStepSummaryEvenUnderActions()
+    {
+        // Arrange
+        // 模擬在 GitHub Actions 裡跑測試：環境變數指向摘要檔，Codegen 只看參數，不看環境變數
+        var summaryPath = Path.Combine(Path.GetTempPath(), $"summary.{Guid.NewGuid():N}.md");
+        var outputPath = Path.Combine(Path.GetTempPath(), $"PostalData.{Guid.NewGuid():N}.g.cs");
+        var actions = Environment.GetEnvironmentVariable("GITHUB_ACTIONS");
+        var summary = Environment.GetEnvironmentVariable("GITHUB_STEP_SUMMARY");
+        var console = Console.Out;
+        Environment.SetEnvironmentVariable("GITHUB_ACTIONS", "true");
+        Environment.SetEnvironmentVariable("GITHUB_STEP_SUMMARY", summaryPath);
+        Console.SetOut(new StringWriter());
+
+        // Act
+        int exitCode;
+        try
+        {
+            exitCode = Program.Codegen(new List<PostalRuleData> { Row("全", "830023") }, "rall1.dbf", outputPath, null, null);
+        }
+        finally
+        {
+            Console.SetOut(console);
+            Environment.SetEnvironmentVariable("GITHUB_ACTIONS", actions);
+            Environment.SetEnvironmentVariable("GITHUB_STEP_SUMMARY", summary);
+        }
+
+        // Assert
+        Assert.Equal(1, exitCode);
+        Assert.False(File.Exists(summaryPath));
+    }
+
+    [Fact]
+    public void Codegen_UnderActions_WritesEachTableIssueToTheStepSummaryWithoutABom()
+    {
+        // Arrange
+        var summaryPath = Path.Combine(Path.GetTempPath(), $"summary.{Guid.NewGuid():N}.md");
+        var outputPath = Path.Combine(Path.GetTempPath(), $"PostalData.{Guid.NewGuid():N}.g.cs");
+        var console = Console.Out;
+        Console.SetOut(new StringWriter());
+
+        // Act
+        try
+        {
+            Program.Codegen(new List<PostalRuleData> { Row("全", "830023") }, "rall1.dbf", outputPath, "true", summaryPath);
+        }
+        finally
+        {
+            Console.SetOut(console);
+        }
+
+        // Assert
+        var bytes = File.ReadAllBytes(summaryPath);
+        var lines = File.ReadAllLines(summaryPath);
+        File.Delete(summaryPath);
+        Assert.NotEqual(0xEF, bytes[0]);
+        Assert.All(lines, l => Assert.StartsWith("- error：官方答案表：", l, StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void Codegen_OfficialAnswerRoadMissingFromRall1_RefusesToWriteTheOutputAndNamesTheTable()
     {
         // Arrange
@@ -670,7 +731,7 @@ public sealed class OfficialAnswersTests
         int exitCode;
         try
         {
-            exitCode = Program.Codegen(new List<PostalRuleData> { row }, "rall1.dbf", outputPath);
+            exitCode = Program.Codegen(new List<PostalRuleData> { row }, "rall1.dbf", outputPath, null, null);
         }
         finally
         {
