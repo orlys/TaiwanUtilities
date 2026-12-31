@@ -101,6 +101,14 @@ class ReviewBodyTests(unittest.TestCase):
         self.assertIn("https://github.com/o/r/compare/main...postal-update/review", body)
         self.assertNotIn("直接在這個分支上修正", body)
 
+    def test_branch_whose_state_could_not_be_read_says_so(self):
+        # Act
+        body = review_body(0, 1, "2027-01-02", "postal-update/review", "o/r", "9", "Failed!", False, "unknown")
+
+        # Assert
+        self.assertIn("查不到分支", body)
+        self.assertNotIn("不是這個 workflow 推的 commit", body)
+
     def test_long_log_keeps_only_its_tail(self):
         # Arrange
         log = "\n".join(f"line {i}" for i in range(1000))

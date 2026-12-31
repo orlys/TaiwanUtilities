@@ -73,10 +73,11 @@ def review_target(open_prs, open_issues):
     return ("new", None)
 
 
-def review_body(codegen_exit, tests_exit, file_date, branch, repository, run_id, log_text, pushed):
+def review_body(codegen_exit, tests_exit, file_date, branch, repository, run_id, log_text, pushed, branch_state="present"):
     """開給人看的 PR（或 issue）說明：為什麼停下來、要做什麼、分支在哪，附上 log 的尾巴；完整 log 在這次執行的 artifact。
 
     pushed 是這次有沒有強制推送 review 分支；codegen 拒寫時沒有新檔案，一定沒推。
+    branch_state 是推送前查到的分支狀態（見 branch_action），沒推時用來說明原因。
     """
     if codegen_exit != 0:
         reason = (
@@ -101,8 +102,10 @@ def review_body(codegen_exit, tests_exit, file_date, branch, repository, run_id,
             "這裡還開著、分支上有你的 commit 時，之後的執行不會覆蓋它，只會在這裡留言；關閉之後，下一次需要人看時會重新強制推送。"
             "用 GITHUB_TOKEN 開的 PR 不會自動跑 CI，推一個 commit 或關閉再重開 PR 才會跑。"
         )
-    else:
+    elif branch_state == "present":
         where = f"分支 {link} 上有不是這個 workflow 推的 commit，這次沒有覆蓋它；這次產生的檔案沒有推上去，結果見下面的 log。"
+    else:
+        where = f"查不到分支 {link} 的狀態，為了不蓋掉上面可能有的修正，這次產生的檔案沒有推上去，結果見下面的 log。"
     tail = "\n".join(log_text.splitlines()[-LOG_TAIL_LINES:])[-LOG_TAIL_CHARS:]
     tests = "沒有跑" if tests_exit is None else str(tests_exit)
     return (
@@ -137,6 +140,7 @@ def main(argv=None, environ=None):
     body_parser.add_argument("--repository", required=True)
     body_parser.add_argument("--run-id", required=True)
     body_parser.add_argument("--pushed", default="")
+    body_parser.add_argument("--branch-state", default="present")
     body_parser.add_argument("--log", required=True)
     body_parser.add_argument("--output", required=True)
 
@@ -187,7 +191,7 @@ def main(argv=None, environ=None):
         log_text = f.read()
     body = review_body(
         parse_exit(args.codegen_exit), parse_exit(args.tests_exit), args.file_date, args.branch, args.repository, args.run_id,
-        log_text, args.pushed.strip() == "true")
+        log_text, args.pushed.strip() == "true", args.branch_state.strip())
     with open(args.output, "w", encoding="utf-8") as f:
         f.write(body)
     return 0

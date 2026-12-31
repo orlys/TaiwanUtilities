@@ -175,7 +175,8 @@ jobs:
           # codegen 拒寫時沒有新檔案，分支不動。PR 或 issue 還開著時，分支上比 main 多出的 commit 有人的（作者或提交者不是 workflow）就不覆蓋
           $pushed = $false
           if ($codegen -eq "0") {
-            $emails = gh api "repos/${{ github.repository }}/compare/main...$branch" --jq '.commits[] | .commit.author.email, .commit.committer.email' 2>&1
+            # compare 的 commit 分頁，逐頁讀完才不會漏掉後面的人的 commit
+            $emails = gh api --paginate "repos/${{ github.repository }}/compare/main...${branch}?per_page=100" --jq '.commits[] | .commit.author.email, .commit.committer.email' 2>&1
             if ($LASTEXITCODE -eq 0) {
               $state = "present"
             } elseif ("$emails" -match "HTTP 404") {
@@ -195,7 +196,8 @@ jobs:
               if ($LASTEXITCODE -ne 0) { Write-Error "git push 失敗"; exit 1 }
               $pushed = $true
             } else {
-              Write-Host "::warning::分支 $branch 上有不是 workflow 推的 commit（或查不到分支狀態），而且 PR／issue 還開著，這次不覆蓋"
+              $why = if ($state -eq "present") { " 上有不是 workflow 推的 commit" } else { " 的狀態查不到" }
+              Write-Host "::warning::分支 $branch$why，而且 PR／issue 還開著，這次不覆蓋"
             }
           }
 
@@ -203,7 +205,8 @@ jobs:
             "--codegen-exit=$codegen" `
             "--tests-exit=${{ steps.test.outputs.exit_code }}" `
             "--file-date=$fileDate" "--branch=$branch" "--repository=${{ github.repository }}" `
-            "--run-id=${{ github.run_id }}" "--pushed=$($pushed.ToString().ToLower())" --log postal-update.log --output pr-body.md
+            "--run-id=${{ github.run_id }}" "--pushed=$($pushed.ToString().ToLower())" "--branch-state=$state" `
+            --log postal-update.log --output pr-body.md
 
           if ($kind -eq "pr") {
             gh pr comment $number --body-file pr-body.md
