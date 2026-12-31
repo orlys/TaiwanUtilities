@@ -147,6 +147,8 @@ jobs:
       # 完整 log 放 artifact，不進任何 commit；PR／issue 的說明只附尾巴
       - name: Upload the update log
         if: steps.decide.outputs.action == 'review'
+        # artifact 服務暫時失敗時，後面推分支、留言或開 PR／issue 的步驟仍要跑
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: postal-update-log
